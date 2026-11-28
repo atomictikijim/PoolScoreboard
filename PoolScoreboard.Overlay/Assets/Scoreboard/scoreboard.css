@@ -130,9 +130,13 @@ html, body {
   border-left-width: 0;
 }
 
-/* The seam's own edge of that ring: one 3px line on the centre band, turned by the angle. Each half's line hangs on
+/* The seam's own edge of that ring: one 3px line on the centre band, running along the seam. Each half's line hangs on
    the edge of the centre band it meets — home on the left, away on the right — so the glow closes along the seam
-   instead of reading as a bracket open at it; at 0deg it is the vertical line the ring's missing border would be. */
+   instead of reading as a bracket open at it; at 0deg it is the vertical line the ring's missing border would be.
+   It turns against `--skew` rather than with it: a positive `--seam` leans the seam from top left to bottom right,
+   while turning a vertical line by the same CSS angle leans it the other way. Turned with it, the line crossed the
+   seam at mid height and its upper half slid under the away half's fill, which is what read as the skew clipping the
+   glow. The box is centred on the seam's middle first, so the turn happens about that point and not about the corner. */
 .center.glow-home::before,
 .center.glow-away::before {
   content: "";
@@ -140,7 +144,7 @@ html, body {
   top: 50%;
   width: 3px;
   height: calc(100% + 4px);
-  transform: translateY(-50%) rotate(var(--skew, 0deg));
+  transform: translateY(-50%) rotate(calc(-1 * var(--skew, 0deg)));
   pointer-events: none;
 }
 
@@ -228,6 +232,9 @@ html, body {
 
 .center {
   position: relative;
+  /* Above both halves: the seam line below straddles their boundary, and the later sibling's fill would otherwise
+     eat the half of it that lies on that side — a 3px line arriving at mid height as 1.5px. */
+  z-index: 1;
   flex: 0 0 auto;
   min-width: 170px;
   display: flex;

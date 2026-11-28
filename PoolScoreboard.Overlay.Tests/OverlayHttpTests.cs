@@ -208,7 +208,14 @@ public sealed class OverlayHttpTests : IAsyncLifetime
         Assert.Matches(@"(?s)\.shooter-glow \.side\.active::before \{[^}]*border-radius: inherit", css);
         Assert.Matches(@"(?s)\.shooter-glow \.side-home\.active::before \{[^}]*border: 3px solid var\(--accent-home", css);
         Assert.Matches(@"(?s)\.shooter-glow \.side-away\.active::before \{[^}]*border: 3px solid var\(--accent-away", css);
-        Assert.Matches(@"(?s)\.center\.glow-home::before[^{]*\{[^}]*rotate\(var\(--skew", css);
+        // The line turns against the clips' seam, not with it: a positive `--seam` leans the seam top left to bottom
+        // right, while turning a vertical line by the same CSS angle leans it the other way. Turned with it, the line
+        // crossed the seam at mid height and its top half sat under the away half's fill — the glow line the skew kept
+        // appearing to clip.
+        Assert.Matches(@"(?s)\.center\.glow-home::before[^{]*\{[^}]*rotate\(calc\(-1 \* var\(--skew", css);
+
+        // And it has to paint over both halves, or the later sibling's fill eats the half of the line on its side.
+        Assert.Matches(@"(?s)\.center \{[^}]*z-index: 1", css);
 
         // The ring is clipped with the side it sits in, so its box has to reach past the seam side of the cut and give
         // up the border there; without either, the top and bottom lines stop short of the seam and it reads open.

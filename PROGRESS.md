@@ -304,6 +304,28 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The seam line leans with the seam
+
+- The glow's seam line was turning the wrong way. A positive `--seam` leans the seam from top left to bottom right,
+  while CSS `rotate(+12deg)` turns a vertical line from top right to bottom left — its mirror. The 3px line therefore
+  crossed the seam at mid height, and its top half slid underneath the away half's fill: the glow line the skew kept
+  appearing to clip, even after the seam itself was cut rather than transformed.
+- It turns against the angle now (`rotate(calc(-1 * var(--skew)))`), running the seam's whole length from the bar's top
+  edge to its bottom edge and meeting the shooter's ring at both corners.
+- The centre band also sits above both halves (`z-index: 1`). The line straddles their boundary, and the away half's
+  fill — a later sibling — ate the half of the line on its side, so even a correctly turned line arrived at mid height
+  as 1.5px. That also lets the shooter's triangle draw over the neighbouring fill rather than under it.
+- The turn was wrong in the seam-line commit (0.48.2) itself and survived that session's check, which compared CSS
+  values and screenshots at 12° and read the line as lying along the seam: the numbers agreed with each other, and a
+  mirrored line only parts company with the fill near the ends of the seam.
+- Mutation-proved, then reverted: the rotation back to `rotate(var(--skew))`, and the centre back to no `z-index`.
+- 0.49.0 -> 0.49.1. 195 Core + 44 Overlay + 213 Controller, 0 warnings. Checked live on the relaunched Debug build at
+  12°, -12° and 0°, with the seam magnified 5x in the real overlay page in Chromium: the line is a 3px band of even
+  width from the bar's top edge to its bottom edge, parallel to the seam and joined to it at both corners, mirrored at
+  -12°, and vertical at 0° with the ring still closing on the shooting half. The home-shooting frame was stood in on
+  the live page — the setup screen's toggle route is a no-op here, and starting a match would rewrite the saved
+  roster — and the line moved to the centre band's left edge, leaning the other way with that seam.
+
 ### 2026-11-28 — The glow's machinery pared back, and the side fills get their light
 
 - A fresh-eyes review of the skew/glow rework. Four things were not pulling their weight and are gone: the `.band`

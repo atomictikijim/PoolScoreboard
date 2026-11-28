@@ -332,8 +332,10 @@ on the port the overlay was really served on rather than the default or a value 
   with a `clip-path` to the seam's slant, which keeps the bar's outer edges vertical, so the names and scores stay
   upright, the fills land on the bar's own square ends without the wedge a transform leaves in each corner, and the
   `Glow` shooter indicator's ring (a 3px layer clipped with its side) stays on that end instead of leaning off it;
-  the ring gives up its seam edge to one line the centre band draws across it, turned by the angle, so the glow
-  closes along the shape it belongs to. `--seam` — half the bar's height times the angle's tangent — is the one
+  the ring gives up its seam edge to one line the centre band draws across it, turned *against* the angle (a positive
+  `--seam` leans the seam one way and a CSS rotation of the same sign leans a vertical line the other), so the glow
+  closes along the shape it belongs to; the centre band paints above both halves, or the later sibling's fill eats the
+  half of that line on its side. `--seam` — half the bar's height times the angle's tangent — is the one
   number the clips, the ring and that line read, and at 0° it is 0, so the upright bar runs the same geometry rather
   than a second one; nothing branches on a class for this, and the bar's ends take `--end-scale` (the operator's
   roundness, or 0 while a lean is set) while the badges, caps and clock keep `--radius-scale`. The side fills' three-

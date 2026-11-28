@@ -556,6 +556,11 @@ between the ring and the bar's end, and no gap where the ring meets the seam. Th
 slant, with no wedge of bar colour in either outer corner. Step 2 does the same mirrored, and the ring never appears on
 the half that is not shooting.
 
+Look at the seam's own line while you are there: it runs the seam's whole length, from the bar's top edge to its bottom
+edge, 3px wide all the way and joined to the ring at both corners. A stretch of it narrower than the rest — or missing
+above the middle, where the half that leans over it covers it — is the line leaning the wrong way, which looks like the
+skew clipping the glow.
+
 ### OL-4 — The side fills take their light from the operator
 
 *Precondition:* the overlay open in a browser window, the Controller's setup screen open with Glossy Finish ticked,
