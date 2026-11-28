@@ -1,0 +1,291 @@
+<Window x:Class="PoolScoreboard.Controller.LookWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:enums="clr-namespace:PoolScoreboard.Core.Enums;assembly=PoolScoreboard.Core"
+        Title="PoolScoreboard Look"
+        Height="760"
+        Width="1000"
+        Background="{StaticResource BackgroundBrush}"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="LOOK" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+            <!-- Said here because it is what makes the screen usable: the overlay is a browser source in OBS, so every
+                 change can be watched being made rather than set blind and then checked. -->
+            <TextBlock Text="How the score bar looks: its colours, its light and its shape. Every change reaches the overlay as it is made, so OBS can be left showing while these are set."
+                       Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,4,0,0"
+                       TextWrapping="Wrap" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" Margin="0,16,0,0"
+                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="32" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Colours, one row per thing the operator can paint: each half's background, accent and text, the
+                     band between them, and each half's light. The hex box is editable in place and the swatch beside it
+                     opens the picker, so a value can be pasted from a brand sheet or eyeballed. -->
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="COLOR THEME" Style="{StaticResource LabelTextBlockStyle}" Margin="0,0,0,8" />
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="24" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Home Background" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                        <TextBox Grid.Column="2" Text="{Binding HomeBackgroundColor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" Margin="0" />
+                        <Button Grid.Column="4" Style="{StaticResource SwatchButtonStyle}"
+                                Background="{Binding HomeBackgroundColor, Converter={StaticResource HexColorToBrushConverter}}"
+                                Command="{Binding PickColorCommand}" CommandParameter="HomeBackground" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="24" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Away Background" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                        <TextBox Grid.Column="2" Text="{Binding AwayBackgroundColor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" Margin="0" />
+                        <Button Grid.Column="4" Style="{StaticResource SwatchButtonStyle}"
+                                Background="{Binding AwayBackgroundColor, Converter={StaticResource HexColorToBrushConverter}}"
+                                Command="{Binding PickColorCommand}" CommandParameter="AwayBackground" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="24" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Home Accent" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                        <TextBox Grid.Column="2" Text="{Binding HomeAccentColor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" Margin="0" />
+                        <Button Grid.Column="4" Style="{StaticResource SwatchButtonStyle}"
+                                Background="{Binding HomeAccentColor, Converter={StaticResource HexColorToBrushConverter}}"
+                                Command="{Binding PickColorCommand}" CommandParameter="HomeAccent" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="24" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Away Accent" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                        <TextBox Grid.Column="2" Text="{Binding AwayAccentColor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" Margin="0" />
+                        <Button Grid.Column="4" Style="{StaticResource SwatchButtonStyle}"
+                                Background="{Binding AwayAccentColor, Converter={StaticResource HexColorToBrushConverter}}"
+                                Command="{Binding PickColorCommand}" CommandParameter="AwayAccent" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="24" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Home Text" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                        <TextBox Grid.Column="2" Text="{Binding HomeTextColor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" Margin="0" />
+                        <Button Grid.Column="4" Style="{StaticResource SwatchButtonStyle}"
+                                Background="{Binding HomeTextColor, Converter={StaticResource HexColorToBrushConverter}}"
+                                Command="{Binding PickColorCommand}" CommandParameter="HomeText" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="24" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Away Text" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                        <TextBox Grid.Column="2" Text="{Binding AwayTextColor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" Margin="0" />
+                        <Button Grid.Column="4" Style="{StaticResource SwatchButtonStyle}"
+                                Background="{Binding AwayTextColor, Converter={StaticResource HexColorToBrushConverter}}"
+                                Command="{Binding PickColorCommand}" CommandParameter="AwayText" />
+                    </Grid>
+
+                    <!-- The centre band is neither half — it is the bar showing between them — so it has its own pair. -->
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="24" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Centre Background" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                        <TextBox Grid.Column="2" Text="{Binding CenterBackgroundColor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" Margin="0" />
+                        <Button Grid.Column="4" Style="{StaticResource SwatchButtonStyle}"
+                                Background="{Binding CenterBackgroundColor, Converter={StaticResource HexColorToBrushConverter}}"
+                                Command="{Binding PickColorCommand}" CommandParameter="CenterBackground" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="24" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Centre Text" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                        <TextBox Grid.Column="2" Text="{Binding CenterTextColor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" Margin="0" />
+                        <Button Grid.Column="4" Style="{StaticResource SwatchButtonStyle}"
+                                Background="{Binding CenterTextColor, Converter={StaticResource HexColorToBrushConverter}}"
+                                Command="{Binding PickColorCommand}" CommandParameter="CenterText" />
+                    </Grid>
+
+                    <!-- Each half is lit by its own light: the colour its fill is lifted by at the lit end. White is the
+                         neutral lift, and the direction and depth of that light stay one pair for the bar. -->
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="24" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Home Light" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                        <TextBox Grid.Column="2" Text="{Binding HomeLightColor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" Margin="0" />
+                        <Button Grid.Column="4" Style="{StaticResource SwatchButtonStyle}"
+                                Background="{Binding HomeLightColor, Converter={StaticResource HexColorToBrushConverter}}"
+                                Command="{Binding PickColorCommand}" CommandParameter="HomeLight" />
+                    </Grid>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="24" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Away Light" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                        <TextBox Grid.Column="2" Text="{Binding AwayLightColor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" Margin="0" />
+                        <Button Grid.Column="4" Style="{StaticResource SwatchButtonStyle}"
+                                Background="{Binding AwayLightColor, Converter={StaticResource HexColorToBrushConverter}}"
+                                Command="{Binding PickColorCommand}" CommandParameter="AwayLight" />
+                    </Grid>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="SCOREBOARD STYLE" Style="{StaticResource LabelTextBlockStyle}" Margin="0,0,0,8" />
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="90" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="36" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Roundness" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                        <Slider Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding CornerRoundness}" IsEnabled="{Binding CanSetCornerRoundness}" Style="{StaticResource DimWhenDisabledSliderStyle}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="{Binding CornerRoundness}" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource ValueTextBlockStyle}" />
+                    </Grid>
+
+                    <!-- A lean squares the bar's own ends, so the slider that would round them is greyed out while
+                         the bar leans — its value is kept, and is what those ends return to at zero. -->
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="90" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="36" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Skew" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                        <Slider Grid.Column="2" Minimum="-12" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding SkewAngleDegrees}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="{Binding SkewAngleDegrees, StringFormat={}{0}°}" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource ValueTextBlockStyle}" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="90" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="36" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Scale" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                        <Slider Grid.Column="2" Minimum="50" Maximum="200" Value="{Binding OverallScale}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="{Binding OverallScale, StringFormat={}{0}%}" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource ValueTextBlockStyle}" />
+                    </Grid>
+
+                    <!-- The light on the side fills. Both follow Glossy Finish, which is what chooses a gradient over
+                         a flat fill at all, so they are greyed out with it off. -->
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="90" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="36" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Light Angle" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                        <Slider Grid.Column="2" Minimum="0" Maximum="360" TickFrequency="15" IsSnapToTickEnabled="True" Value="{Binding GradientAngleDegrees}" IsEnabled="{Binding CanSetGradient}" Style="{StaticResource DimWhenDisabledSliderStyle}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="{Binding GradientAngleDegrees, StringFormat={}{0}°}" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource ValueTextBlockStyle}" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="90" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="36" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Light Depth" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                        <Slider Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding GradientDepthPercent}" IsEnabled="{Binding CanSetGradient}" Style="{StaticResource DimWhenDisabledSliderStyle}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="{Binding GradientDepthPercent, StringFormat={}{0}%}" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource ValueTextBlockStyle}" />
+                    </Grid>
+
+                    <CheckBox Content="Glossy Finish" IsChecked="{Binding GlossyFinish}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,4,0,12" />
+
+                    <TextBlock Text="End-Cap Style" Style="{StaticResource LabelTextBlockStyle}" />
+                    <ComboBox SelectedValue="{Binding SelectedEndCapStyle}" Style="{StaticResource StandardComboBoxStyle}" Margin="0,0,0,12">
+                        <x:Static Member="enums:EndCapStyle.Dot" />
+                        <x:Static Member="enums:EndCapStyle.Hidden" />
+                    </ComboBox>
+
+                    <TextBlock Text="Shooter Indicator" Style="{StaticResource LabelTextBlockStyle}" />
+                    <ComboBox SelectedValue="{Binding SelectedShooterIndicatorStyle}" Style="{StaticResource StandardComboBoxStyle}">
+                        <x:Static Member="enums:ShooterIndicatorStyle.Triangle" />
+                        <x:Static Member="enums:ShooterIndicatorStyle.Glow" />
+                        <x:Static Member="enums:ShooterIndicatorStyle.Both" />
+                    </ComboBox>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+
+        <!-- The changes are already in the state the overlay reads, so this only puts the screen away. -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="Close" Style="{StaticResource InactiveButtonStyle}" Padding="20,8" IsCancel="True"
+                    AutomationProperties.AutomationId="CloseLookButton" />
+        </StackPanel>
+    </Grid>
+</Window>

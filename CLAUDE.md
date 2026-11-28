@@ -165,8 +165,14 @@ dotnet clean
 
 - MVVM: ViewModels for match setup, player setup, and the live game view.
 - Match setup: game type, Race-To mode (single/split) and value(s), the two shot-clock lengths (shot length and
-  what an extension adds), color theme picker, and the score bar's own style — roundness, skew, the side fills' light, scale,
-  finish, end caps and shooter indicator. Roundness and skew are not independent: a lean squares the bar's own ends,
+  what an extension adds), the two players, the presets, and one **LOOK** button. Everything about how the bar *looks* —
+  every colour and every style control — is that button's screen, `LookWindow` ("PoolScoreboard Look"), because eleven
+  colours and eight style controls in the middle of setup buried the four things a match is actually set up with.
+  The window is a dialog over setup that binds the setup screen's own `GameViewModel` (`DataContext = this`), not a copy
+  of the settings: a colour set there has gone through `GameManager` to the overlay by the time the swatch changes,
+  which is why it has no OK to press and nothing to lose by being closed. `LookScreenTests` keeps it that way — every
+  theming label on that window, none back on `MainWindow.xaml`, and the window handed `this`.
+- The look's own rules: roundness and skew are not independent — a lean squares the bar's own ends,
   so the Roundness slider is greyed out (and dimmed) while the Skew slider is off zero — its value is kept, because it
   still rounds the score badges, the end caps and the clock, and it is what those ends return to at zero. Light Angle
   (0-360°, 15° steps) and Light Depth (0-100%) are the same kind of pair with Glossy Finish, which is what chooses a

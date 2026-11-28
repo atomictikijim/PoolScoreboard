@@ -590,9 +590,26 @@ bar's end (row 28 → 43, then gone). Both sides read 0 radius at caps `Dot`, an
 not re-read by hand this time — the ring's corner is what changed, and the two sides' radii were read directly.
 OBS's CEF was not exercised.
 
+### OL-0 — The look is a screen of its own
+
+*Precondition:* the Controller at Match Setup, and the overlay open in a browser window.
+
+1. Look at Match Setup: the game, the Race-To mode, both clock lengths, the two players — and one **LOOK** button beside
+   the title.
+2. Press LOOK. Note the window, then set Home Background to a strong colour and drag Skew to 12° while watching the
+   overlay.
+3. Press Close, press LOOK again, and note what the controls read.
+
+*Expected:* the setup screen carries no colours and no style controls at all — setting up a match is the four choices it
+is left with — and the window holds the lot: colours down the left, the bar's shape and light down the right. Step 2
+changes the overlay as each value is set, with the window still open: there is no OK button, because the colour has
+already gone through `GameManager` to the bar, and nothing to accept or cancel. Step 3 comes back to the same values,
+including the lean, since the window reads the state rather than keeping a copy of it. Escape closes it as Close does,
+and while it is open the setup screen behind it is disabled.
+
 ### OL-5 — The centre band takes its own colours
 
-*Precondition:* the overlay open in a browser window, the Controller's setup screen open with the theme at its defaults
+*Precondition:* the overlay open in a browser window, the LOOK screen open from Match Setup (`LOOK`) with the theme at its defaults
 (Centre Background `#000000`, Centre Text `#ffffff`).
 
 1. Set Centre Background to a strong red and Centre Text to a pale yellow, then look at the overlay.
@@ -606,8 +623,8 @@ keep their own colours.
 
 ### OL-4 — The side fills take their light from the operator
 
-*Precondition:* the overlay open in a browser window, the Controller's setup screen open with Glossy Finish ticked,
-Light Angle at 180° and Light Depth at 50%.
+*Precondition:* the overlay open in a browser window, the LOOK screen open from Match Setup (`LOOK`) with Glossy Finish
+ticked, Light Angle at 180° and Light Depth at 50%.
 
 1. Look at the bar, then drag Light Angle through 0°, 90° and 300°.
 2. Drag Light Depth to 0%, then to 100%.
@@ -656,8 +673,8 @@ Checked in Chromium; OBS's CEF was not exercised.
 
 ### OL-7 — Each half's light has a colour
 
-*Precondition:* the overlay open in a browser window, the Controller's setup screen open with Glossy Finish ticked,
-Light Angle at 180°, Light Depth at 50%, and Home Light and Away Light at `#ffffff`.
+*Precondition:* the overlay open in a browser window, the LOOK screen open from Match Setup (`LOOK`) with Glossy Finish
+ticked, Light Angle at 180°, Light Depth at 50%, and Home Light and Away Light at `#ffffff`.
 
 1. Note the lit top of each half and the hairline along the bar's top edge, then set Home Light to a strong warm colour
    such as `#ffb066` and Away Light to a cool one such as `#66b0ff`.

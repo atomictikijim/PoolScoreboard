@@ -1090,6 +1090,14 @@ public partial class GameViewModel : ObservableObject
     private void ShowHelp() => new HelpWindow(OverlayBaseUrl) { Owner = _owner }.ShowDialog();
 
     /// <summary>
+    /// The bar's whole look on a screen of its own: eleven colours and eight style controls were most of the setup
+    /// screen, and none of them is touched between one match and the next. It is handed this view model rather than a
+    /// copy of the settings, so a colour set there is in the state the overlay already reads.
+    /// </summary>
+    [RelayCommand]
+    private void ShowLook() => new LookWindow { Owner = _owner, DataContext = this }.ShowDialog();
+
+    /// <summary>
     /// Starts or restarts the shot clock the overlay counts down. The operator presses it as each player settles
     /// over the ball — only they can tell when a shot has begun, which is why this is a key rather than something
     /// the score changes trigger on their own.

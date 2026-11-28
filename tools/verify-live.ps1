@@ -288,6 +288,66 @@ function Close-HelpWindow($HelpWindow, [int]$TimeoutSeconds = 10) {
     return $false
 }
 
+# Any window of this app by its title, looked for the two ways a dialog can appear: a child of the desktop beside the
+# Controller, or a child of the Controller itself.
+function Get-AppWindow([int]$TargetPid, [string]$Title) {
+    $windows = [System.Windows.Automation.AutomationElement]::RootElement.FindAll(
+        [System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
+    foreach ($window in $windows) {
+        if ($window.Current.ProcessId -eq $TargetPid -and $window.Current.Name -eq $Title) { return $window }
+    }
+
+    $controller = Get-ControllerWindow $TargetPid
+    if ($controller) {
+        $byName = [System.Windows.Automation.PropertyCondition]::new(
+            [System.Windows.Automation.AutomationElement]::NameProperty, $Title)
+        return $controller.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $byName)
+    }
+    return $null
+}
+
+# The look's sliders are behind a button that opens a modal dialog, so it is opened the way the operator opens it and
+# for the same reason as Help: UIA's Invoke on such a button does not run its command dependably.
+function Open-LookWindow([int]$TargetPid, [int]$TimeoutSeconds = 20) {
+    $controller = Get-ControllerWindow $TargetPid
+    if (-not $controller) { throw "no Controller window for pid $TargetPid" }
+
+    Show-ControllerForeground ([IntPtr]$controller.Current.NativeWindowHandle)
+    $controller = Get-ControllerWindow $TargetPid
+    $byName = [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::NameProperty, 'LOOK')
+    $lookButton = $controller.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $byName)
+    if (-not $lookButton) { throw 'the LOOK button is not on the setup screen' }
+    $lookButton.SetFocus()
+    Start-Sleep -Milliseconds 400
+    [System.Windows.Forms.SendKeys]::SendWait(' ')
+
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    while ((Get-Date) -lt $deadline) {
+        $opened = Get-AppWindow $TargetPid 'PoolScoreboard Look'
+        if ($opened) { return $opened }
+        Start-Sleep -Milliseconds 250
+    }
+
+    $visible = [VerifyWin32]::HasWindow($TargetPid, 'PoolScoreboard Look')
+    Write-Host "  ..  LOOK did not open (window seen by Win32: $visible, focused element: '$(Get-FocusedElementName)')"
+    return $null
+}
+
+function Close-AppWindow($AppWindow, [string]$Title, [int]$TimeoutSeconds = 10) {
+    $targetPid = [int]$AppWindow.Current.ProcessId
+    if ($targetPid -le 0) { return $false }
+    $handle = [IntPtr]$AppWindow.Current.NativeWindowHandle
+    [VerifyWin32]::PostMessage($handle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    while ((Get-Date) -lt $deadline) {
+        if (-not [VerifyWin32]::HasWindow($targetPid, $Title)) { return $true }
+        Start-Sleep -Milliseconds 250
+    }
+    return $false
+}
+
 function Invoke-NamedElement($Root, [string]$Label) {
     $byName = [System.Windows.Automation.PropertyCondition]::new(
         [System.Windows.Automation.AutomationElement]::NameProperty, $Label)
@@ -456,18 +516,22 @@ function Stop-AllStarted {
     Wait-PortFree 15 | Out-Null
 }
 
+# The style sliders are on the LOOK window now, which is a dialog of its own: it is a child of the Controller in the UIA
+# tree as often as a sibling of it, so every window of the process is searched rather than the first one found.
 function Set-StyleSlider([int]$TargetPid, [double]$Maximum, [double]$Value) {
-    $window = Get-ControllerWindow $TargetPid
-    if (-not $window) { return $false }
-
+    $windows = [System.Windows.Automation.AutomationElement]::RootElement.FindAll(
+        [System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
     $byType = [System.Windows.Automation.PropertyCondition]::new(
         [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
         [System.Windows.Automation.ControlType]::Slider)
-    foreach ($slider in $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $byType)) {
-        $range = $slider.GetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern)
-        if ($range.Current.Maximum -eq $Maximum) {
-            $range.SetValue($Value)
-            return $true
+    foreach ($window in $windows) {
+        if ($window.Current.ProcessId -ne $TargetPid) { continue }
+        foreach ($slider in $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $byType)) {
+            $range = $slider.GetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern)
+            if ($range.Current.Maximum -eq $Maximum) {
+                $range.SetValue($Value)
+                return $true
+            }
         }
     }
     return $false
@@ -772,6 +836,11 @@ function Invoke-RimLook {
     Assert-That ($null -ne (Wait-State)) 'the overlay serves'
     $url = "$BaseUrl/overlay/scoreboard"
 
+    # The style lives on the LOOK window now, so the sliders behind it have to be opened before any of them can be set
+    # — and opened the way the operator opens them, which is also the only way this has ever worked for a modal one.
+    $look = Open-LookWindow $controller.Id
+    Assert-That ($null -ne $look) 'LOOK opens on the setup screen'
+
     # Every reading below is arithmetic on this light and this band rather than a preference: at 180 degrees the rim is
     # one edge carrying all of its 0.25, which is 64 of 255 over black and half that at 50% scale, and the band it is
     # read over has to be black or it adds its own brightness to the line. Both are named here, so a changed default
@@ -814,6 +883,7 @@ function Invoke-RimLook {
     Assert-That ($double.Weakest -ge 15) "and along every column at that scale (weakest lift $($double.Weakest) of 255)"
 
     Set-Style $controller.Id 100 12 | Out-Null
+    Assert-That (Close-AppWindow $look 'PoolScoreboard Look') 'the LOOK window closes again'
     $leaning = Show-Rim $browser $url 780 420 100 12 'leaning' $ring
     Assert-That ([Math]::Abs($leaning.Width - $upright.Width) -le 10) "the leaning bar is the same width ($($leaning.Width) px)"
 

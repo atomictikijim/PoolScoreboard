@@ -304,6 +304,32 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The bar's look moves to a screen of its own
+
+- Match Setup carried all of it: nine colour rows, two light rows and eight style controls, in the two of its three
+  columns that were not the players. They are one button's screen now — **LOOK**, beside the MATCH SETUP title — holding
+  the whole COLOR THEME block and the whole SCOREBOARD STYLE block unchanged, and setup is left with the game, the
+  Race-To mode, both shot-clock lengths, the players and the presets. The middle column went with them, so the players
+  take the width the style column had.
+- `LookWindow` is a dialog over setup that binds the *setup screen's* `GameViewModel` (`DataContext = this`), not a copy
+  of the settings. That keeps the rule both screens already lived by: a colour goes through `GameManager` as it is
+  chosen, so the overlay is showing it while the swatch is under the cursor, and there is nothing to accept — which is
+  why the screen has no OK button, and why closing it loses nothing. `GameViewModel.ShowLook` is the command.
+- `LookScreenTests` pins the arrangement: every theming label on the new window and none back on `MainWindow.xaml` (the
+  point of the move, on a screen small enough that a stray control would otherwise only be noticed when setup stopped
+  fitting), `Content="LOOK"` and its command binding on setup, and the window handed `this` rather than a second view
+  model. Mutation-proved, then reverted: `Home Light` renamed to `Home Lamp` fails "the LOOK window no longer offers:
+  Home Light"; a `Text="Light Angle"` block back on Match Setup fails "Match Setup carries theming controls again:
+  Light Angle"; `DataContext = _owner` fails the view-model fact. All three green again after the revert.
+- `tools/verify-live.ps1` follows the sliders: `Set-StyleSlider` searches every window of the process rather than the
+  first one (the dialog is as often a child of the Controller in the UIA tree as a sibling of it), `Open-LookWindow`
+  opens the screen the way the operator does — focus, then space, because UIA's Invoke does not run the command of a
+  button that opens a modal dialog — and `Close-AppWindow` shuts it with WM_CLOSE. `rim-look` opens it before the first
+  slider and closes it after the last, and stayed green: all four scales and leans read as before, with "LOOK opens on
+  the setup screen" and "the LOOK window closes again" in the log.
+- `UAT.md` gains OL-0 (the screen, and that the overlay follows a colour while the window is open) and the theming
+  scenarios now start from it. 0.52.0 — 197 Core + 47 Overlay + 217 Controller, 0 warnings.
+
 ### 2026-11-28 — The rim is one hairline in the two lights mixed
 
 - The two-layer rim changed colour at `50%` of the bar, which is a position a bar does not have: the halves are laid out
