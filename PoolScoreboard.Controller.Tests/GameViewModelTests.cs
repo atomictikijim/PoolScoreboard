@@ -49,6 +49,28 @@ public sealed class GameViewModelTests : IDisposable
     }
 
     [Fact]
+    public void ALeanSquaresTheEndsAndTakesTheRoundnessSliderAway()
+    {
+        var manager = new GameManager();
+        var viewModel = BuildViewModel(manager);
+
+        Assert.True(viewModel.CanSetCornerRoundness);
+
+        viewModel.SkewAngleDegrees = 6;
+
+        // The overlay draws square ends while the bar leans, so the slider is taken away rather than left reading 100
+        // over square corners, and the roundness it would set has gone with it — through Core, not only here.
+        Assert.False(viewModel.CanSetCornerRoundness);
+        Assert.Equal(0, viewModel.CornerRoundness);
+        Assert.Equal(6, manager.GetStateSnapshot().ScoreboardStyle.SkewAngleDegrees);
+        Assert.Equal(0, manager.GetStateSnapshot().ScoreboardStyle.CornerRoundness);
+
+        viewModel.SkewAngleDegrees = 0;
+
+        Assert.True(viewModel.CanSetCornerRoundness);
+    }
+
+    [Fact]
     public void ResumedEightBallMatch_ShowsItsGroupsAndTheLiveView()
     {
         // Play a match, then hand a second manager the saved snapshot the way App does at startup: the players

@@ -186,6 +186,9 @@ public partial class GameViewModel : ObservableObject
     private int cornerRoundness = 100;
 
     [ObservableProperty]
+    private int skewAngleDegrees;
+
+    [ObservableProperty]
     private int overallScale = 100;
 
     [ObservableProperty]
@@ -196,6 +199,13 @@ public partial class GameViewModel : ObservableObject
 
     [ObservableProperty]
     private ShooterIndicatorStyle selectedShooterIndicatorStyle = ShooterIndicatorStyle.Glow;
+
+    /// <summary>
+    /// Whether the Roundness slider can be used: a lean and rounded capsule ends are different shapes, so while the
+    /// bar leans the ends are square and the slider that would round them is taken away rather than left looking as
+    /// though it still did something.
+    /// </summary>
+    public bool CanSetCornerRoundness => SkewAngleDegrees == 0;
 
     [ObservableProperty]
     private bool gameInitialized = false;
@@ -456,6 +466,7 @@ public partial class GameViewModel : ObservableObject
         AwayTextColor = restored.ColorTheme.AwayText;
 
         CornerRoundness = restored.ScoreboardStyle.CornerRoundness;
+        SkewAngleDegrees = restored.ScoreboardStyle.SkewAngleDegrees;
         OverallScale = restored.ScoreboardStyle.OverallScale;
         GlossyFinish = restored.ScoreboardStyle.GlossyFinish;
         SelectedEndCapStyle = restored.ScoreboardStyle.EndCapStyle;
@@ -596,6 +607,21 @@ public partial class GameViewModel : ObservableObject
 
     partial void OnCornerRoundnessChanged(int oldValue, int newValue) => ApplyScoreboardStyle();
 
+    partial void OnSkewAngleDegreesChanged(int oldValue, int newValue)
+    {
+        OnPropertyChanged(nameof(CanSetCornerRoundness));
+
+        // The ends go square with the first degree of lean, so the roundness the operator had is not kept: the
+        // slider is greyed out while it cannot apply, and the value it shows is the one actually being drawn.
+        if (newValue != 0 && CornerRoundness != 0)
+        {
+            CornerRoundness = 0;
+            return;
+        }
+
+        ApplyScoreboardStyle();
+    }
+
     partial void OnOverallScaleChanged(int oldValue, int newValue) => ApplyScoreboardStyle();
 
     partial void OnGlossyFinishChanged(bool oldValue, bool newValue) => ApplyScoreboardStyle();
@@ -612,6 +638,7 @@ public partial class GameViewModel : ObservableObject
         _gameManager.SetScoreboardStyle(new ScoreboardStyle
         {
             CornerRoundness = CornerRoundness,
+            SkewAngleDegrees = SkewAngleDegrees,
             OverallScale = OverallScale,
             GlossyFinish = GlossyFinish,
             EndCapStyle = SelectedEndCapStyle,

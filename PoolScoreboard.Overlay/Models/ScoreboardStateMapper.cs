@@ -28,6 +28,7 @@ public static class ScoreboardStateMapper
         Style = new ScoreboardStyleDto
         {
             CornerRoundness = state.ScoreboardStyle.CornerRoundness,
+            SkewAngleDegrees = state.ScoreboardStyle.SkewAngleDegrees,
             OverallScale = state.ScoreboardStyle.OverallScale,
             GlossyFinish = state.ScoreboardStyle.GlossyFinish,
             EndCapStyle = state.ScoreboardStyle.EndCapStyle.ToString(),

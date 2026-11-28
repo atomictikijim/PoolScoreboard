@@ -304,6 +304,29 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — A skew turns the seam, and a skew has no round ends
+
+- New **Skew** slider on Match Setup, -12° to +12° in whole degrees: the pill's three interior bands — both sides
+  and the centre, wrapped in a new `.band` — lean together by `ScoreboardStyle.SkewAngleDegrees`, so the seam
+  between the halves slants while the capsule outline and its two end caps stay upright. Names, scores and the
+  centre label are counter-skewed, so only the shape leans. This is variant 2 of the throwaway `skew-lab.html`
+  comparison, which was deleted once the variant was picked.
+- Roundness and a lean are mutually exclusive shapes, so the rule lives in `GameManager.SetScoreboardStyle`: while
+  the angle is non-zero the stored roundness is 0. That squares the ends through the same `--radius-scale` the rest
+  of the board already used, and means a saved profile, a setup preset and the Controller's slider all agree with
+  what is drawn. `GameViewModel.CanSetCornerRoundness` greys the Roundness slider out while the bar leans and drops
+  the value with it, so the number on screen is the one being used.
+- A lean paints nothing outside the pill's own box — `.pill` already clips it — so the 0.47.1 scale cap needed no
+  change: a leaning bar measures and fits exactly as an upright one does.
+- Mutation-proved, then reverted: Core keeping the roundness while skewed; the payload dropping the angle; the CSS
+  leaning the bands with `skewY` instead of `skewX`; the page writing `0deg` instead of reading the angle; the
+  slider staying enabled. Each failed the guard that covers it.
+- 0.47.1 -> 0.48.0. 190 Core + 42 Overlay + 212 Controller, 0 warnings. Checked in Chromium against a copy of the
+  assets the build now serves: at 12° the band's matrix is `0.2126` (tan 12°), the centre label and name blocks are
+  `-0.2126`, both caps keep `transform: none` where they were, and the pill stays 678x84 with its radius going
+  42px -> 0px. Not looked at: the Controller window, so the new Skew slider and the greyed-out Roundness slider are
+  unchecked by eye — UAT OL-2 is the hand check for them.
+
 ### 2026-11-28 — A bigger overlay stays centred, and never past its source
 
 - The Scale slider scaled the board from its top-left corner, so everything above 100% grew to the right and was

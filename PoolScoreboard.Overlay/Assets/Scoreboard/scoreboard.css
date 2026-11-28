@@ -56,6 +56,22 @@ html, body {
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
+/* The operator's skew: the three interior bands lean together while the pill's outline and its end caps stay
+   upright, so the seam between the two halves slants and the ends keep their shape. The text inside is
+   counter-skewed, because a slanted seam with slanted names would be a different — and less legible — look. */
+.band {
+  display: flex;
+  align-items: stretch;
+  flex: 1 1 auto;
+  transform: skewX(var(--skew, 0deg));
+}
+
+.band .name-block,
+.band .score-badge,
+.band .center-label {
+  transform: skewX(calc(-1 * var(--skew, 0deg)));
+}
+
 .side {
   display: flex;
   align-items: center;

@@ -308,8 +308,23 @@
                                 <ColumnDefinition Width="36" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="Roundness" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
-                            <Slider Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding CornerRoundness}" VerticalAlignment="Center" />
+                            <Slider Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding CornerRoundness}" IsEnabled="{Binding CanSetCornerRoundness}" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="4" Text="{Binding CornerRoundness}" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource ValueTextBlockStyle}" />
+                        </Grid>
+
+                        <!-- A lean squares the ends, so the slider that would round them is greyed out while the
+                             bar leans: it would otherwise show a corner radius the overlay is not drawing. -->
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="90" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="36" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Skew" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                            <Slider Grid.Column="2" Minimum="-12" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding SkewAngleDegrees}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="4" Text="{Binding SkewAngleDegrees, StringFormat={}{0}°}" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource ValueTextBlockStyle}" />
                         </Grid>
 
                         <Grid Margin="0,0,0,8">

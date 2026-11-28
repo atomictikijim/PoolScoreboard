@@ -756,9 +756,15 @@ public class GameManager
     {
         lock (_sync)
         {
+            var skew = Math.Clamp(style.SkewAngleDegrees, -12, 12);
+
             _currentGame.ScoreboardStyle = new ScoreboardStyle
             {
-                CornerRoundness = Math.Clamp(style.CornerRoundness, 0, 100),
+                // A slanted seam and rounded capsule ends are different shapes, so a lean takes the roundness with
+                // it: state, overlay and the greyed-out slider then all read the same 0, instead of one of them
+                // claiming a corner radius that is not drawn.
+                CornerRoundness = skew == 0 ? Math.Clamp(style.CornerRoundness, 0, 100) : 0,
+                SkewAngleDegrees = skew,
                 OverallScale = Math.Clamp(style.OverallScale, 50, 200),
                 GlossyFinish = style.GlossyFinish,
                 EndCapStyle = style.EndCapStyle,

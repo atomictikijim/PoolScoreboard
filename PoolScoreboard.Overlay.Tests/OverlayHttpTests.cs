@@ -119,6 +119,41 @@ public sealed class OverlayHttpTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TheSkewAngleReachesThePayloadThePageReads()
+    {
+        Assert.Equal(
+            0,
+            (await GetJson(ScoreboardState)).GetProperty("style").GetProperty("skewAngleDegrees").GetInt32());
+
+        _gameManager.SetScoreboardStyle(new ScoreboardStyle { CornerRoundness = 100, SkewAngleDegrees = 6 });
+
+        // The page leans the bar from this number and draws its ends from the roundness beside it, so both have to
+        // arrive: a skew that never reached the payload is a slider that does nothing in OBS.
+        var style = (await GetJson(ScoreboardState)).GetProperty("style");
+        Assert.Equal(6, style.GetProperty("skewAngleDegrees").GetInt32());
+        Assert.Equal(0, style.GetProperty("cornerRoundness").GetInt32());
+    }
+
+    [Fact]
+    public void TheSkewLeansTheInteriorBandsAndNotTheEnds()
+    {
+        var markup = AssetText("scoreboard.html");
+        var css = AssetText("scoreboard.css");
+        var script = AssetText("scoreboard.js");
+
+        // The pill's outline and its end caps stay upright while the three interior bands lean together, so the
+        // wrapper has to exist in the markup and it has to be the skewed box. Moving the skew onto `.pill` would lean
+        // both ends and the caps with them, which is the look this one was chosen over.
+        Assert.Contains("<div class=\"band\">", markup);
+        Assert.Matches(@"(?s)\.band \{[^}]*transform: skewX\(var\(--skew", css);
+        Assert.DoesNotMatch(@"(?s)\.pill \{[^}]*transform: skewX", css);
+
+        // And the angle the operator set has to reach that variable, or the lean never moves.
+        Assert.Contains("style.skewAngleDegrees", script);
+        Assert.Contains("setProperty('--skew'", script);
+    }
+
+    [Fact]
     public async Task TheCueBallPayloadCarriesEveryPathTheCueBallPageReads()
     {
         var payload = await GetJson("/overlay/api/cueball/state");

@@ -528,3 +528,16 @@ either edge. Step 2 keeps it that way as the board gains the clock. Step 3 shrin
 than cropping it: everything on screen and still centred, while the slider still reads the 200% that was asked
 for.
 
+### OL-2 — A lean squares the ends
+
+*Precondition:* the overlay open in a browser window, and the Controller's setup screen open with Roundness at 100
+and Skew at 0.
+
+1. Drag the Skew slider to 12°, then look at the Roundness slider and at the overlay.
+2. Drag Skew back to 0°, then drag Roundness up to about 60 and look at the overlay again.
+
+*Expected:* step 1 slants the seam between the two halves — the bar's outline and its two end caps stay upright, and
+the names, scores and centre label still read straight rather than leaning with the bar. Roundness is greyed out and
+reads 0, and the bar's ends are square in the overlay, not capsule-shaped. Step 2 gives the Roundness slider back at
+0, so the ends stay square until it is dragged up — and then they round again, with the seam upright.
+

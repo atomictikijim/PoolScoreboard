@@ -94,6 +94,13 @@ public class ColorThemeDto
 public class ScoreboardStyleDto
 {
     public int CornerRoundness { get; init; }
+
+    /// <summary>
+    /// How far the pill's three interior bands lean, in degrees; 0 is upright. The page leans them together, so the
+    /// seam between the two halves slants while the capsule outline and its end caps stay where they are.
+    /// </summary>
+    public int SkewAngleDegrees { get; init; }
+
     public int OverallScale { get; init; }
     public bool GlossyFinish { get; init; }
     public required string EndCapStyle { get; init; }

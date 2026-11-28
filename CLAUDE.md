@@ -76,7 +76,7 @@ dotnet clean
   or flag the operator picked, held as a data URI) and `EndCapIconVersion`, which changes only
   when the artwork does so the served icon URL can be cache-busted with `?v=`.
 - `GameState` — both `Player`s, `GameType`, `RaceToMode`, scores, `CurrentShooter`,
-  `ColorTheme`, `ScoreboardStyle` (corner roundness, scale, gloss finish, end-cap style,
+  `ColorTheme`, `ScoreboardStyle` (corner roundness, bar skew, scale, gloss finish, end-cap style,
   shooter-indicator style), `Visibility` (score bar / ball tracker / winner banner shown or
   hidden), `PocketedBalls` (ball numbers 1-15 currently off the table), `CueBallSpin` (the
   overlay's contact point, or null), `ShotClockSeconds` and `ShotClockExtensionSeconds` (how long a shot gets and
@@ -159,7 +159,9 @@ dotnet clean
 
 - MVVM: ViewModels for match setup, player setup, and the live game view.
 - Match setup: game type, Race-To mode (single/split) and value(s), the two shot-clock lengths (shot length and
-  what an extension adds), color theme picker.
+  what an extension adds), color theme picker, and the score bar's own style — roundness, skew, scale, finish, end
+  caps and shooter indicator. Roundness and skew exclude each other: a lean squares the ends, so the Roundness
+  slider is greyed out while the Skew slider is off zero and its value is dropped with the lean.
 - The top of that screen is a **SETUP PRESET** row: a picker of saved setups, a name box, **SAVE PRESET** and
   **Delete**, and a status line instead of a dialog. A preset carries the look (theme, style, show/hide flags,
   clock drawing, stale cue), the game type and Race-To mode, both clock lengths and the overlay port — everything
@@ -320,7 +322,10 @@ on the port the overlay was really served on rather than the default or a value 
   on a `.stack` wrapper that shrink-wraps it, so the page knows the board's own size (the page itself is exactly
   as wide as the source): it scales about its top centre, and the requested scale is capped at what the source can
   hold on each axis, recomputed per frame and on resize — past that the board would be drawn outside the source,
-  where a transform cannot show it. `staleCueEnabled` is the opt-in mark
+  where a transform cannot show it. The bar's three interior bands (both sides and the centre, wrapped in `.band`)
+  lean together by the operator's `skewAngleDegrees`, so the seam between the halves slants while the capsule
+  outline and its end caps stay upright and the names and scores stay upright too; a lean always comes with
+  roundness 0, which squares those ends. `staleCueEnabled` is the opt-in mark
   for a dead stream: with it on, `scoreboard.js`
   waits four seconds after the `EventSource` errors — `source.onopen` and any frame cancel the wait, so a reconnect
   is never marked — and then dims the board, drains its colour and shows a `SIGNAL LOST` badge until a frame
