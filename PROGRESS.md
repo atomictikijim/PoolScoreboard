@@ -304,6 +304,22 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The colour groups read as groups, and the rows are audited
+
+- Reviewed the script-rewritten colour column row by row: ten rows and ten labels, each label's hex box, swatch and
+  `PickColorCommand` parameter naming that same colour, every binding appearing twice as it should (the box and the
+  swatch), the column's closing tag in place, the right-hand column untouched, and no debris from the rewrite (no
+  doubled `{{StaticResource}}`, no leftover marker text). One real defect: the last row of a group was the only one
+  without the 8px under it, so the HOME block sat 22px clear of AWAY and the AWAY block 14px clear of CENTRE BAND.
+  Every row carries the same margin now and the group gaps come from one place, the heading's own.
+- HOME / AWAY / CENTRE BAND were set in `LabelTextBlockStyle`, the same 12px grey as COLOR THEME and SCOREBOARD
+  STYLE, so the column read as four sections on the left and one on the right. They are sub-groups now: a new
+  `SubGroupLabelTextBlockStyle` (11px, semibold, based on the section label) with a hairline running from the heading
+  out to the column's edge, which is the shape a group of fields under a heading already has elsewhere on the screen.
+- `LookScreenTests` pins the hierarchy: COLOR THEME still carries the section style, and each of the three group
+  headings carries the sub-group one. Mutation-proved, then reverted: setting HOME back to `LabelTextBlockStyle` fails
+  with "HOME is not set as a sub-group heading". 0.52.11 — 197 Core + 47 Overlay + 239 Controller, 0 warnings.
+
 ### 2026-11-28 — The look screen's colours are grouped by side
 
 - The COLOR THEME block listed the two sides' colours as Home/Away pairs in turn — background, accent, text — with the

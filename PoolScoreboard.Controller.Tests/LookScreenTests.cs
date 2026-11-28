@@ -85,6 +85,27 @@ public sealed class LookScreenTests
     }
 
     [Fact]
+    public void TheColourGroupsAreHeadedAsSubGroupsRatherThanAsSections()
+    {
+        var look = Source("LookWindow.xaml");
+
+        // COLOR THEME starts the column, and HOME, AWAY and CENTRE BAND head groups inside it: they take the smaller,
+        // heavier sub-group style and a hairline running to the column's edge, so they cannot be read as three more
+        // sections level with SCOREBOARD STYLE.
+        Assert.Contains(
+            "\"COLOR THEME\" Style=\"{StaticResource LabelTextBlockStyle}\"",
+            look,
+            StringComparison.Ordinal);
+
+        foreach (var heading in new[] { "HOME", "AWAY", "CENTRE BAND" })
+        {
+            Assert.True(
+                look.Contains($"\"{heading}\" Style=\"{{StaticResource SubGroupLabelTextBlockStyle}}\"", StringComparison.Ordinal),
+                $"{heading} is not set as a sub-group heading");
+        }
+    }
+
+    [Fact]
     public void MatchSetupOpensItAndTheWindowIsGivenThatScreensOwnViewModel()
     {
         var setup = Source("MainWindow.xaml");

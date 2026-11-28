@@ -39,7 +39,17 @@
                      picker, so a value can be pasted from a brand sheet or eyeballed. -->
                 <StackPanel Grid.Column="0">
                     <TextBlock Text="COLOR THEME" Style="{StaticResource LabelTextBlockStyle}" Margin="0,0,0,8" />
-                    <TextBlock Text="HOME" Style="{StaticResource LabelTextBlockStyle}" Margin="0,0,0,8" />
+                    <!-- Each group is a heading with a hairline running to the column's edge: smaller and heavier than
+                         COLOR THEME above it, so it reads as a group of fields under that section rather than as three
+                         more sections beside SCOREBOARD STYLE. -->
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="HOME" Style="{StaticResource SubGroupLabelTextBlockStyle}" Margin="0,0,8,0" />
+                        <Rectangle Grid.Column="1" Height="1" VerticalAlignment="Center" Fill="{StaticResource PanelBorderBrush}" />
+                    </Grid>
                     <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="120" />
@@ -96,7 +106,14 @@
                                 Background="{Binding HomeLightColor, Converter={StaticResource HexColorToBrushConverter}}"
                                 Command="{Binding PickColorCommand}" CommandParameter="HomeLight" />
                     </Grid>
-                    <TextBlock Text="AWAY" Style="{StaticResource LabelTextBlockStyle}" Margin="0,14,0,8" />
+                    <Grid Margin="0,6,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="AWAY" Style="{StaticResource SubGroupLabelTextBlockStyle}" Margin="0,0,8,0" />
+                        <Rectangle Grid.Column="1" Height="1" VerticalAlignment="Center" Fill="{StaticResource PanelBorderBrush}" />
+                    </Grid>
                     <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="120" />
@@ -139,7 +156,9 @@
                                 Background="{Binding AwayTextColor, Converter={StaticResource HexColorToBrushConverter}}"
                                 Command="{Binding PickColorCommand}" CommandParameter="AwayText" />
                     </Grid>
-                    <Grid>
+                    <!-- The last row of a group keeps the same 8px under it as the others, so the three groups are
+                         separated by the same gap rather than by two different ones. -->
+                    <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="120" />
                             <ColumnDefinition Width="8" />
@@ -153,7 +172,14 @@
                                 Background="{Binding AwayLightColor, Converter={StaticResource HexColorToBrushConverter}}"
                                 Command="{Binding PickColorCommand}" CommandParameter="AwayLight" />
                     </Grid>
-                    <TextBlock Text="CENTRE BAND" Style="{StaticResource LabelTextBlockStyle}" Margin="0,14,0,8" />
+                    <Grid Margin="0,6,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="CENTRE BAND" Style="{StaticResource SubGroupLabelTextBlockStyle}" Margin="0,0,8,0" />
+                        <Rectangle Grid.Column="1" Height="1" VerticalAlignment="Center" Fill="{StaticResource PanelBorderBrush}" />
+                    </Grid>
                     <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="120" />
