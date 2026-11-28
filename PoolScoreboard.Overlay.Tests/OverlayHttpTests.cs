@@ -183,6 +183,23 @@ public sealed class OverlayHttpTests : IAsyncLifetime
         Assert.Matches(@"\.side-away::after \{[^}]*linear-gradient\(var\(--gradient-angle", css);
         Assert.Contains("setProperty('--gradient-angle'", script);
 
+        // The bar's rim takes that same light. Left on the top edge, a light turned onto a side leaves a highlight along
+        // the top and the bar is lit from two directions at once. The page publishes one shadow list of the edges the
+        // ramp's bright end faces — all four exist, so no quarter-turn loses its rim — and the pill's own fallback is the
+        // top edge alone, which is what it was before the angle was the operator's choice.
+        // Above the fills, not beneath them: an inset shadow on the pill paints under its children, so the halves' fills
+        // covered the rim and only the centre band's slice of it ever showed — the light turned while the edge the eye
+        // could see stayed where it was.
+        Assert.Matches(@"(?s)\.pill::after \{[^}]*z-index: 2[^}]*var\(--rim, inset 0 1px 0", css);
+        Assert.DoesNotMatch(@"(?s)\.pill \{[^}]*var\(--rim", css);
+        Assert.Contains("setProperty('--rim'", script);
+        foreach (var edge in new[] { "inset 0 1px 0", "inset 0 -1px 0", "inset 1px 0 0", "inset -1px 0 0" })
+            Assert.Contains(edge, script);
+
+        // And the angle has to drive it rather than be read and thrown away.
+        Assert.Contains("Math.cos(radians)", script);
+        Assert.Contains("Math.sin(radians)", script);
+
         // All four stops hang off that one number. Asserted per stop rather than as "the string is somewhere in the
         // file", which the other half's copy would satisfy while this half kept a hardcoded percentage.
         Assert.Matches(@"shade\(colors\.homeBackground, 36 \* depth\)", script);

@@ -108,6 +108,25 @@
     root.style.setProperty('--bg-away-light', shade(colors.awayBackground, 36 * depth));
     root.style.setProperty('--bg-away-dark', shade(colors.awayBackground, -44 * depth));
     root.style.setProperty('--gradient-angle', `${state.style.gradientAngleDegrees}deg`);
+
+    // The bar's 1px rim light is that same light, or the fills would turn while a highlight stayed along the top: the
+    // lit edge is the one the ramp's bright end faces — the top at 180deg, the bottom at 0deg, the left at 90deg — and
+    // at an angle between two axes those two edges share it in proportion. One shadow list rather than four rules, and
+    // an edge at zero weight is dropped so it neither draws nor is sub-pixel. Off-axis angles land near 1 for two
+    // edges and 0 for the other two, so the four always sum to something rather than nothing.
+    const radians = (state.style.gradientAngleDegrees * Math.PI) / 180;
+    const brightBelow = Math.cos(radians); // +1 at 0deg, where the ramp's light end is at the bottom
+    const brightRight = -Math.sin(radians); // +1 at 270deg, -1 at 90deg
+    const rim = [
+      [Math.max(0, -brightBelow), 'inset 0 1px 0'],
+      [Math.max(0, brightBelow), 'inset 0 -1px 0'],
+      [Math.max(0, -brightRight), 'inset 1px 0 0'],
+      [Math.max(0, brightRight), 'inset -1px 0 0']
+    ]
+      .filter(([weight]) => weight > 0.001)
+      .map(([weight, shadow]) => `${shadow} rgba(255, 255, 255, ${(0.25 * weight).toFixed(3)})`)
+      .join(', ');
+    root.style.setProperty('--rim', rim);
     root.style.setProperty('--accent-home', colors.homeAccent);
     root.style.setProperty('--accent-away', colors.awayAccent);
     root.style.setProperty('--text-home', colors.homeText);

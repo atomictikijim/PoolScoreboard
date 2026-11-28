@@ -304,6 +304,28 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The bar's rim light turns with the fills
+
+- The light was applied to the fills only. Light Angle turned the ramp while the bar's 1px rim highlight stayed hardcoded
+  on the top edge, so at 0° or 90° the fills were lit from the side with a highlight still along the top — the bar lit
+  from two directions at once.
+- Worse, the rim was hidden where it mattered: it was an inset shadow on the pill, which paints *under* the pill's
+  children, so the two halves' fill layers covered it and only the centre band's slice of it ever showed. It is a layer
+  of its own now (`.pill::after`, `z-index: 2` over `.center`) and reads along the bar's real edge, over the fills.
+- The page publishes `--rim` from the same angle, in the function that sets `--gradient-angle`: the edge or pair of edges
+  the ramp's bright end faces, at the rim's 0.25 alpha shared in proportion on an off-axis angle — the top at 180°, the
+  bottom at 0°, the left at 90°, the right at 270°, and the two nearest edges between those. One custom property holding
+  a shadow list, so the pill's rule is `var(--rim, inset 0 1px 0 rgba(255,255,255,0.25))` and a page whose script never
+  ran keeps the top highlight. The drop shadow is untouched: the bar standing off the page, not the light.
+- Mutation-proved, then reverted: the rim hardcoded to the top edge, the page no longer publishing `--rim`, the right
+  edge dropped from the list, the angle read but not used, the rim put back on the pill's own shadow, and the rim layer
+  dropped below the band.
+- 0.50.2 -> 0.50.3. 196 Core + 45 Overlay + 214 Controller, 0 warnings. Checked live on the relaunched Debug build by
+  reading the page's own `--rim` through a sweep of the Light Angle slider: 180° gives `inset 0 1px 0` alone, 90°
+  `inset 1px 0 0` alone, 0° `inset 0 -1px 0` alone, 270° `inset -1px 0 0` alone, and 45° the bottom and left edges at
+  0.177 each. Magnified 7x, 90° shows the highlight along the bar's left end with none along the top, and 180° shows it
+  along the top across the away fill. The angle was left at 180°, where it was.
+
 ### 2026-11-28 — One gradient rule at the seam, and less machinery around it
 
 - Fresh eyes on the seam now that the fills, the ring, the line and the triangle all meet there. `flat-finish` was the

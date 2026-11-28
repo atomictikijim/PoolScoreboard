@@ -603,7 +603,10 @@ Light Angle at 180° and Light Depth at 50%.
 
 *Expected:* at 180° and 50% the bar looks exactly as it did before this setting existed — lightest at the top,
 darkest at the bottom. Step 1 turns that light round both halves together, so the two sides are lit as one bar rather
-than each on its own axis, and at 0° and 90° the shading runs side to side. Step 2 flattens it to nothing at 0% and
+than each on its own axis, and at 0° and 90° the shading runs side to side. The bar's own 1px rim light turns with it, so the bright edge is the top at 180°, the bottom at 0°, the
+left at 90°, and at 300° the two edges the light comes from share it — never a top rim over fills lit from the side —
+while the drop shadow under the bar stays where it is. The rim is drawn over the fills, so at 180° the top edge
+reads lit along the whole bar rather than only across the band. Step 2 flattens it to nothing at 0% and
 doubles it at 100%, with each side's own colour still the base of its ramp — the dark end of a dark theme reaches black
 and stops there rather than wrapping bright. Step 3 greys out both sliders — dimmed, not merely unclickable — and the
 bar goes flat; ticking the finish again brings back the angle and depth that were set, not 180° and 50%.

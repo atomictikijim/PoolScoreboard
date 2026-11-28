@@ -55,7 +55,22 @@ html, body {
   /* The centre band's colour: the fills cover both halves and their overhangs reach the seams, so what is left of this
      is exactly the band between them, with the fills' slants for edges. */
   background: var(--bg-center, #000000);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  /* The drop shadow only: it is the bar standing off the page, not the light. */
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+
+/* The bar's rim light, as a layer above the fills and the band: an inset shadow on the pill itself paints beneath its
+   children, so the two halves' fills covered it and only the band's slice of it ever showed. `--rim` comes from the same
+   angle as those fills (see `applyTheme`), so the lit edge is the one the ramp's light faces — the top at 180°, as it
+   always was, the left at 90° — and the fallback is that top edge for a page whose script has not run. */
+.pill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow: var(--rim, inset 0 1px 0 rgba(255, 255, 255, 0.25));
+  pointer-events: none;
 }
 
 .side {
