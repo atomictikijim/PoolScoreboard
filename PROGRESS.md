@@ -304,6 +304,25 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The setup form keeps its shape
+
+- With the theming blocks gone, the setup screen's columns were still a `*` and a `2*` with every field stretching to
+  fill them: the Game and Race-To combos were ~373 logical px wide at the default window and wider again when maximised,
+  the two players' name boxes ~377, and the shot-clock numbers sat at the far edge of a row whose label was two short
+  words — half a screen from the label they belong to.
+- The content is two blocks each as wide as what is in it now, dug into the left edge under MATCH SETUP: the match's
+  three choices (220px combos, and its numbers in a 140px label column plus the 8px gap), and the two players as two
+  fixed 320px forms 32px apart. Nothing is proportional any more, so a maximised window gains empty space on the right
+  rather than six different widths for the same form, and the match's column, HOME's and AWAY's all start on the same
+  left edge.
+- Read off the running window through UI Automation, without touching it (1200×780 logical at 125% DPI): both combos
+  275 device px = 220 logical, both players' team and name boxes 400 = 320, every number box (Race To, Shot length,
+  Extension) 88 = 70 with its left edge 148 logical from the row's start, and the two player columns 455 and 807 — 352
+  apart, which is 320 plus the 32px gap. Under the old `*`/`2*` the same fields were the ~373 and ~377 the columns
+  happened to be.
+- `UAT.md` gains SET-1, the hand check for the shape at two window sizes. 0.52.1 — 197 Core + 47 Overlay + 217
+  Controller, 0 warnings.
+
 ### 2026-11-28 — The bar's look moves to a screen of its own
 
 - Match Setup carried all of it: nine colour rows, two light rows and eight style controls, in the two of its three

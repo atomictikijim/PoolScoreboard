@@ -158,25 +158,31 @@
 
 
                 <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <Grid>
+                <!-- Two blocks, each as wide as what is in it, so the form reads the same at every window size. The
+                     columns used to be a `*` and a `2*` with the fields stretching to fill them: the same combo was
+                     200px wide in a small window and 500px in a maximised one, and the shot-clock numbers sat half a
+                     screen from their own labels. -->
+                <Grid HorizontalAlignment="Left">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="40" />
-                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
                     <!-- The match itself: what it is played to, and how long a shot gets. Its look is the LOOK
                          window's, one button up. -->
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="Game" Style="{StaticResource LabelTextBlockStyle}" />
-                        <ComboBox SelectedValue="{Binding SelectedGameType}" Style="{StaticResource StandardComboBoxStyle}">
+                        <ComboBox SelectedValue="{Binding SelectedGameType}" Style="{StaticResource StandardComboBoxStyle}"
+                                  Width="220" HorizontalAlignment="Left">
                             <x:Static Member="enums:GameType.EightBall" />
                             <x:Static Member="enums:GameType.NineBall" />
                             <x:Static Member="enums:GameType.TenBall" />
                         </ComboBox>
 
                         <TextBlock Text="Race-To Mode" Style="{StaticResource LabelTextBlockStyle}" Margin="0,12,0,4" />
-                        <ComboBox SelectedValue="{Binding SelectedRaceToMode}" Style="{StaticResource StandardComboBoxStyle}">
+                        <ComboBox SelectedValue="{Binding SelectedRaceToMode}" Style="{StaticResource StandardComboBoxStyle}"
+                                  Width="220" HorizontalAlignment="Left">
                             <x:Static Member="enums:RaceToMode.Single" />
                             <x:Static Member="enums:RaceToMode.Split" />
                         </ComboBox>
@@ -188,7 +194,7 @@
                              between matches rather than mid-rack. -->
                         <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="140" />
                                 <ColumnDefinition Width="8" />
                                 <ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
@@ -201,7 +207,7 @@
 
                         <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="140" />
                                 <ColumnDefinition Width="8" />
                                 <ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
@@ -213,12 +219,13 @@
                         </Grid>
 
                     </StackPanel>
-                    <!-- Player setup -->
+                    <!-- Player setup: two fields of one width, so HOME and AWAY line up with each other and with the
+                         match's own column rather than growing with the window. -->
                     <Grid Grid.Column="2">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="16" />
-                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="320" />
+                            <ColumnDefinition Width="32" />
+                            <ColumnDefinition Width="320" />
                         </Grid.ColumnDefinitions>
 
                         <StackPanel Grid.Column="0">

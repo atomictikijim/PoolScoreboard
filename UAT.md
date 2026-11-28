@@ -590,6 +590,20 @@ bar's end (row 28 → 43, then gone). Both sides read 0 radius at caps `Dot`, an
 not re-read by hand this time — the ring's corner is what changed, and the two sides' radii were read directly.
 OBS's CEF was not exercised.
 
+### SET-1 — The setup form keeps its shape
+
+*Precondition:* the Controller at Match Setup.
+
+1. Note the width of the Game combo, of a Player Name box and of the shot-clock number box, then maximise the window
+   and look again.
+2. Look down the left edge of the match's own column, then across at HOME's and AWAY's.
+
+*Expected:* nothing stretches when the window does. The Game and Race-To combos stay one field wide, HOME's and AWAY's
+Team and Player Name boxes stay the same width as each other, and every number box (Race To, Shot length, Extension)
+stays short and beside its own label, rather than at the far edge of a row stretched across the window. The block keeps
+its width and its place at the left under **MATCH SETUP**, so a maximised window gains empty space on the right instead
+of six different widths for the same form, and the match's column, HOME's and AWAY's all start on the same left edge.
+
 ### OL-0 — The look is a screen of its own
 
 *Precondition:* the Controller at Match Setup, and the overlay open in a browser window.
