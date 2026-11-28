@@ -304,6 +304,26 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — One description of the colour column, and one place that proves its order
+
+- Reviewing the last change: `LookScreenTests.EachSidesColoursSitTogetherOnTheLookWindow` read the labels' positions
+  back out of the markup to assert their order, which `LookWindowTests` now proves on the drawn window. The weaker one
+  is gone — it would have passed while the window laid the column out wrongly, which is the failure the window test
+  exists for. What `LookScreenTests` still holds is what the window test cannot see: every theming label lives on this
+  screen and none is back on Match Setup, the heading has exactly one definition, and the window is handed the setup
+  screen's own view model.
+- The colour labels were copied three times across the two test classes. They are one `LookColumn` description now —
+  the section heading, then each group's heading and its rows — from which `LookScreenTests` takes every label and
+  `LookWindowTests` takes the column in drawn order.
+- The converter move was wider than the test needed, and that is the honest reading of it: only
+  `HexColorToBrushConverter` is on the LOOK window. `BoolToVisibilityConverter` and `InverseBooleanToVisibilityConverter`
+  had to be in `Themes/Default.xaml` already (the dictionary's own templates use the first), so the `App.xaml` copies
+  removed were duplicates that had been there all along. `BoolToButtonStyleConverter` and `DataUriToImageSourceConverter`
+  are `MainWindow`'s and nothing in the theme or the new test uses them. They stay with the rest anyway: the alternative
+  is the same key declared in two dictionaries — the duplication just removed — or a split rule where a converter's home
+  depends on which window a test happens to show today. One rule holds instead: the app's resources are the theme
+  dictionary, and `App.xaml` only merges it. 0.52.13 — 197 Core + 47 Overlay + 240 Controller, 0 warnings.
+
 ### 2026-11-28 — The look screen's colours are checked on the real window
 
 - `LookWindowTests` builds `LookWindow` on the shared WPF thread against the app's theme, shows it at (-20000, -20000)

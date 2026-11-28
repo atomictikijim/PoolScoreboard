@@ -17,25 +17,6 @@ namespace PoolScoreboard.Controller.Tests;
 /// </summary>
 public sealed class LookWindowTests
 {
-    /// <summary>The colour column as it should read, section heading and group headings included.</summary>
-    private static readonly string[] Column =
-    [
-        "COLOR THEME",
-        "HOME",
-        "Home Background",
-        "Home Accent",
-        "Home Text",
-        "Home Light",
-        "AWAY",
-        "Away Background",
-        "Away Accent",
-        "Away Text",
-        "Away Light",
-        "CENTRE BAND",
-        "Centre Background",
-        "Centre Text",
-    ];
-
     [Fact]
     public void TheColourColumnReadsAsTheThreeGroupsWithTheSameGapAtBothSeams()
     {
@@ -43,7 +24,7 @@ public sealed class LookWindowTests
 
         // Order, top to bottom, as the window really draws it — the order alone is what a row moved back into the
         // other side's block breaks.
-        Assert.Equal(Column, column.Select(entry => entry.Text).ToArray());
+        Assert.Equal(LookColumn.InDrawnOrder, column.Select(entry => entry.Text).ToArray());
 
         var top = column.ToDictionary(entry => entry.Text, entry => entry.Top);
 
@@ -72,10 +53,10 @@ public sealed class LookWindowTests
 
         // COLOR THEME heads the column; the three groups sit under it, which is why they are the smaller and heavier
         // of the two styles — the difference that keeps them from reading as three more sections.
-        Assert.Equal(12, column["COLOR THEME"].FontSize, precision: 0);
-        Assert.Equal(FontWeights.Normal, column["COLOR THEME"].FontWeight);
+        Assert.Equal(12, column[LookColumn.SectionHeading].FontSize, precision: 0);
+        Assert.Equal(FontWeights.Normal, column[LookColumn.SectionHeading].FontWeight);
 
-        foreach (var heading in new[] { "HOME", "AWAY", "CENTRE BAND" })
+        foreach (var heading in LookColumn.Headings)
         {
             Assert.Equal(11, column[heading].FontSize, precision: 0);
             Assert.Equal(FontWeights.SemiBold, column[heading].FontWeight);
@@ -108,7 +89,7 @@ public sealed class LookWindowTests
                 // Measured by the row's own box rather than by the text inside it: a heading's 11px line is shorter
                 // than a row's 14px one, so their tops would differ by more than the space between them.
                 return TextBlocks(window)
-                    .Where(block => Column.Contains(block.Text))
+                    .Where(block => LookColumn.InDrawnOrder.Contains(block.Text))
                     .Select(block => new Entry(
                         block.Text,
                         TopOf(RowOf(block), window),

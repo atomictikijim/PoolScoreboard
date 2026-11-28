@@ -177,11 +177,14 @@ dotnet clean
   column's edge, so they sit under COLOR THEME instead of reading as three more headings level with SCOREBOARD STYLE.
   The heading itself is written once, as `ColourGroupHeadingTemplate` in the window's resources, and handed the group's
   name by three `ContentControl`s — the setup table's shared cells in miniature. `LookScreenTests` keeps the naming
-  honest (every theming label on that window, none back on `MainWindow.xaml`, the order of the colour blocks, one
-  definition of the heading style, and the window handed `this`), while `LookWindowTests` builds the real window and
-  reads its layout: the column in order, both seams the same 50px against a 44px row pitch, and the group headings at
-  11px semibold under a 12px COLOR THEME. The app's converters live in `Themes/Default.xaml` with the rest of the
-  look — `App.xaml` only merges it — which is what lets a window built on the test thread resolve the same lookups. The form itself is built
+  honest (every theming label on that window, none back on `MainWindow.xaml`, one definition of the heading style, and
+  the window handed `this`), while `LookWindowTests` builds the real window and reads its layout: the column in order,
+  both seams the same 50px against a 44px row pitch, and the group headings at 11px semibold under a 12px COLOR THEME.
+  Order is the window test's to prove alone — a second check that read the labels' positions out of the markup passed
+  while the window laid the column out wrongly, which is why it no longer exists. Both read the column from one
+  `LookColumn` list in the tests, so a row added to the screen is added in one place. The app's converters live in
+  `Themes/Default.xaml` with the rest of the look — `App.xaml` only merges it — which is what lets a window built on
+  the test thread resolve the same lookups. The form itself is built
   from fixed widths — 220px combos, 70px numbers in a 140px label column, and the two players as 300px columns — rather
   than star-sized columns, so a field is the same width at any window size and maximising adds empty space instead of
   stretching every box. The players' fields are one table rather than two forms: a row per field (Saved Player, Team
