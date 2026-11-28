@@ -508,3 +508,23 @@ picked, and the panel reads "Alice 1 – 1 Bob" with "2 matches" and the date an
 *Expected:* the panel reads "Alice 1 – 0 Carol" with "1 match" and the score of the one match they played. Picking
 `Alice` in the lower picker as well changes nothing but the wording — the panel says "Pick two different players."
 rather than counting a name against itself.
+
+## Overlay look
+
+The overlay is a browser source, so its size is whatever OBS (or the browser window) gives it. The board's own
+scale is the Scale slider on Match Setup: it grows about its top centre and never past the edge of the source it
+is captured in.
+
+### OL-1 — A bigger board stays centred and whole
+
+*Precondition:* the overlay open in a browser window wider than the board, and the Controller's setup screen open.
+
+1. Drag the Scale slider to 200%, then look at the overlay.
+2. Start a match and its shot clock, so the board is at its tallest.
+3. Make the browser window narrower than the board at that scale, without touching the slider.
+
+*Expected:* step 1 doubles the board and it stays centred — the same space either side — with nothing cut off at
+either edge. Step 2 keeps it that way as the board gains the clock. Step 3 shrinks the board until it fits rather
+than cropping it: everything on screen and still centred, while the slider still reads the 200% that was asked
+for.
+

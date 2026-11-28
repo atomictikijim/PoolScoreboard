@@ -304,6 +304,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — A bigger overlay stays centred, and never past its source
+
+- The Scale slider scaled the board from its top-left corner, so everything above 100% grew to the right and was
+  cropped by the browser source: the left edge never moved, which reads as the overlay being left-aligned.
+- The board now scales about its top centre, on a `.stack` wrapper that shrink-wraps it — the page itself is
+  exactly as wide as the source, which is why the old comment pointed at the source rather than at the board.
+- The requested scale is also capped at what the source can show, on both axes, recomputed per frame and on
+  resize: a transform does not grow the page's layout, so an uncapped board is simply not drawn past the edge.
+  50-200% is now a request rather than a guarantee — a source sized exactly to the board caps it at 100%.
+- Mutation-proved, then reverted: the origin back to `top left`, and the cap removed (`Math.min(requestedScale,
+  fit)` reduced to the plain request). Both are source guards in `OverlayHttpTests`, because the behaviour itself
+  needs a browser.
+- 0.47.0 -> 0.47.1. 186 Core + 40 Overlay + 211 Controller, 0 warnings. Checked in Chromium against the running
+  app: at 1400 px wide and 200% the board drew 1240 px wide with 80 px either side and no overflow; the same
+  200% setting in a 700 px source produced 1.05x — 652 px, the padding each side, nothing cropped — and back at
+  1400 px it was 2x again. Not exercised: the height cap, because the preview's viewport never went below 564 px
+  tall, so width was always the axis that fitted first.
+
 ### 2026-11-28 — The stream says who still has an extension
 
 - A small `EXT` tag under each player's name on the score bar, in that side's accent colour, greyed in place once

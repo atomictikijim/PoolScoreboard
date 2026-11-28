@@ -104,6 +104,21 @@ public sealed class OverlayHttpTests : IAsyncLifetime
     }
 
     [Fact]
+    public void TheOverlayScalesAboutItsTopCentreAndNeverPastItsSource()
+    {
+        var css = AssetText("scoreboard.css");
+        var script = AssetText("scoreboard.js");
+
+        // A transform does not grow the page's layout, so the origin decides which way a bigger board grows: at the
+        // top left it hangs off the right edge of the browser source and is cropped there.
+        Assert.Matches(@"\.stack \{[^}]*transform-origin: top center", css);
+
+        // The same transform is why the requested scale has to be capped against the source's own size; past it,
+        // a bigger board is drawn outside the source and cropped rather than shown.
+        Assert.Contains("Math.min(requestedScale, fit)", script);
+    }
+
+    [Fact]
     public async Task TheCueBallPayloadCarriesEveryPathTheCueBallPageReads()
     {
         var payload = await GetJson("/overlay/api/cueball/state");

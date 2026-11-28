@@ -316,7 +316,11 @@ on the port the overlay was really served on rather than the default or a value 
   mistaken for a running one. Each side of the bar also carries that player's shot-clock extension: an `EXT` tag
   in the side's accent while they still have the one the rack gave them, greyed in place once they have called
   it (kept on screen rather than removed, the way a pocketed ball stays on the tracker), and hidden outside a
-  rack — at setup and after the winner — where there is nothing to spend. `staleCueEnabled` is the opt-in mark
+  rack — at setup and after the winner — where there is nothing to spend. The whole board is scaled by a `transform`
+  on a `.stack` wrapper that shrink-wraps it, so the page knows the board's own size (the page itself is exactly
+  as wide as the source): it scales about its top centre, and the requested scale is capped at what the source can
+  hold on each axis, recomputed per frame and on resize — past that the board would be drawn outside the source,
+  where a transform cannot show it. `staleCueEnabled` is the opt-in mark
   for a dead stream: with it on, `scoreboard.js`
   waits four seconds after the `EventSource` errors — `source.onopen` and any frame cancel the wait, so a reconnect
   is never marked — and then dims the board, drains its colour and shows a `SIGNAL LOST` badge until a frame

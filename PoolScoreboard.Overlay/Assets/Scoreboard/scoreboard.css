@@ -26,16 +26,22 @@ html, body {
 }
 
 .scoreboard {
+  padding: 28px 24px 20px;
+  transition: filter 0.3s ease;
+}
+
+/* The stack is what the operator's scale multiplies, and what has to fit inside the browser source. A
+   transform does not grow the page's layout, so anything past the viewport is simply cropped: scaling about
+   the top centre keeps a bigger board centred instead of hanging off the right edge, and scoreboard.js caps
+   the requested scale at what the source can actually show. */
+.stack {
+  width: max-content;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 28px 24px 20px;
-  /* Scales the whole widget from its top-left corner. OBS's browser-source width/height still
-     crops around this — sizing above 100% may clip unless the source is sized generously. This
-     is the intended trade-off, not a bug. */
   transform: scale(var(--ui-scale));
-  transform-origin: top left;
-  transition: filter 0.3s ease;
+  transform-origin: top center;
 }
 
 .pill {

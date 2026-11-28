@@ -113,6 +113,21 @@ meant to be hidden (`el.classList.contains('sb-hidden')`) before setting `displa
 against an operator rapidly toggling an element hidden-then-shown-again before the hide animation
 finishes (which would otherwise let a stale listener re-hide an element that was already re-shown).
 
+## 2026-11-28 — Overlay scale: centred and capped, replacing "size the source generously"
+
+**Supersedes** the 2026-08-14 note on `OverallScale`. Scaling the transform from the top-left corner made a
+bigger board grow to the right and off the browser source, where it was cropped; that was recorded then as an
+accepted trade-off whose fix was sizing the OBS source generously. Both halves are now the page's job. The
+transform sits on a `.stack` wrapper that shrink-wraps the score bar, clock, banner and ball row, so the board
+has a size of its own to measure — the page is as wide as the source, which is why measuring the page said
+nothing. It scales about its top centre, so a bigger board stays centred instead of drifting right, and
+`scoreboard.js` caps the requested scale at what the source can show on each axis, recomputed per frame and on
+resize. A transform does not grow the page's layout, so an uncapped board is simply not drawn past the edge.
+
+**Cost:** 50-200% is now a request rather than a guarantee. A source sized exactly to the board caps it at
+100%, and going bigger means enlarging the OBS source. That is the point — no setting can crop the board
+unseen — but it is a behaviour change worth knowing.
+
 ## 2026-08-14 — WNT visual reference: second screenshot adds shooter-indicator and ball-tracker cues
 
 **Input:** Developer supplied a second WNT score-bar screenshot (players "Shane Van Boening" vs.

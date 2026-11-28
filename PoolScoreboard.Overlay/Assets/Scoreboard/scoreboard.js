@@ -24,6 +24,7 @@
 
   const root = document.documentElement;
   const scoreboardRoot = document.querySelector('.scoreboard');
+  const scoreboardStack = document.getElementById('scoreboardStack');
   const homeName = document.getElementById('homeName');
   const awayName = document.getElementById('awayName');
   const homeTeam = document.getElementById('homeTeam');
@@ -49,6 +50,27 @@
   const awayExtension = document.getElementById('awayExtension');
 
   let hasRenderedOnce = false;
+
+  // The board is drawn at whatever size the operator asked for, but never larger than the browser source it is
+  // captured in: a transform does not grow the page's layout, so anything past the viewport is cropped rather
+  // than shown. The requested scale is therefore capped at what the source can hold, measured against the stack
+  // itself — the wrapper exists so the board's own size is a number, not the width of the page.
+  let requestedScale = 1;
+
+  function applyScale() {
+    const naturalWidth = scoreboardStack.offsetWidth;
+    const naturalHeight = scoreboardStack.offsetHeight;
+    if (!naturalWidth || !naturalHeight) return;
+
+    const board = getComputedStyle(scoreboardRoot);
+    const availableWidth = document.documentElement.clientWidth
+      - parseFloat(board.paddingLeft) - parseFloat(board.paddingRight);
+    const availableHeight = document.documentElement.clientHeight
+      - parseFloat(board.paddingTop) - parseFloat(board.paddingBottom);
+
+    const fit = Math.min(availableWidth / naturalWidth, availableHeight / naturalHeight);
+    root.style.setProperty('--ui-scale', String(Math.min(requestedScale, fit)));
+  }
 
   // How long a dead stream is allowed to look live before the page says so: long enough to ride out the reconnect
   // EventSource attempts by itself, short enough that nobody reads frozen numbers as a live match.
@@ -84,7 +106,7 @@
 
   function applyStyle(style, homeIsShooter) {
     root.style.setProperty('--radius-scale', String(style.cornerRoundness / 100));
-    root.style.setProperty('--ui-scale', String(style.overallScale / 100));
+    requestedScale = style.overallScale / 100;
     scoreboardRoot.classList.toggle('flat-finish', !style.glossyFinish);
     scoreboardRoot.classList.toggle('caps-hidden', style.endCapStyle === 'Hidden');
 
@@ -318,6 +340,9 @@
 
     renderBalls(state);
 
+    // Measured last, so a winner banner or ball row that just appeared is counted in what has to fit.
+    applyScale();
+
     hasRenderedOnce = true;
   }
 
@@ -337,6 +362,9 @@
   // Four ticks a second: enough to land on each whole second without the display ever looking late, cheap enough
   // to run for a whole match in an OBS browser source. It does nothing at all while no clock is set.
   setInterval(tickShotClock, 250);
+
+  // A browser source can be resized while the page is live; the cap has to follow it.
+  window.addEventListener('resize', applyScale);
 
   connect();
 })();
