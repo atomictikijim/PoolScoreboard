@@ -7,6 +7,9 @@
          dictionary that merges this one in, not the other way around. -->
     <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
     <converters:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVisibilityConverter" />
+    <converters:HexColorToBrushConverter x:Key="HexColorToBrushConverter" />
+    <converters:BoolToButtonStyleConverter x:Key="BoolToButtonStyleConverter" />
+    <converters:DataUriToImageSourceConverter x:Key="DataUriToImageSourceConverter" />
 
     <!-- Color Palette -->
     <Color x:Key="BackgroundColor">#1a2332</Color>

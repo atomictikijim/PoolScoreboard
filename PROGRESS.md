@@ -304,6 +304,25 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The look screen's colours are checked on the real window
+
+- `LookWindowTests` builds `LookWindow` on the shared WPF thread against the app's theme, shows it at (-20000, -20000)
+  so its tree lays out, and reads the colour column back off the visual tree: the fourteen labels in the order the
+  window draws them, both group seams measured at 50px against a 44px row pitch, and the headings at 11px semibold
+  under a 12px COLOR THEME. Measuring by each label's own row box rather than by the text — a heading's 11px line is
+  shorter than a row's 14px one — is what makes a seam comparable with a row pitch at all.
+- Mutation-proved, then reverted (files `cmp`-checked): taking the Away Light row's bottom margin away fails with "one
+  seam is 50 and the other is 42 apart"; swapping two HOME labels fails the order assertion while every label is still
+  present; and styling COLOR THEME as a sub-group fails both the one-definition count and the 12px check.
+- The window could not be built on the test thread at all until this: `HexColorToBrushConverter` was declared in
+  `App.xaml` alone, which `WpfTestThread` never merges. The app's five converters now live in `Themes/Default.xaml` with
+  the rest of the look — two of them were already declared there as duplicates of the `App.xaml` lines — and `App.xaml`
+  merges that dictionary and nothing else, so a window built on its own resolves what the app resolves.
+- The three group headings had their markup written three times; it is one `DataTemplate` (`ColourGroupHeadingTemplate`)
+  now, and each group is a `ContentControl` handed its name, the way the setup table's two complex cells are done. The
+  template's own DataContext is the name, so its TextBlock needs nothing but a bare binding. 0.52.12 — 197 Core + 47
+  Overlay + 241 Controller, 0 warnings.
+
 ### 2026-11-28 — The colour groups read as groups, and the rows are audited
 
 - Reviewed the script-rewritten colour column row by row: ten rows and ten labels, each label's hex box, swatch and

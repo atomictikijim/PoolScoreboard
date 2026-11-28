@@ -175,8 +175,13 @@ dotnet clean
   band's pair — so painting one side is reading down one block. Those three headings are sub-groups rather than
   sections: `SubGroupLabelTextBlockStyle` (11px, semibold, `Themes/Default.xaml`) with a hairline running to the
   column's edge, so they sit under COLOR THEME instead of reading as three more headings level with SCOREBOARD STYLE.
-  `LookScreenTests` keeps it that way — every theming label on that window, none back on `MainWindow.xaml`, that order
-  of the colour blocks, the sub-group style on the three headings, and the window handed `this`. The form itself is built
+  The heading itself is written once, as `ColourGroupHeadingTemplate` in the window's resources, and handed the group's
+  name by three `ContentControl`s — the setup table's shared cells in miniature. `LookScreenTests` keeps the naming
+  honest (every theming label on that window, none back on `MainWindow.xaml`, the order of the colour blocks, one
+  definition of the heading style, and the window handed `this`), while `LookWindowTests` builds the real window and
+  reads its layout: the column in order, both seams the same 50px against a 44px row pitch, and the group headings at
+  11px semibold under a 12px COLOR THEME. The app's converters live in `Themes/Default.xaml` with the rest of the
+  look — `App.xaml` only merges it — which is what lets a window built on the test thread resolve the same lookups. The form itself is built
   from fixed widths — 220px combos, 70px numbers in a 140px label column, and the two players as 300px columns — rather
   than star-sized columns, so a field is the same width at any window size and maximising adds empty space instead of
   stretching every box. The players' fields are one table rather than two forms: a row per field (Saved Player, Team

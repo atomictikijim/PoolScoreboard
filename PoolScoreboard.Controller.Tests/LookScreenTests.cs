@@ -85,13 +85,20 @@ public sealed class LookScreenTests
     }
 
     [Fact]
-    public void TheColourGroupsAreHeadedAsSubGroupsRatherThanAsSections()
+    public void TheColourGroupsShareOneHeadingDefinitionAndStaySubGroups()
     {
         var look = Source("LookWindow.xaml");
 
-        // COLOR THEME starts the column, and HOME, AWAY and CENTRE BAND head groups inside it: they take the smaller,
-        // heavier sub-group style and a hairline running to the column's edge, so they cannot be read as three more
-        // sections level with SCOREBOARD STYLE.
+        // One definition shown three times, the way the setup table's two complex cells are: the heading is a template
+        // the three ContentControls are handed, so a change to it reaches all three and none can drift.
+        Assert.Contains("x:Key=\"ColourGroupHeadingTemplate\"", look, StringComparison.Ordinal);
+        Assert.Contains("\"{StaticResource SubGroupLabelTextBlockStyle}\"", look, StringComparison.Ordinal);
+
+        // Counted rather than merely found: a heading copied back into the markup would be a second copy of the style,
+        // and the third group could then be styled apart from the other two without any test noticing.
+        Assert.Equal(1, Occurrences(look, "SubGroupLabelTextBlockStyle"));
+
+        // COLOR THEME still heads the column in the section style, which is what makes the three groups groups.
         Assert.Contains(
             "\"COLOR THEME\" Style=\"{StaticResource LabelTextBlockStyle}\"",
             look,
@@ -99,10 +106,24 @@ public sealed class LookScreenTests
 
         foreach (var heading in new[] { "HOME", "AWAY", "CENTRE BAND" })
         {
-            Assert.True(
-                look.Contains($"\"{heading}\" Style=\"{{StaticResource SubGroupLabelTextBlockStyle}}\"", StringComparison.Ordinal),
-                $"{heading} is not set as a sub-group heading");
+            Assert.Contains(
+                $"Content=\"{heading}\" ContentTemplate=\"{{StaticResource ColourGroupHeadingTemplate}}\"",
+                look,
+                StringComparison.Ordinal);
         }
+    }
+
+    private static int Occurrences(string text, string needle)
+    {
+        var count = 0;
+        for (var index = text.IndexOf(needle, StringComparison.Ordinal);
+             index >= 0;
+             index = text.IndexOf(needle, index + needle.Length, StringComparison.Ordinal))
+        {
+            count++;
+        }
+
+        return count;
     }
 
     [Fact]

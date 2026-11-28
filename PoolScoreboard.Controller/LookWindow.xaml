@@ -7,6 +7,23 @@
         Width="1000"
         Background="{StaticResource BackgroundBrush}"
         WindowStartupLocation="CenterOwner">
+    <Window.Resources>
+        <!-- One definition for the colour column's three group headings, shown three times, the way the setup table's
+             two complex cells are: a ContentControl is handed the group's name, and this template draws it as a
+             sub-group heading with a hairline running out to the column's edge. The template's own DataContext is the
+             name it was handed, so the TextBlock reads it with a bare binding. -->
+        <DataTemplate x:Key="ColourGroupHeadingTemplate">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding}" Style="{StaticResource SubGroupLabelTextBlockStyle}" Margin="0,0,8,0" />
+                <Rectangle Grid.Column="1" Height="1" VerticalAlignment="Center" Fill="{StaticResource PanelBorderBrush}" />
+            </Grid>
+        </DataTemplate>
+    </Window.Resources>
+
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -39,17 +56,11 @@
                      picker, so a value can be pasted from a brand sheet or eyeballed. -->
                 <StackPanel Grid.Column="0">
                     <TextBlock Text="COLOR THEME" Style="{StaticResource LabelTextBlockStyle}" Margin="0,0,0,8" />
-                    <!-- Each group is a heading with a hairline running to the column's edge: smaller and heavier than
-                         COLOR THEME above it, so it reads as a group of fields under that section rather than as three
-                         more sections beside SCOREBOARD STYLE. -->
-                    <Grid Margin="0,0,0,8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="HOME" Style="{StaticResource SubGroupLabelTextBlockStyle}" Margin="0,0,8,0" />
-                        <Rectangle Grid.Column="1" Height="1" VerticalAlignment="Center" Fill="{StaticResource PanelBorderBrush}" />
-                    </Grid>
+                    <!-- Each group is one instance of the shared heading: smaller and heavier than COLOR THEME above
+                         it, so it reads as a group of fields under that section rather than as three more sections
+                         beside SCOREBOARD STYLE. -->
+                    <ContentControl Content="HOME" ContentTemplate="{StaticResource ColourGroupHeadingTemplate}"
+                                    Focusable="False" IsTabStop="False" Margin="0,0,0,8" />
                     <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="120" />
@@ -106,14 +117,8 @@
                                 Background="{Binding HomeLightColor, Converter={StaticResource HexColorToBrushConverter}}"
                                 Command="{Binding PickColorCommand}" CommandParameter="HomeLight" />
                     </Grid>
-                    <Grid Margin="0,6,0,8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="AWAY" Style="{StaticResource SubGroupLabelTextBlockStyle}" Margin="0,0,8,0" />
-                        <Rectangle Grid.Column="1" Height="1" VerticalAlignment="Center" Fill="{StaticResource PanelBorderBrush}" />
-                    </Grid>
+                    <ContentControl Content="AWAY" ContentTemplate="{StaticResource ColourGroupHeadingTemplate}"
+                                    Focusable="False" IsTabStop="False" Margin="0,6,0,8" />
                     <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="120" />
@@ -172,14 +177,8 @@
                                 Background="{Binding AwayLightColor, Converter={StaticResource HexColorToBrushConverter}}"
                                 Command="{Binding PickColorCommand}" CommandParameter="AwayLight" />
                     </Grid>
-                    <Grid Margin="0,6,0,8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="CENTRE BAND" Style="{StaticResource SubGroupLabelTextBlockStyle}" Margin="0,0,8,0" />
-                        <Rectangle Grid.Column="1" Height="1" VerticalAlignment="Center" Fill="{StaticResource PanelBorderBrush}" />
-                    </Grid>
+                    <ContentControl Content="CENTRE BAND" ContentTemplate="{StaticResource ColourGroupHeadingTemplate}"
+                                    Focusable="False" IsTabStop="False" Margin="0,6,0,8" />
                     <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="120" />
