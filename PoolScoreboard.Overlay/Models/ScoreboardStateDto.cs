@@ -94,6 +94,12 @@ public class ColorThemeDto
     public required string CenterBackground { get; init; }
 
     public required string CenterText { get; init; }
+
+    /// <summary>
+    /// The light the bar is lit by, as a colour: the fills' light end and the rim on the edge that end faces are drawn in
+    /// it. White is the neutral lift the fills had before the light could be coloured.
+    /// </summary>
+    public required string LightColor { get; init; }
 }
 
 public class ScoreboardStyleDto

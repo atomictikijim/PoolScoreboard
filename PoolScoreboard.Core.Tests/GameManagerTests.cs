@@ -1280,6 +1280,21 @@ public class GameManagerTests
     }
 
     [Fact]
+    public void ColorTheme_DefaultsTheBarsLightToTheNeutralWhite()
+    {
+        // The fills were lifted by a neutral white — the same amount added to each channel — before the light could be
+        // given a colour, so that is the default, and it has to travel with a copy or a profile would save the light the
+        // bar used to have over the one the operator chose.
+        var theme = new ColorTheme();
+
+        Assert.Equal("#ffffff", theme.LightColor);
+
+        theme.LightColor = "#ffb066";
+
+        Assert.Equal("#ffb066", theme.Copy().LightColor);
+    }
+
+    [Fact]
     public void ScoreboardStyle_DefaultsToTheBarsOriginalLight()
     {
         // An unstyled state has to render as the bar always did: top-lit, at the ramp's midpoint. 50 is what makes the

@@ -56,7 +56,8 @@ public sealed class OperatorSettingsStoreTests : IDisposable
             HomeText = "#ffffff",
             AwayText = "#111111",
             CenterBackground = "#400000",
-            CenterText = "#ffddaa"
+            CenterText = "#ffddaa",
+            LightColor = "#ffb066"
         },
         ScoreboardStyle = new ScoreboardStyle
         {
@@ -108,6 +109,7 @@ public sealed class OperatorSettingsStoreTests : IDisposable
         Assert.Equal("#111111", restored.ColorTheme.AwayText);
         Assert.Equal("#400000", restored.ColorTheme.CenterBackground);
         Assert.Equal("#ffddaa", restored.ColorTheme.CenterText);
+        Assert.Equal("#ffb066", restored.ColorTheme.LightColor);
 
         Assert.Equal(30, restored.ScoreboardStyle.CornerRoundness);
         Assert.Equal(315, restored.ScoreboardStyle.GradientAngleDegrees);

@@ -13,13 +13,36 @@
     return Math.max(0, Math.min(255, value));
   }
 
+  function parseHex(hex) {
+    const num = parseInt(String(hex).replace('#', ''), 16);
+    return { r: (num >> 16) & 0x00ff, g: (num >> 8) & 0x00ff, b: num & 0x0000ff };
+  }
+
+  function toHex(r, g, b) {
+    const value = 0x1000000
+      + clampByte(Math.round(r)) * 0x10000
+      + clampByte(Math.round(g)) * 0x100
+      + clampByte(Math.round(b));
+    return '#' + value.toString(16).slice(1);
+  }
+
   function shade(hex, percent) {
-    const num = parseInt(hex.replace('#', ''), 16);
-    const amt = Math.round(2.55 * percent);
-    const r = clampByte((num >> 16) + amt);
-    const g = clampByte(((num >> 8) & 0x00ff) + amt);
-    const b = clampByte((num & 0x0000ff) + amt);
-    return '#' + (0x1000000 + r * 0x10000 + g * 0x100 + b).toString(16).slice(1);
+    const base = parseHex(hex);
+    const amount = 2.55 * percent;
+    return toHex(base.r + amount, base.g + amount, base.b + amount);
+  }
+
+  // The light end of a side's fill: that side's own colour with the operator's light added to it, channel by channel, at
+  // the depth they set. White adds the same amount to all three, which is the neutral lift the bar had before the light
+  // was a colour, so the default draws exactly what it drew then; a tinted light warms or cools that end without moving
+  // the fill at the middle of the ramp. The rim is drawn in the same colour, because it is that light, not a second one.
+  function lighter(hex, percent, light) {
+    const base = parseHex(hex);
+    const amount = 2.55 * percent;
+    return toHex(
+      base.r + amount * light.r / 255,
+      base.g + amount * light.g / 255,
+      base.b + amount * light.b / 255);
   }
 
   const root = document.documentElement;
@@ -92,20 +115,22 @@
   // past the length, so the fraction is capped at a full line.
   let shotClockLengthMs = 0;
 
-  // The light on the side fills: which way the ramp runs and how far. Depth scales the two stops that sit either side
-  // of the side's own colour, so 50 is the bar's original look (18% lighter at the light end, 22% darker at the dark
-  // one), 0 is that colour flat and 100 twice the ramp. One direction for both halves, because one light falls across
-  // the bar rather than each side being lit on its own. A flat finish is that 0: the same three stops collapse onto the
-  // side's own colour, so there is one gradient rule rather than a second flat one to keep in step with the flag.
+  // The light on the side fills: which way the ramp runs, how far, and now what colour it is. Depth scales the two stops
+  // that sit either side of the side's own colour, so 50 is the bar's original look (18% lighter at the light end, 22%
+  // darker at the dark one), 0 is that colour flat and 100 twice the ramp. One direction and one colour for both halves,
+  // because one light falls across the bar rather than each side being lit on its own. A flat finish is that 0: the same
+  // three stops collapse onto the side's own colour, so there is one gradient rule rather than a second flat one to keep
+  // in step with the flag.
   function applyTheme(state) {
     const colors = state.colors;
     const depth = state.style.glossyFinish ? state.style.gradientDepthPercent / 100 : 0;
+    const light = parseHex(colors.lightColor);
 
     root.style.setProperty('--bg-home', colors.homeBackground);
-    root.style.setProperty('--bg-home-light', shade(colors.homeBackground, 36 * depth));
+    root.style.setProperty('--bg-home-light', lighter(colors.homeBackground, 36 * depth, light));
     root.style.setProperty('--bg-home-dark', shade(colors.homeBackground, -44 * depth));
     root.style.setProperty('--bg-away', colors.awayBackground);
-    root.style.setProperty('--bg-away-light', shade(colors.awayBackground, 36 * depth));
+    root.style.setProperty('--bg-away-light', lighter(colors.awayBackground, 36 * depth, light));
     root.style.setProperty('--bg-away-dark', shade(colors.awayBackground, -44 * depth));
     root.style.setProperty('--gradient-angle', `${state.style.gradientAngleDegrees}deg`);
 
@@ -128,7 +153,7 @@
     // each its full share made a diagonal light brighter than a square-on one. Square on, one edge still gets it all.
     const lit = edges.reduce((total, [weight]) => total + weight, 0);
     root.style.setProperty('--rim', edges
-      .map(([weight, shadow]) => `${shadow} rgba(255, 255, 255, ${(0.25 * weight / lit).toFixed(3)})`)
+      .map(([weight, shadow]) => `${shadow} rgba(${light.r}, ${light.g}, ${light.b}, ${(0.25 * weight / lit).toFixed(3)})`)
       .join(', '));
     root.style.setProperty('--accent-home', colors.homeAccent);
     root.style.setProperty('--accent-away', colors.awayAccent);

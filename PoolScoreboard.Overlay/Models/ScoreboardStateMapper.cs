@@ -25,7 +25,8 @@ public static class ScoreboardStateMapper
             HomeText = state.ColorTheme.HomeText,
             AwayText = state.ColorTheme.AwayText,
             CenterBackground = state.ColorTheme.CenterBackground,
-            CenterText = state.ColorTheme.CenterText
+            CenterText = state.ColorTheme.CenterText,
+            LightColor = state.ColorTheme.LightColor
         },
         Style = new ScoreboardStyleDto
         {

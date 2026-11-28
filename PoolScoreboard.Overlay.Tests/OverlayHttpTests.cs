@@ -170,6 +170,10 @@ public sealed class OverlayHttpTests : IAsyncLifetime
         Assert.Equal(180, defaults.GetProperty("gradientAngleDegrees").GetInt32());
         Assert.Equal(50, defaults.GetProperty("gradientDepthPercent").GetInt32());
 
+        // The light's colour is a theme colour rather than a style number, and white is the lift the fills had before it
+        // could be coloured: a default that shipped as anything else would repaint every existing setup's bar.
+        Assert.Equal("#ffffff", (await GetJson(ScoreboardState)).GetProperty("colors").GetProperty("lightColor").GetString());
+
         _gameManager.SetScoreboardStyle(new ScoreboardStyle { GradientAngleDegrees = 300, GradientDepthPercent = 80 });
 
         var style = (await GetJson(ScoreboardState)).GetProperty("style");
@@ -206,10 +210,36 @@ public sealed class OverlayHttpTests : IAsyncLifetime
 
         // All four stops hang off that one number. Asserted per stop rather than as "the string is somewhere in the
         // file", which the other half's copy would satisfy while this half kept a hardcoded percentage.
-        Assert.Matches(@"shade\(colors\.homeBackground, 36 \* depth\)", script);
-        Assert.Matches(@"shade\(colors\.awayBackground, 36 \* depth\)", script);
+        // The light end takes the operator's light and the dark end stays neutral: one colour tints the lit side of both
+        // halves, and the shadow under them is the absence of light rather than a tint of anything.
+        Assert.Matches(@"lighter\(colors\.homeBackground, 36 \* depth, light\)", script);
+        Assert.Matches(@"lighter\(colors\.awayBackground, 36 \* depth, light\)", script);
         Assert.Matches(@"shade\(colors\.homeBackground, -44 \* depth\)", script);
         Assert.Matches(@"shade\(colors\.awayBackground, -44 \* depth\)", script);
+    }
+
+    [Fact]
+    public async Task TheBarsLightIsOneColourAndColoursTheRimWithIt()
+    {
+        var script = AssetText("scoreboard.js");
+
+        var defaults = (await GetJson(ScoreboardState)).GetProperty("colors");
+        Assert.Equal("#ffffff", defaults.GetProperty("lightColor").GetString());
+
+        _gameManager.SetColorTheme(new ColorTheme { LightColor = "#ffb066" });
+
+        Assert.Equal(
+            "#ffb066",
+            (await GetJson(ScoreboardState)).GetProperty("colors").GetProperty("lightColor").GetString());
+
+        // The page reads that one colour and hands it to both the ramp's light end and the rim: the rim is that light on
+        // the edge facing it, so a fill lit amber under a white hairline would be lit by two lights again, in colour.
+        Assert.Contains("parseHex(colors.lightColor)", script);
+        Assert.Contains("rgba(${light.r}, ${light.g}, ${light.b}", script);
+
+        // And white has to stay the neutral lift: adding a full white is the arithmetic the hardcoded shade did, which is
+        // what keeps an untouched theme's bar the one it shipped with.
+        Assert.Matches(@"(?s)function lighter\(hex, percent, light\) \{.*?base\.r \+ amount \* light\.r / 255", script);
     }
 
     [Fact]

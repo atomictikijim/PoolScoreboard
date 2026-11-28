@@ -94,6 +94,25 @@ public sealed class GameViewModelTests : IDisposable
     }
 
     [Fact]
+    public void TheBarsLightIsOneColourAndReachesTheTheme()
+    {
+        var manager = new GameManager();
+        var viewModel = BuildViewModel(manager);
+
+        Assert.Equal("#ffffff", viewModel.LightColor);
+
+        viewModel.LightColor = "#ffb066";
+
+        var theme = manager.GetStateSnapshot().ColorTheme;
+
+        // One light falls across the bar, so it is one colour rather than a pair, and it is the light the fills' bright
+        // end and the rim take — not a third side's fill.
+        Assert.Equal("#ffb066", theme.LightColor);
+        Assert.Equal("#1a2332", theme.HomeBackground);
+        Assert.Equal("#1a2332", theme.AwayBackground);
+    }
+
+    [Fact]
     public void TheLightSlidersFollowTheFinishAndSurviveIt()
     {
         var manager = new GameManager();

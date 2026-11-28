@@ -653,3 +653,20 @@ the start, and reads every column along the bar instead of a handful, so a rim t
 that fades anywhere along it, fails there. It also asserts the assumption the band reading rests on: that the middle of
 the bar is the band, with black beneath the rim.
 Checked in Chromium; OBS's CEF was not exercised.
+
+### OL-7 — The bar's light has a colour
+
+*Precondition:* the overlay open in a browser window, the Controller's setup screen open with Glossy Finish ticked,
+Light Angle at 180°, Light Depth at 50% and Bar Light at `#ffffff`.
+
+1. Note the lit top of each half and the hairline along the bar's top edge, then set Bar Light to a strong colour, such
+   as `#ffb066`.
+2. Drag Light Angle to 90°, then back to 180°.
+3. Set Light Depth to 0%, then back to 50%.
+
+*Expected:* at `#ffffff` the bar is exactly what it was before the setting existed — a neutral lift at the lit end and a
+white hairline along the edge it faces. Step 1 warms the lit end of *both* halves and the same hairline in one colour: an
+amber top edge over an amber-lit fill, not an amber fill under a white line, and neither half's own fill colour moves
+anywhere but that end. Step 2 carries the colour round with the direction — at 90° the lift and the hairline are on the
+left — so the colour and the direction cannot come apart. Step 3 removes the lift and leaves the hairline as it was,
+because the light's strength for the rim is not the gradient's depth.

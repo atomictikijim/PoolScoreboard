@@ -188,6 +188,13 @@ public partial class GameViewModel : ObservableObject
     [ObservableProperty]
     private string centerTextColor = "#ffffff";
 
+    /// <summary>
+    /// The colour of the light on the bar's fills and rim. One value rather than a pair, because one light falls across
+    /// both halves; white is the neutral lift the fills had before the light could be coloured.
+    /// </summary>
+    [ObservableProperty]
+    private string lightColor = "#ffffff";
+
     [ObservableProperty]
     private int cornerRoundness = 100;
 
@@ -485,6 +492,7 @@ public partial class GameViewModel : ObservableObject
         AwayTextColor = restored.ColorTheme.AwayText;
         CenterBackgroundColor = restored.ColorTheme.CenterBackground;
         CenterTextColor = restored.ColorTheme.CenterText;
+        LightColor = restored.ColorTheme.LightColor;
 
         CornerRoundness = restored.ScoreboardStyle.CornerRoundness;
         SkewAngleDegrees = restored.ScoreboardStyle.SkewAngleDegrees;
@@ -569,6 +577,8 @@ public partial class GameViewModel : ObservableObject
 
     partial void OnCenterTextColorChanged(string? oldValue, string newValue) => ApplyColorTheme();
 
+    partial void OnLightColorChanged(string? oldValue, string newValue) => ApplyColorTheme();
+
     private void ApplyColorTheme()
     {
         if (_restoring)
@@ -583,7 +593,8 @@ public partial class GameViewModel : ObservableObject
             HomeText = HomeTextColor,
             AwayText = AwayTextColor,
             CenterBackground = CenterBackgroundColor,
-            CenterText = CenterTextColor
+            CenterText = CenterTextColor,
+            LightColor = LightColor
         });
 
         _persist?.Invoke();
@@ -605,6 +616,7 @@ public partial class GameViewModel : ObservableObject
             "AwayText" => AwayTextColor,
             "CenterBackground" => CenterBackgroundColor,
             "CenterText" => CenterTextColor,
+            "Light" => LightColor,
             _ => (string?)null
         };
         if (current == null)
@@ -635,6 +647,7 @@ public partial class GameViewModel : ObservableObject
             case "AwayText": AwayTextColor = hex; break;
             case "CenterBackground": CenterBackgroundColor = hex; break;
             case "CenterText": CenterTextColor = hex; break;
+            case "Light": LightColor = hex; break;
         }
     }
 

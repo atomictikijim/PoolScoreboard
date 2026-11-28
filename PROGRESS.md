@@ -304,6 +304,27 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The bar's light can be a colour of its own
+
+- The fills' light end was a neutral lift: `shade(bg, 36 * depth)` added the same amount to each channel, so every half
+  was lit by white whatever the theme. `ColorTheme.LightColor` (`#ffffff` by default) is that light as a colour, and the
+  page adds it channel by channel (`lighter(bg, 36 * depth, light)`): white adds the same amount to all three, which is
+  the arithmetic the hardcoded shade did, so an untouched theme draws exactly the bar it drew before. The dark end stays
+  a neutral `shade(bg, -44 * depth)`, being the absence of light rather than a tint of it.
+- The 1px rim takes that same colour, because the rim *is* this light. `--rim` was a hardcoded `rgba(255,255,255,…)`, so
+  an amber-lit fill under a white hairline would have been the two-lights bug the angle work fixed, in colour.
+- One colour for both halves rather than a pair per side: the angle and the depth are already one light across the bar.
+- Read from the page's pixels at 100%, upright, depth 50. With white the rim over the black band is `(64,64,64)` — its
+  whole 0.25 — and the home fill's lit end `(68,77,92)`; with `#ffb066` the rim is `(64,44,26)`, which is 0.25 of that
+  light over black exactly, the lit end warms to `(68,64,67)` (red unmoved, green and blue scaled by the light's own
+  channels), and the ramp's middle stays the fill's colour.
+- Field: "Bar Light" in the setup screen's colour block, with the same hex box, swatch and dialog as its neighbours. It
+  travels as `colors.lightColor` and is saved with the theme through `ColorTheme.Copy`, so `settings.json` and setup
+  presets carry it without either file learning about it. `UAT.md` OL-7.
+- Tests: the theme's default and its copy, the view model's field reaching state without disturbing a half's fill, the
+  settings round trip, the payload, and the page's use of it at both the ramp's light end and the rim. 0.51.0; 197 Core
+  + 47 Overlay + 215 Controller, 0 warnings.
+
 ### 2026-11-28 — The rim check tells the ring from a fill by the accent it already has
 
 - The exemption added with the corner fix guessed the ring from a hue (`B > 150`, `G > 120`, `R < 120`), which is this

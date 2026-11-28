@@ -310,7 +310,7 @@
                                     Command="{Binding PickColorCommand}" CommandParameter="CenterBackground" />
                         </Grid>
 
-                        <Grid>
+                        <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="120" />
                                 <ColumnDefinition Width="8" />
@@ -323,6 +323,23 @@
                             <Button Grid.Column="4" Style="{StaticResource SwatchButtonStyle}"
                                     Background="{Binding CenterTextColor, Converter={StaticResource HexColorToBrushConverter}}"
                                     Command="{Binding PickColorCommand}" CommandParameter="CenterText" />
+                        </Grid>
+
+                        <!-- One light falls across the bar, so its colour is one setting rather than a pair: it tints the
+                             light end of both fills and the rim on the edge that end faces. White is the neutral lift. -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="24" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Bar Light" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                            <TextBox Grid.Column="2" Text="{Binding LightColor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" Margin="0" />
+                            <Button Grid.Column="4" Style="{StaticResource SwatchButtonStyle}"
+                                    Background="{Binding LightColor, Converter={StaticResource HexColorToBrushConverter}}"
+                                    Command="{Binding PickColorCommand}" CommandParameter="Light" />
                         </Grid>
                     </StackPanel>
 
