@@ -304,6 +304,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — HOME and AWAY are one table, not two forms
+
+- The two players' fields were two stacks side by side, which wrote every label twice and made "is my Player Name
+  longer than theirs" a comparison between two places on screen. They are one grid now: a row per field — Saved Player,
+  Team Name, Player Name, Race To, End-Cap Icon — with a HOME field under the HOME heading and an AWAY field beside it,
+  so the label is written once and the pair is read across the row.
+- The pair of columns is 300px with the 24px gap between them and a 110px field-name margin, all fixed like the rest of
+  the form, so the table keeps its shape at any window size. The away Race To keeps its `IsSplitRaceTo` rule — disabled
+  in Single mode, its number kept for the next Split match — and the end-cap rows keep their own icon and three buttons
+  per side.
+- Read off the running window through UI Automation, which reports screen coordinates (1200×780 logical at 125% DPI, the
+  window's own left edge 210 device px): HOME's and AWAY's name boxes 375 device px = 300 logical, at 405.6 and 729.6
+  from the window's edge — 324 apart, which is 300 plus the 24px gap — with the Race To boxes the same 70 at the same
+  two left edges, the Saved Player pickers 235 each (300 less Delete and its 8px), and the block ending about 170
+  logical px short of the right edge, so nothing is clipped by the disabled horizontal scrollbar.
+- `UAT.md` SET-1 now says what to look for: one label per row, HOME's and AWAY's fields beside it. 0.52.2 — 197 Core +
+  47 Overlay + 217 Controller, 0 warnings.
+
 ### 2026-11-28 — The setup form keeps its shape
 
 - With the theming blocks gone, the setup screen's columns were still a `*` and a `2*` with every field stretching to

@@ -596,11 +596,14 @@ OBS's CEF was not exercised.
 
 1. Note the width of the Game combo, of a Player Name box and of the shot-clock number box, then maximise the window
    and look again.
-2. Look down the left edge of the match's own column, then across at HOME's and AWAY's.
+2. Look down the left edge of the match's own column, then across each row of the player table.
 
 *Expected:* nothing stretches when the window does. The Game and Race-To combos stay one field wide, HOME's and AWAY's
 Team and Player Name boxes stay the same width as each other, and every number box (Race To, Shot length, Extension)
-stays short and beside its own label, rather than at the far edge of a row stretched across the window. The block keeps
+stays short and beside its own label, rather than at the far edge of a row stretched across the window. Each player
+field's name is written once, at the left of its row, with HOME's field and AWAY's beside it — so the two players are
+compared across a row instead of down two separate forms — and the two columns keep the same width and gap as each
+other. The block keeps
 its width and its place at the left under **MATCH SETUP**, so a maximised window gains empty space on the right instead
 of six different widths for the same form, and the match's column, HOME's and AWAY's all start on the same left edge.
 

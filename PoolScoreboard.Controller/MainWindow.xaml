@@ -219,42 +219,96 @@
                         </Grid>
 
                     </StackPanel>
-                    <!-- Player setup: two fields of one width, so HOME and AWAY line up with each other and with the
-                         match's own column rather than growing with the window. -->
+                    <!-- Player setup: a row per field with HOME and AWAY side by side under their own headings, so
+                         the two players are read across one row — the same field, twice — instead of down two separate
+                         forms that repeat every label. The columns are fixed widths, so the pair keeps its shape at
+                         any window size. -->
                     <Grid Grid.Column="2">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="320" />
-                            <ColumnDefinition Width="32" />
-                            <ColumnDefinition Width="320" />
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="300" />
+                            <ColumnDefinition Width="24" />
+                            <ColumnDefinition Width="300" />
                         </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
 
-                        <StackPanel Grid.Column="0">
-                            <TextBlock Text="HOME" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,12" />
-                            <TextBlock Text="Saved Player" Style="{StaticResource LabelTextBlockStyle}" />
-                            <Grid Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <ComboBox Grid.Column="0"
-                                          ItemsSource="{Binding SavedPlayers}"
-                                          DisplayMemberPath="DisplayName"
-                                          SelectedItem="{Binding HomePlayer.SavedPlayer, Mode=TwoWay}" />
-                                <Button Grid.Column="1" Content="Delete"
-                                        Style="{StaticResource InactiveButtonStyle}"
-                                        Margin="8,0,0,0" Padding="10,4"
-                                        ToolTip="Remove this saved player from the roster"
-                                        Command="{Binding ForgetSavedPlayerCommand}"
-                                        CommandParameter="{Binding HomePlayer.SavedPlayer}" />
-                            </Grid>
-                            <TextBlock Text="Team Name" Style="{StaticResource LabelTextBlockStyle}" />
-                            <TextBox Text="{Binding HomePlayer.TeamName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" />
-                            <TextBlock Text="Player Name" Style="{StaticResource LabelTextBlockStyle}" />
-                            <TextBox Text="{Binding HomePlayer.PlayerName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" />
-                            <TextBlock Text="Race To" Style="{StaticResource LabelTextBlockStyle}" />
-                            <TextBox Text="{Binding HomePlayer.RaceToTarget, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" Width="70" HorizontalAlignment="Left" />
+                        <!-- The headings are the only names these two columns get: every row below says what it is once,
+                             in the margin, and carries a field for each player. -->
+                        <TextBlock Grid.Row="0" Grid.Column="2" Text="HOME" FontSize="16" FontWeight="Bold"
+                                   Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,12" />
+                        <TextBlock Grid.Row="0" Grid.Column="4" Text="AWAY" FontSize="16" FontWeight="Bold"
+                                   Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,12" />
 
-                            <TextBlock Text="End-Cap Icon" Style="{StaticResource LabelTextBlockStyle}" Margin="0,12,0,4" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Saved Player" VerticalAlignment="Center"
+                                   Style="{StaticResource ValueTextBlockStyle}" Margin="0,0,0,10" />
+                        <Grid Grid.Row="1" Grid.Column="2" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox Grid.Column="0"
+                                      ItemsSource="{Binding SavedPlayers}"
+                                      DisplayMemberPath="DisplayName"
+                                      SelectedItem="{Binding HomePlayer.SavedPlayer, Mode=TwoWay}" />
+                            <Button Grid.Column="1" Content="Delete"
+                                    Style="{StaticResource InactiveButtonStyle}"
+                                    Margin="8,0,0,0" Padding="10,4"
+                                    ToolTip="Remove this saved player from the roster"
+                                    Command="{Binding ForgetSavedPlayerCommand}"
+                                    CommandParameter="{Binding HomePlayer.SavedPlayer}" />
+                        </Grid>
+                        <Grid Grid.Row="1" Grid.Column="4" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox Grid.Column="0"
+                                      ItemsSource="{Binding SavedPlayers}"
+                                      DisplayMemberPath="DisplayName"
+                                      SelectedItem="{Binding AwayPlayer.SavedPlayer, Mode=TwoWay}" />
+                            <Button Grid.Column="1" Content="Delete"
+                                    Style="{StaticResource InactiveButtonStyle}"
+                                    Margin="8,0,0,0" Padding="10,4"
+                                    ToolTip="Remove this saved player from the roster"
+                                    Command="{Binding ForgetSavedPlayerCommand}"
+                                    CommandParameter="{Binding AwayPlayer.SavedPlayer}" />
+                        </Grid>
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Team Name" VerticalAlignment="Center"
+                                   Style="{StaticResource ValueTextBlockStyle}" Margin="0,0,0,10" />
+                        <TextBox Grid.Row="2" Grid.Column="2" Text="{Binding HomePlayer.TeamName, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource StandardTextBoxStyle}" Margin="0,0,0,10" />
+                        <TextBox Grid.Row="2" Grid.Column="4" Text="{Binding AwayPlayer.TeamName, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource StandardTextBoxStyle}" Margin="0,0,0,10" />
+
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Player Name" VerticalAlignment="Center"
+                                   Style="{StaticResource ValueTextBlockStyle}" Margin="0,0,0,10" />
+                        <TextBox Grid.Row="3" Grid.Column="2" Text="{Binding HomePlayer.PlayerName, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource StandardTextBoxStyle}" Margin="0,0,0,10" />
+                        <TextBox Grid.Row="3" Grid.Column="4" Text="{Binding AwayPlayer.PlayerName, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource StandardTextBoxStyle}" Margin="0,0,0,10" />
+
+                        <!-- The away target only means something in Split mode, so it is disabled in Single rather
+                             than removed: the number it holds is what the next Split match starts from. -->
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Race To" VerticalAlignment="Center"
+                                   Style="{StaticResource ValueTextBlockStyle}" Margin="0,0,0,10" />
+                        <TextBox Grid.Row="4" Grid.Column="2" Text="{Binding HomePlayer.RaceToTarget, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource StandardTextBoxStyle}" Width="70" HorizontalAlignment="Left" Margin="0,0,0,10" />
+                        <TextBox Grid.Row="4" Grid.Column="4" Text="{Binding AwayPlayer.RaceToTarget, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource StandardTextBoxStyle}" Width="70" HorizontalAlignment="Left" Margin="0,0,0,10"
+                                 IsEnabled="{Binding IsSplitRaceTo}" />
+
+                        <TextBlock Grid.Row="5" Grid.Column="0" Text="End-Cap Icon" VerticalAlignment="Top"
+                                   Style="{StaticResource ValueTextBlockStyle}" Margin="0,6,0,0" />
+                        <StackPanel Grid.Row="5" Grid.Column="2">
                             <Ellipse Width="32" Height="32" HorizontalAlignment="Left" Margin="0,0,0,6"
                                      Stroke="{StaticResource PanelBorderBrush}" StrokeThickness="1">
                                 <Ellipse.Fill>
@@ -267,35 +321,7 @@
                                 <Button Content="Clear" Style="{StaticResource InactiveButtonStyle}" Command="{Binding ClearHomeIconCommand}" Padding="10,4" Margin="0,0,8,8" />
                             </WrapPanel>
                         </StackPanel>
-
-                        <StackPanel Grid.Column="2">
-                            <TextBlock Text="AWAY" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,12" />
-                            <TextBlock Text="Saved Player" Style="{StaticResource LabelTextBlockStyle}" />
-                            <Grid Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <ComboBox Grid.Column="0"
-                                          ItemsSource="{Binding SavedPlayers}"
-                                          DisplayMemberPath="DisplayName"
-                                          SelectedItem="{Binding AwayPlayer.SavedPlayer, Mode=TwoWay}" />
-                                <Button Grid.Column="1" Content="Delete"
-                                        Style="{StaticResource InactiveButtonStyle}"
-                                        Margin="8,0,0,0" Padding="10,4"
-                                        ToolTip="Remove this saved player from the roster"
-                                        Command="{Binding ForgetSavedPlayerCommand}"
-                                        CommandParameter="{Binding AwayPlayer.SavedPlayer}" />
-                            </Grid>
-                            <TextBlock Text="Team Name" Style="{StaticResource LabelTextBlockStyle}" />
-                            <TextBox Text="{Binding AwayPlayer.TeamName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" />
-                            <TextBlock Text="Player Name" Style="{StaticResource LabelTextBlockStyle}" />
-                            <TextBox Text="{Binding AwayPlayer.PlayerName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" />
-                            <TextBlock Text="Race To" Style="{StaticResource LabelTextBlockStyle}" />
-                            <TextBox Text="{Binding AwayPlayer.RaceToTarget, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" Width="70" HorizontalAlignment="Left"
-                                     IsEnabled="{Binding IsSplitRaceTo}" />
-
-                            <TextBlock Text="End-Cap Icon" Style="{StaticResource LabelTextBlockStyle}" Margin="0,12,0,4" />
+                        <StackPanel Grid.Row="5" Grid.Column="4">
                             <Ellipse Width="32" Height="32" HorizontalAlignment="Left" Margin="0,0,0,6"
                                      Stroke="{StaticResource PanelBorderBrush}" StrokeThickness="1">
                                 <Ellipse.Fill>

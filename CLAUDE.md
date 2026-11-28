@@ -172,9 +172,11 @@ dotnet clean
   of the settings: a colour set there has gone through `GameManager` to the overlay by the time the swatch changes,
   which is why it has no OK to press and nothing to lose by being closed. `LookScreenTests` keeps it that way — every
   theming label on that window, none back on `MainWindow.xaml`, and the window handed `this`. The form itself is built
-  from fixed widths — 220px combos, 70px numbers in a 140px label column, two 320px player forms — rather than
-  star-sized columns, so a field is the same width at any window size and maximising adds empty space instead of
-  stretching every box.
+  from fixed widths — 220px combos, 70px numbers in a 140px label column, and the two players as 300px columns — rather
+  than star-sized columns, so a field is the same width at any window size and maximising adds empty space instead of
+  stretching every box. The players' fields are one table rather than two forms: a row per field (Saved Player, Team
+  Name, Player Name, Race To, End-Cap Icon) with HOME's field and AWAY's side by side under those two headings, so each
+  label is written once and the pair is read across a row.
 - The look's own rules: roundness and skew are not independent — a lean squares the bar's own ends,
   so the Roundness slider is greyed out (and dimmed) while the Skew slider is off zero — its value is kept, because it
   still rounds the score badges, the end caps and the clock, and it is what those ends return to at zero. Light Angle
