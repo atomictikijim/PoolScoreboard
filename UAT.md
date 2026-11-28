@@ -563,6 +563,20 @@ edge, 3px wide all the way and joined to the ring at both corners. A stretch of 
 above the middle, where the half that leans over it covers it — is the line leaning the wrong way, which looks like the
 skew clipping the glow.
 
+### OL-5 — The centre band takes its own colours
+
+*Precondition:* the overlay open in a browser window, the Controller's setup screen open with the theme at its defaults
+(Centre Background `#000000`, Centre Text `#ffffff`).
+
+1. Set Centre Background to a strong red and Centre Text to a pale yellow, then look at the overlay.
+2. Change Home Background and Away Background to two other colours, then set Skew to 12°.
+
+*Expected:* step 1 turns the middle band — behind "RACE TO N" — red with pale-yellow text, and touches neither half.
+Step 2 leaves the band red while the halves change colour, and keeps it that way under the lean: the red band's two
+edges are the halves' slants, as though the black band had been painted red, with no square corner and no strip of
+black left between the band and a half. A light centre colour does not reach the end caps or the score badges, which
+keep their own colours.
+
 ### OL-4 — The side fills take their light from the operator
 
 *Precondition:* the overlay open in a browser window, the Controller's setup screen open with Glossy Finish ticked,

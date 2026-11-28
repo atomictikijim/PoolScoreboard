@@ -12,6 +12,15 @@ public class ColorTheme
     public string HomeText { get; set; } = "#f0f0f0";
     public string AwayText { get; set; } = "#f0f0f0";
 
+    /// <summary>
+    /// The centre band — the Race-To segment between the two halves, which is the bar showing between their fills —
+    /// and its label. A pair of their own rather than a share of one side's, because the band belongs to neither half;
+    /// the defaults are the bar's own black and white, which is how it was drawn before the operator could set them.
+    /// </summary>
+    public string CenterBackground { get; set; } = "#000000";
+
+    public string CenterText { get; set; } = "#ffffff";
+
     public ColorTheme Copy() => new()
     {
         HomeBackground = HomeBackground,
@@ -19,6 +28,8 @@ public class ColorTheme
         HomeAccent = HomeAccent,
         AwayAccent = AwayAccent,
         HomeText = HomeText,
-        AwayText = AwayText
+        AwayText = AwayText,
+        CenterBackground = CenterBackground,
+        CenterText = CenterText
     };
 }

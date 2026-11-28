@@ -89,6 +89,11 @@ public class ColorThemeDto
     public required string AwayAccent { get; init; }
     public required string HomeText { get; init; }
     public required string AwayText { get; init; }
+
+    /// <summary>The centre band between the halves (the Race-To segment) and the colour of its label.</summary>
+    public required string CenterBackground { get; init; }
+
+    public required string CenterText { get; init; }
 }
 
 public class ScoreboardStyleDto

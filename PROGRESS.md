@@ -304,6 +304,26 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The centre band takes its own colours
+
+- `ColorTheme` gains `CenterBackground` and `CenterText` for the band between the halves — the Race-To segment, which
+  belongs to neither half. The defaults are the bar's own `#000000` and `#ffffff`, so an unstyled state renders as it
+  always did and a profile saved before this change deserializes to the same pair.
+- The band is painted by the pill (`.pill { background: var(--bg-center) }`) rather than by the centre's own box: the
+  halves' fill layers reach the seams, so what is left of the pill is exactly the band, and its edges stay the fills'
+  slants — a rectangle on the centre would have brought back the black wedge from the other side of the same seam. The
+  label reads `--text-center`.
+- Two fields on Match Setup, **Centre Background** and **Centre Text**, in the COLOR THEME group with the same hex box
+  and swatch picker as the halves, routed through `PickColor` by those names.
+- Mutation-proved, then reverted: the page setting a variable name nothing reads, the pill back to a hardcoded black,
+  the label back to a hardcoded white, `ColorTheme.Copy()` dropping a field, and the view model leaving the centre
+  background out of the theme it sends.
+- 0.49.2 -> 0.50.0. 196 Core + 45 Overlay + 214 Controller, 0 warnings. Checked live on the relaunched Debug build: the
+  two new boxes are the last pair in the colour group and read `#000000`/`#ffffff`; typing `#400000` and `#ffddaa` put
+  both in the payload with both halves unchanged, and the page painted `--bg-center`/`--text-center` — the band dark red
+  behind pale-yellow "RACE TO 3", and at 12° its edges were still the two fills' slants with no black wedge. The boxes
+  were put back to the defaults afterwards, so the operator's saved theme is where it was.
+
 ### 2026-11-28 — The centre band leans with the seam
 
 - The black band between the halves kept vertical edges while the fills leaned, so a wedge of it stuck out over each

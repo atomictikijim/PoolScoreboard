@@ -54,7 +54,9 @@ public sealed class OperatorSettingsStoreTests : IDisposable
             HomeAccent = "#abcdef",
             AwayAccent = "#fedcba",
             HomeText = "#ffffff",
-            AwayText = "#111111"
+            AwayText = "#111111",
+            CenterBackground = "#400000",
+            CenterText = "#ffddaa"
         },
         ScoreboardStyle = new ScoreboardStyle
         {
@@ -104,6 +106,8 @@ public sealed class OperatorSettingsStoreTests : IDisposable
         Assert.Equal("#fedcba", restored.ColorTheme.AwayAccent);
         Assert.Equal("#ffffff", restored.ColorTheme.HomeText);
         Assert.Equal("#111111", restored.ColorTheme.AwayText);
+        Assert.Equal("#400000", restored.ColorTheme.CenterBackground);
+        Assert.Equal("#ffddaa", restored.ColorTheme.CenterText);
 
         Assert.Equal(30, restored.ScoreboardStyle.CornerRoundness);
         Assert.Equal(315, restored.ScoreboardStyle.GradientAngleDegrees);

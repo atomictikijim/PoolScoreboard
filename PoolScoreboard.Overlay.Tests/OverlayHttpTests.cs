@@ -136,6 +136,31 @@ public sealed class OverlayHttpTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TheCentreColoursReachThePayloadThePageReads()
+    {
+        var defaults = (await GetJson(ScoreboardState)).GetProperty("colors");
+        Assert.Equal("#000000", defaults.GetProperty("centerBackground").GetString());
+        Assert.Equal("#ffffff", defaults.GetProperty("centerText").GetString());
+
+        _gameManager.SetColorTheme(new ColorTheme { CenterBackground = "#400000", CenterText = "#ffddaa" });
+
+        // The band is the bar showing between the fills and its label sits on it, so both have to travel: the page
+        // paints one from `--bg-center` and the other from `--text-center`, and neither is a side's colour.
+        var colors = (await GetJson(ScoreboardState)).GetProperty("colors");
+        Assert.Equal("#400000", colors.GetProperty("centerBackground").GetString());
+        Assert.Equal("#ffddaa", colors.GetProperty("centerText").GetString());
+
+        // And each variable the page sets has to be the one the sheet reads, spelled the same: a payload that arrives
+        // under a name nothing styles is a colour picker that does nothing on screen.
+        var css = AssetText("scoreboard.css");
+        var script = AssetText("scoreboard.js");
+        Assert.Contains("setProperty('--bg-center', colors.centerBackground)", script);
+        Assert.Contains("setProperty('--text-center', colors.centerText)", script);
+        Assert.Matches(@"(?s)\.pill \{[^}]*background: var\(--bg-center", css);
+        Assert.Matches(@"(?s)\.center-label \{[^}]*color: var\(--text-center", css);
+    }
+
+    [Fact]
     public async Task TheGradientAngleAndDepthReachThePayloadThePageReads()
     {
         var css = AssetText("scoreboard.css");

@@ -52,7 +52,9 @@ html, body {
   min-width: 620px;
   border-radius: calc(42px * var(--end-scale, 1));
   overflow: hidden;
-  background: #000000;
+  /* The centre band's colour: the fills cover both halves and their overhangs reach the seams, so what is left of this
+     is exactly the band between them, with the fills' slants for edges. */
+  background: var(--bg-center, #000000);
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
@@ -264,15 +266,13 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  /* No background of its own: the bar behind it is black and nothing themes that, so this is still the centre band's
-     colour — just not painted twice. A rectangle painted here would cover the half that leans into it when the seam
-     is cut on the slant. */
+  /* No background of its own: the pill paints the band's colour, and a rectangle here would cover the fills that reach
+     the seam — the band's edges are their slants, so this box stays transparent. */
 }
 
 .center-label {
-  /* Always white — the center segment is always black (see .center above), regardless of the
-     operator's chosen Home/Away text colors. */
-  color: #ffffff;
+  /* The operator's own colour for the band, white by default, which is what it was before it was their choice. */
+  color: var(--text-center, #ffffff);
   font-weight: 700;
   font-size: 15px;
   letter-spacing: 1.5px;

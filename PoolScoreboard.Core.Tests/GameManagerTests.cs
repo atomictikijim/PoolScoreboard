@@ -1263,6 +1263,23 @@ public class GameManagerTests
     }
 
     [Fact]
+    public void ColorTheme_DefaultsTheCentreToTheBarsOwnBlackAndWhite()
+    {
+        // The centre band was the bar's own black with a white label before the operator could set it, so those are the
+        // defaults — and they have to travel with a copy, or the profile would save the old pair under the new one.
+        var theme = new ColorTheme();
+        Assert.Equal("#000000", theme.CenterBackground);
+        Assert.Equal("#ffffff", theme.CenterText);
+
+        theme.CenterBackground = "#101010";
+        theme.CenterText = "#abcdef";
+
+        var copy = theme.Copy();
+        Assert.Equal("#101010", copy.CenterBackground);
+        Assert.Equal("#abcdef", copy.CenterText);
+    }
+
+    [Fact]
     public void ScoreboardStyle_DefaultsToTheBarsOriginalLight()
     {
         // An unstyled state has to render as the bar always did: top-lit, at the ramp's midpoint. 50 is what makes the

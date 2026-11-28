@@ -111,6 +111,11 @@
     root.style.setProperty('--accent-away', colors.awayAccent);
     root.style.setProperty('--text-home', colors.homeText);
     root.style.setProperty('--text-away', colors.awayText);
+
+    // The centre band is neither half — it is the bar showing between their fills — so it carries its own pair. The
+    // pill paints it, which is what keeps the band's edges the fills' slants rather than a rectangle's.
+    root.style.setProperty('--bg-center', colors.centerBackground);
+    root.style.setProperty('--text-center', colors.centerText);
   }
 
   function applyStyle(style, homeIsShooter) {

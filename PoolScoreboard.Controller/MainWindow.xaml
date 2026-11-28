@@ -279,7 +279,7 @@
                                     Command="{Binding PickColorCommand}" CommandParameter="HomeText" />
                         </Grid>
 
-                        <Grid>
+                        <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="120" />
                                 <ColumnDefinition Width="8" />
@@ -292,6 +292,37 @@
                             <Button Grid.Column="4" Style="{StaticResource SwatchButtonStyle}"
                                     Background="{Binding AwayTextColor, Converter={StaticResource HexColorToBrushConverter}}"
                                     Command="{Binding PickColorCommand}" CommandParameter="AwayText" />
+                        </Grid>
+
+                        <!-- The centre band is neither half — it is the bar showing between them — so it has its own pair. -->
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="24" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Centre Background" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                            <TextBox Grid.Column="2" Text="{Binding CenterBackgroundColor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" Margin="0" />
+                            <Button Grid.Column="4" Style="{StaticResource SwatchButtonStyle}"
+                                    Background="{Binding CenterBackgroundColor, Converter={StaticResource HexColorToBrushConverter}}"
+                                    Command="{Binding PickColorCommand}" CommandParameter="CenterBackground" />
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="24" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Centre Text" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                            <TextBox Grid.Column="2" Text="{Binding CenterTextColor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" Margin="0" />
+                            <Button Grid.Column="4" Style="{StaticResource SwatchButtonStyle}"
+                                    Background="{Binding CenterTextColor, Converter={StaticResource HexColorToBrushConverter}}"
+                                    Command="{Binding PickColorCommand}" CommandParameter="CenterText" />
                         </Grid>
                     </StackPanel>
 

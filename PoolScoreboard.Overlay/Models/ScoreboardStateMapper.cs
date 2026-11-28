@@ -23,7 +23,9 @@ public static class ScoreboardStateMapper
             HomeAccent = state.ColorTheme.HomeAccent,
             AwayAccent = state.ColorTheme.AwayAccent,
             HomeText = state.ColorTheme.HomeText,
-            AwayText = state.ColorTheme.AwayText
+            AwayText = state.ColorTheme.AwayText,
+            CenterBackground = state.ColorTheme.CenterBackground,
+            CenterText = state.ColorTheme.CenterText
         },
         Style = new ScoreboardStyleDto
         {

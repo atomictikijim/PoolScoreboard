@@ -73,6 +73,27 @@ public sealed class GameViewModelTests : IDisposable
     }
 
     [Fact]
+    public void TheCentreTakesItsOwnColours()
+    {
+        var manager = new GameManager();
+        var viewModel = BuildViewModel(manager);
+
+        Assert.Equal("#000000", viewModel.CenterBackgroundColor);
+        Assert.Equal("#ffffff", viewModel.CenterTextColor);
+
+        viewModel.CenterBackgroundColor = "#400000";
+        viewModel.CenterTextColor = "#ffddaa";
+
+        var theme = manager.GetStateSnapshot().ColorTheme;
+        Assert.Equal("#400000", theme.CenterBackground);
+        Assert.Equal("#ffddaa", theme.CenterText);
+
+        // The band is neither half, so colouring it must leave both halves where they were.
+        Assert.Equal("#1a2332", theme.HomeBackground);
+        Assert.Equal("#1a2332", theme.AwayBackground);
+    }
+
+    [Fact]
     public void TheLightSlidersFollowTheFinishAndSurviveIt()
     {
         var manager = new GameManager();

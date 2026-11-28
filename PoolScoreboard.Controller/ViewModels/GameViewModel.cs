@@ -183,6 +183,12 @@ public partial class GameViewModel : ObservableObject
     private string awayTextColor = "#f0f0f0";
 
     [ObservableProperty]
+    private string centerBackgroundColor = "#000000";
+
+    [ObservableProperty]
+    private string centerTextColor = "#ffffff";
+
+    [ObservableProperty]
     private int cornerRoundness = 100;
 
     [ObservableProperty]
@@ -477,6 +483,8 @@ public partial class GameViewModel : ObservableObject
         AwayAccentColor = restored.ColorTheme.AwayAccent;
         HomeTextColor = restored.ColorTheme.HomeText;
         AwayTextColor = restored.ColorTheme.AwayText;
+        CenterBackgroundColor = restored.ColorTheme.CenterBackground;
+        CenterTextColor = restored.ColorTheme.CenterText;
 
         CornerRoundness = restored.ScoreboardStyle.CornerRoundness;
         SkewAngleDegrees = restored.ScoreboardStyle.SkewAngleDegrees;
@@ -557,6 +565,10 @@ public partial class GameViewModel : ObservableObject
 
     partial void OnAwayTextColorChanged(string? oldValue, string newValue) => ApplyColorTheme();
 
+    partial void OnCenterBackgroundColorChanged(string? oldValue, string newValue) => ApplyColorTheme();
+
+    partial void OnCenterTextColorChanged(string? oldValue, string newValue) => ApplyColorTheme();
+
     private void ApplyColorTheme()
     {
         if (_restoring)
@@ -569,7 +581,9 @@ public partial class GameViewModel : ObservableObject
             HomeAccent = HomeAccentColor,
             AwayAccent = AwayAccentColor,
             HomeText = HomeTextColor,
-            AwayText = AwayTextColor
+            AwayText = AwayTextColor,
+            CenterBackground = CenterBackgroundColor,
+            CenterText = CenterTextColor
         });
 
         _persist?.Invoke();
@@ -589,6 +603,8 @@ public partial class GameViewModel : ObservableObject
             "AwayAccent" => AwayAccentColor,
             "HomeText" => HomeTextColor,
             "AwayText" => AwayTextColor,
+            "CenterBackground" => CenterBackgroundColor,
+            "CenterText" => CenterTextColor,
             _ => (string?)null
         };
         if (current == null)
@@ -617,6 +633,8 @@ public partial class GameViewModel : ObservableObject
             case "AwayAccent": AwayAccentColor = hex; break;
             case "HomeText": HomeTextColor = hex; break;
             case "AwayText": AwayTextColor = hex; break;
+            case "CenterBackground": CenterBackgroundColor = hex; break;
+            case "CenterText": CenterTextColor = hex; break;
         }
     }
 

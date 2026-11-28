@@ -87,7 +87,9 @@ dotnet clean
   rack. `ShotClockDisplay` says how the running clock is drawn — `Time` for the numbers, `Line` for a line that
   drains and turns red in its last five seconds. It is a look setting rather than a rule: it can be flipped mid-match
   and is carried into the next state with the theme and the show/hide settings.
-- `ColorTheme` — operator-set background/accent/text colors, applied to the overlay pages.
+- `ColorTheme` — operator-set background/accent/text colors, applied to the overlay pages: one pair each for the two
+  halves, plus a background and a text colour for the centre band between them (the Race-To segment). The band belongs
+  to neither half, so it has a pair of its own, defaulting to the bar's black and white.
 - `GameState.MatchId` — which match this is. Assigned when a match starts, carried into `ResumableMatch` so a
   relaunch restores the same one, and stored on each history record, which is what keeps a finished match from
   being filed twice. Empty at setup.
@@ -391,7 +393,8 @@ detail. Concrete design tokens for the `/overlay/scoreboard` page in Phase 3:
 - White rounded-rect score badges with dark, high-contrast numbers, sitting inside the bar
   next to each player's name.
 - A slightly darker center segment holding "Race to N" in smaller white text, separating the
-  two player halves without a hard divider line.
+  two player halves without a hard divider line. Its colour and its label's are the operator's own
+  (`ColorTheme.CenterBackground`/`CenterText`, black and white by default).
 - End-cap badges are rectangular national flags (slightly rounded corners) on black rounded
   caps at each end — not circular, and not a generic team-sponsor mark.
 - Current-shooter indicator: a small right-pointing triangle (▶) next to the center Race-To
