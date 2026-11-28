@@ -304,6 +304,20 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The look screen's colours are grouped by side
+
+- The COLOR THEME block listed the two sides' colours as Home/Away pairs in turn — background, accent, text — with the
+  centre band between and the two lights at the bottom, so a venue matching one side to a brand sheet skipped a row
+  every time and one side's light sat five rows from its background. It is now three blocks under their own headings:
+  HOME's four (background, accent, text, light), then AWAY's four, then **CENTRE BAND**'s pair, which belongs to
+  neither half. Nothing moved between the columns and no binding changed — only the order of the same rows, plus a
+  14px gap under each heading.
+- `LookScreenTests` pins the order, not just the labels: the ten colour labels are read back out of `LookWindow.xaml`
+  by position, so a row that drifts back into the other side's block fails with the order it found. Mutation-proved,
+  then reverted: putting Away Background above Home Light fails with "the LOOK window's colours are grouped like this:
+  Home Background, Home Accent, Home Text, Away Background, …". 0.52.10 — 197 Core + 47 Overlay + 238 Controller, 0
+  warnings.
+
 ### 2026-11-28 — The deleted player's artwork goes with them
 
 - The Delete behind the picker had a second consequence nobody was pinning: the save that follows `ForgetSavedPlayer`

@@ -650,7 +650,9 @@ smaller than 1.5 MB.*
 3. Press Close, press LOOK again, and note what the controls read.
 
 *Expected:* the setup screen carries no colours and no style controls at all — setting up a match is the four choices it
-is left with — and the window holds the lot: colours down the left, the bar's shape and light down the right. Step 2
+is left with — and the window holds the lot: down the left, HOME's four colours (background, accent, text, light),
+then AWAY's four, then the centre band's pair under headings that say which is which, and down the right the bar's
+shape and light. Step 2
 changes the overlay as each value is set, with the window still open: there is no OK button, because the colour has
 already gone through `GameManager` to the bar, and nothing to accept or cancel. Step 3 comes back to the same values,
 including the lean, since the window reads the state rather than keeping a copy of it. Escape closes it as Close does,

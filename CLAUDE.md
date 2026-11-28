@@ -170,8 +170,10 @@ dotnet clean
   colours and eight style controls in the middle of setup buried the four things a match is actually set up with.
   The window is a dialog over setup that binds the setup screen's own `GameViewModel` (`DataContext = this`), not a copy
   of the settings: a colour set there has gone through `GameManager` to the overlay by the time the swatch changes,
-  which is why it has no OK to press and nothing to lose by being closed. `LookScreenTests` keeps it that way — every
-  theming label on that window, none back on `MainWindow.xaml`, and the window handed `this`. The form itself is built
+  which is why it has no OK to press and nothing to lose by being closed. Its colours are grouped by what they belong
+  to rather than in Home/Away pairs: HOME's four (background, accent, text, light), then AWAY's four, then the centre
+  band's pair — so painting one side is reading down one block. `LookScreenTests` keeps it that way — every theming
+  label on that window, none back on `MainWindow.xaml`, that order of the colour blocks, and the window handed `this`. The form itself is built
   from fixed widths — 220px combos, 70px numbers in a 140px label column, and the two players as 300px columns — rather
   than star-sized columns, so a field is the same width at any window size and maximising adds empty space instead of
   stretching every box. The players' fields are one table rather than two forms: a row per field (Saved Player, Team

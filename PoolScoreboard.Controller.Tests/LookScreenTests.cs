@@ -58,6 +58,33 @@ public sealed class LookScreenTests
     }
 
     [Fact]
+    public void EachSidesColoursSitTogetherOnTheLookWindow()
+    {
+        var look = Source("LookWindow.xaml");
+
+        // What one side is painted with is one block to read down rather than a row out of every pair: HOME's four
+        // colours, then AWAY's four, then the band's own pair, which belongs to neither half.
+        string[] order =
+        [
+            "Home Background", "Home Accent", "Home Text", "Home Light",
+            "Away Background", "Away Accent", "Away Text", "Away Light",
+            "Centre Background", "Centre Text",
+        ];
+
+        var positions = order.ToDictionary(
+            label => label,
+            label => look.IndexOf($"\"{label}\"", StringComparison.Ordinal));
+
+        var missing = positions.Where(pair => pair.Value < 0).Select(pair => pair.Key).ToArray();
+        Assert.True(missing.Length == 0, $"the LOOK window no longer offers: {string.Join(", ", missing)}");
+
+        var asWritten = order.OrderBy(label => positions[label]).ToArray();
+        Assert.True(
+            order.SequenceEqual(asWritten),
+            $"the LOOK window's colours are grouped like this: {string.Join(", ", asWritten)}");
+    }
+
+    [Fact]
     public void MatchSetupOpensItAndTheWindowIsGivenThatScreensOwnViewModel()
     {
         var setup = Source("MainWindow.xaml");
