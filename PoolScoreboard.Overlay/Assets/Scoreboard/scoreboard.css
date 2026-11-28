@@ -56,6 +56,23 @@ html, body {
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
+/* A lean squares the ends of the bar itself — a slanted seam and a capsule are different shapes — and nothing else:
+   the score badges, the end caps and the clock keep the operator's roundness, which is why these override the two
+   end radii rather than `--radius-scale`. The operator's value is kept either way, so it is back at zero. */
+.skewed .pill {
+  border-radius: 0;
+}
+
+.skewed .side-home {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.skewed .side-away {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
 /* The operator's skew: the three interior bands lean together while the pill's outline and its end caps stay
    upright, so the seam between the two halves slants and the ends keep their shape. The text inside is
    counter-skewed, because a slanted seam with slanted names would be a different — and less legible — look. */

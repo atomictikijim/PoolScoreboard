@@ -308,12 +308,24 @@
                                 <ColumnDefinition Width="36" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="Roundness" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
-                            <Slider Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding CornerRoundness}" IsEnabled="{Binding CanSetCornerRoundness}" VerticalAlignment="Center" />
+                            <Slider Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding CornerRoundness}" IsEnabled="{Binding CanSetCornerRoundness}" VerticalAlignment="Center">
+                                <Slider.Style>
+                                    <Style TargetType="Slider">
+                                        <Style.Triggers>
+                                            <!-- The stock slider's disabled chrome is subtle on this dark theme, and a lean
+                                                 takes this control away, so it has to look taken away. -->
+                                            <Trigger Property="IsEnabled" Value="False">
+                                                <Setter Property="Opacity" Value="0.35" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Slider.Style>
+                            </Slider>
                             <TextBlock Grid.Column="4" Text="{Binding CornerRoundness}" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource ValueTextBlockStyle}" />
                         </Grid>
 
-                        <!-- A lean squares the ends, so the slider that would round them is greyed out while the
-                             bar leans: it would otherwise show a corner radius the overlay is not drawing. -->
+                        <!-- A lean squares the bar's own ends, so the slider that would round them is greyed out while
+                             the bar leans — its value is kept, and is what those ends return to at zero. -->
                         <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="90" />

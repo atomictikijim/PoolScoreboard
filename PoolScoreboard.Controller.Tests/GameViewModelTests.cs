@@ -58,16 +58,18 @@ public sealed class GameViewModelTests : IDisposable
 
         viewModel.SkewAngleDegrees = 6;
 
-        // The overlay draws square ends while the bar leans, so the slider is taken away rather than left reading 100
-        // over square corners, and the roundness it would set has gone with it — through Core, not only here.
+        // The overlay squares only the bar's own ends while it leans, so the slider is taken away rather than left
+        // looking as though it shaped them — but the value stays, because it still rounds the badges, the caps and
+        // the clock, and it is what the ends return to.
         Assert.False(viewModel.CanSetCornerRoundness);
-        Assert.Equal(0, viewModel.CornerRoundness);
+        Assert.Equal(100, viewModel.CornerRoundness);
         Assert.Equal(6, manager.GetStateSnapshot().ScoreboardStyle.SkewAngleDegrees);
-        Assert.Equal(0, manager.GetStateSnapshot().ScoreboardStyle.CornerRoundness);
+        Assert.Equal(100, manager.GetStateSnapshot().ScoreboardStyle.CornerRoundness);
 
         viewModel.SkewAngleDegrees = 0;
 
         Assert.True(viewModel.CanSetCornerRoundness);
+        Assert.Equal(100, viewModel.CornerRoundness);
     }
 
     [Fact]

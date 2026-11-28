@@ -528,16 +528,17 @@ either edge. Step 2 keeps it that way as the board gains the clock. Step 3 shrin
 than cropping it: everything on screen and still centred, while the slider still reads the 200% that was asked
 for.
 
-### OL-2 — A lean squares the ends
+### OL-2 — A lean squares only the bar's own ends
 
 *Precondition:* the overlay open in a browser window, and the Controller's setup screen open with Roundness at 100
 and Skew at 0.
 
 1. Drag the Skew slider to 12°, then look at the Roundness slider and at the overlay.
-2. Drag Skew back to 0°, then drag Roundness up to about 60 and look at the overlay again.
+2. Drag Skew back to 0°.
 
 *Expected:* step 1 slants the seam between the two halves — the bar's outline and its two end caps stay upright, and
-the names, scores and centre label still read straight rather than leaning with the bar. Roundness is greyed out and
-reads 0, and the bar's ends are square in the overlay, not capsule-shaped. Step 2 gives the Roundness slider back at
-0, so the ends stay square until it is dragged up — and then they round again, with the seam upright.
+the names, scores and centre label still read straight rather than leaning with the bar. The bar's own ends are
+square in the overlay, while the white score badges, the dark end caps and the shot clock keep the rounding they had.
+Roundness is greyed out — dimmed, not merely unclickable — and still reads 100, because that is the value that comes
+back. Step 2 rounds the ends again by itself, with the seam upright and the slider live at the same 100.
 

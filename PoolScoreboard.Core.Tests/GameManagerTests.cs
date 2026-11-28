@@ -1240,19 +1240,19 @@ public class GameManagerTests
     }
 
     [Fact]
-    public void SetScoreboardStyle_TakesTheRoundnessAwayWhileTheBarLeans()
+    public void SetScoreboardStyle_KeepsTheRoundnessWhileTheBarLeans()
     {
         var manager = NewMatch();
 
-        // A lean and rounded capsule ends are two different shapes, so the roundness is dropped rather than stored
-        // and quietly ignored: the overlay, the Controller's slider and a preset's saved style all read the same 0.
-        manager.SetScoreboardStyle(new ScoreboardStyle { CornerRoundness = 100, SkewAngleDegrees = 6 });
+        // A lean squares only the bar's own ends, and the page does that from the angle beside the roundness. The
+        // value survives the lean because it still rounds the badges, the caps and the clock, and because it is what
+        // those ends return to — zeroing it here would quietly throw the operator's choice away.
+        manager.SetScoreboardStyle(new ScoreboardStyle { CornerRoundness = 60, SkewAngleDegrees = 6 });
 
         var leaning = manager.GetStateSnapshot().ScoreboardStyle;
-        Assert.Equal(0, leaning.CornerRoundness);
+        Assert.Equal(60, leaning.CornerRoundness);
         Assert.Equal(6, leaning.SkewAngleDegrees);
 
-        // Square again and the roundness is the operator's to set once more.
         manager.SetScoreboardStyle(new ScoreboardStyle { CornerRoundness = 60 });
 
         Assert.Equal(60, manager.GetStateSnapshot().ScoreboardStyle.CornerRoundness);

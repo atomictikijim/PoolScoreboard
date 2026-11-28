@@ -304,6 +304,26 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — A lean squares only the bar's own ends
+
+- 0.48.0 squared the whole board with a lean, because it zeroed `CornerRoundness` in Core: the operator's value was
+  thrown away, and the score badges, the end caps and the shot clock went square with the pill.
+- The roundness is now kept in state through a lean. Only the bar is squared: `skewAngleDegrees` puts a `skewed`
+  class on the board, which overrides the pill's radius and the two side corners that follow it, while everything
+  else keeps drawing from `--radius-scale`.
+- The Roundness slider is still taken away while a skew is set, and now dims to 0.35 opacity as it goes — the stock
+  slider's disabled chrome is easy to miss on this dark theme — while keeping the value it had, so it reads 100 and
+  the ends return to 100's rounding at zero.
+- Mutation-proved, then reverted: Core zeroing the roundness again, `.skewed .pill` losing its override, the class
+  never being put on, and the slider staying enabled.
+- 0.48.0 -> 0.48.1. 190 Core + 42 Overlay + 212 Controller, 0 warnings. Checked live on the relaunched Debug build:
+  driving the real Skew slider to 6° through UI Automation made the Roundness slider's `IsEnabled` false with its
+  value still 100, and the overlay page then reported `--skew: 6deg`, a band matrix of `0.1051` (tan 6°), the centre
+  label at `-0.1051`, `skewed` on the board, pill and side corners `0px`, tags and caps as before — badge 14px, cap
+  17px, clock 18px, both caps `transform: none` — and a 620x84 pill, unchanged by the lean. Back at 0° the slider was
+  enabled again and the ends returned to 42px without touching the roundness. The operator's saved profile ended at
+  skew 0, roundness 100, where it started.
+
 ### 2026-11-28 — A skew turns the seam, and a skew has no round ends
 
 - New **Skew** slider on Match Setup, -12° to +12° in whole degrees: the pill's three interior bands — both sides

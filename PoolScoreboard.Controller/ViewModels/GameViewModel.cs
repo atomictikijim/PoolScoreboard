@@ -201,9 +201,9 @@ public partial class GameViewModel : ObservableObject
     private ShooterIndicatorStyle selectedShooterIndicatorStyle = ShooterIndicatorStyle.Glow;
 
     /// <summary>
-    /// Whether the Roundness slider can be used: a lean and rounded capsule ends are different shapes, so while the
-    /// bar leans the ends are square and the slider that would round them is taken away rather than left looking as
-    /// though it still did something.
+    /// Whether the Roundness slider can be used: a lean squares the bar's own ends, so while a skew is set the slider
+    /// that would round them is taken away rather than left looking as though it still shaped them. The value is
+    /// kept, because it still rounds the badges, the caps and the clock, and is what the ends return to at zero.
     /// </summary>
     public bool CanSetCornerRoundness => SkewAngleDegrees == 0;
 
@@ -609,16 +609,9 @@ public partial class GameViewModel : ObservableObject
 
     partial void OnSkewAngleDegreesChanged(int oldValue, int newValue)
     {
+        // Only the slider's availability changes here: the roundness stays where the operator left it, because it
+        // still rounds the badges, the caps and the clock, and it is what the bar's ends go back to at zero.
         OnPropertyChanged(nameof(CanSetCornerRoundness));
-
-        // The ends go square with the first degree of lean, so the roundness the operator had is not kept: the
-        // slider is greyed out while it cannot apply, and the value it shows is the one actually being drawn.
-        if (newValue != 0 && CornerRoundness != 0)
-        {
-            CornerRoundness = 0;
-            return;
-        }
-
         ApplyScoreboardStyle();
     }
 

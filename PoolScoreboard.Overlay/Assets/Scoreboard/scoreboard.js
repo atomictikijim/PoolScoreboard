@@ -107,9 +107,11 @@
   function applyStyle(style, homeIsShooter) {
     root.style.setProperty('--radius-scale', String(style.cornerRoundness / 100));
 
-    // The operator's skew leans the three interior bands; the roundness above is already 0 whenever this is not,
-    // because GameManager refuses to represent a leaning bar with rounded capsule ends.
+    // The operator's skew leans the three interior bands and squares the bar's own ends, while the roundness above
+    // stays theirs: it still rounds the badges, the caps and the clock, and it is what the ends go back to when the
+    // lean does.
     root.style.setProperty('--skew', `${style.skewAngleDegrees}deg`);
+    scoreboardRoot.classList.toggle('skewed', style.skewAngleDegrees !== 0);
     requestedScale = style.overallScale / 100;
     scoreboardRoot.classList.toggle('flat-finish', !style.glossyFinish);
     scoreboardRoot.classList.toggle('caps-hidden', style.endCapStyle === 'Hidden');

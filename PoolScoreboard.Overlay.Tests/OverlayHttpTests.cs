@@ -127,11 +127,12 @@ public sealed class OverlayHttpTests : IAsyncLifetime
 
         _gameManager.SetScoreboardStyle(new ScoreboardStyle { CornerRoundness = 100, SkewAngleDegrees = 6 });
 
-        // The page leans the bar from this number and draws its ends from the roundness beside it, so both have to
-        // arrive: a skew that never reached the payload is a slider that does nothing in OBS.
+        // The page leans the bar and squares its own ends from this number, and keeps drawing the badges, caps and
+        // clock from the roundness beside it — which is why that value has to survive a lean rather than be sent as
+        // 0: a skew that never reached the payload is a slider that does nothing in OBS.
         var style = (await GetJson(ScoreboardState)).GetProperty("style");
         Assert.Equal(6, style.GetProperty("skewAngleDegrees").GetInt32());
-        Assert.Equal(0, style.GetProperty("cornerRoundness").GetInt32());
+        Assert.Equal(100, style.GetProperty("cornerRoundness").GetInt32());
     }
 
     [Fact]
@@ -148,9 +149,16 @@ public sealed class OverlayHttpTests : IAsyncLifetime
         Assert.Matches(@"(?s)\.band \{[^}]*transform: skewX\(var\(--skew", css);
         Assert.DoesNotMatch(@"(?s)\.pill \{[^}]*transform: skewX", css);
 
-        // And the angle the operator set has to reach that variable, or the lean never moves.
+        // The ends squared are the bar's own, and only those: `--radius-scale` keeps coming from the operator's
+        // roundness, so the score badges, the end caps and the clock stay as round as they were while it leans.
+        Assert.Matches(@"(?s)\.skewed \.pill \{[^}]*border-radius: 0", css);
+        Assert.Contains("--radius-scale', String(style.cornerRoundness / 100)", script);
+
+        // And the angle the operator set has to reach that variable, or the lean never moves — and has to be what
+        // puts the class on, or the ends stay round under it.
         Assert.Contains("style.skewAngleDegrees", script);
         Assert.Contains("setProperty('--skew'", script);
+        Assert.Contains("classList.toggle('skewed', style.skewAngleDegrees !== 0)", script);
     }
 
     [Fact]
