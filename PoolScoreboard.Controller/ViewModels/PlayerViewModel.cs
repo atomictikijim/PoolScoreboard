@@ -143,7 +143,7 @@ public partial class PlayerViewModel : ObservableObject
         var dataUri = EndCapIconFile.TryCreate(dialog.FileName, bytes, out var refusal);
         if (dataUri is null)
         {
-            MessageBox.Show(refusal, "Icon too large",
+            MessageBox.Show(refusal, "Icon not used",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -158,13 +158,9 @@ public partial class PlayerViewModel : ObservableObject
         if (picker.ShowDialog() != true || picker.SelectedEntry == null)
             return;
 
-        var resourceStream = Application.GetResourceStream(picker.SelectedEntry.PackUri)
-            ?? throw new InvalidOperationException($"Bundled flag resource not found: {picker.SelectedEntry.PackUri}");
-
-        using var stream = resourceStream.Stream;
-        using var memory = new MemoryStream();
-        stream.CopyTo(memory);
-        EndCapIconDataUri = $"data:image/svg+xml;base64,{Convert.ToBase64String(memory.ToArray())}";
+        EndCapIconDataUri = FlagIconFile.FromBundle(
+            picker.SelectedEntry.PackUri,
+            uri => Application.GetResourceStream(uri)?.Stream);
     }
 
     [RelayCommand]

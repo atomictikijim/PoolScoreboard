@@ -327,6 +327,10 @@ on the port the overlay was really served on rather than the default or a value 
   extension, the 1.5 MB cap, the data URI handed to `EndCapIconData.ToDataUri` — kept out of the open-file dialog so
   `EndCapIconFileTests` can pin the rule without a window; the view model keeps only the dialog, the message box and
   the assignment.
+  The bundled flags take the same route through `ViewModels/FlagIconFile`, which takes its resource loader as an argument
+  so `FlagIconFileTests` can read a fake bundle. Both refuse what the next launch could not read back: an extension
+  neither list names is turned away rather than carried as generic bytes, because the profile keeps only `image/*` data
+  URIs, and a flag missing from the bundle throws as the packaging bug it is.
 - Dark theme with operator-customizable accent color, consistent with the overlay's theme.
 
 ### PoolScoreboard.Overlay (ASP.NET Core, hosted in-process by Controller)

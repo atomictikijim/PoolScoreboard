@@ -304,6 +304,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — An unnameable icon file is refused, and the flag route is testable too
+
+- `EndCapIconFile` carried any extension it did not recognise as `application/octet-stream`, and the profile reads icons
+  back through `EndCapIconData`, which keeps only `image/*`: that icon drew all evening and was gone after the next
+  launch. It is refused at the pick now — "That file cannot be used: choose a PNG, JPEG, GIF or BMP image." — and the
+  message box is titled "Icon not used" rather than "Icon too large", since size is no longer the only reason.
+- `PickFlag`'s bundled-SVG route came out of the picker the same way `PickIcon`'s file route did: `FlagIconFile.FromBundle`
+  takes the flag's `pack://` URI and a resource loader (the app hands it `Application.GetResourceStream`, a test a
+  dictionary of streams), builds the `image/svg+xml` data URI through `EndCapIconData.ToDataUri`, and still throws when
+  the bundle has no such resource — a packaging bug, which must not look like a pick that worked. The view model keeps
+  the picker, the real loader and the assignment.
+- `EndCapIconFileTests` pins the refusal in place of the old lossy fallback; `FlagIconFileTests` pins that the picked
+  flag's own URI is the resource read, that its bytes come back through `EndCapIconData.TryParse` as `image/svg+xml`,
+  and that a missing resource names the file it could not find.
+- Mutation-proved, then reverted: the unknown arm back to `image/png` fails the refusal; the flag's mime changed to
+  `image/png` fails the read-back; the missing-resource throw replaced by an empty stream fails that fact. 0.52.6 — 197
+  Core + 47 Overlay + 233 Controller, 0 warnings.
+
 ### 2026-11-28 — The icon file's rule is out of the dialog
 
 - `PickIcon` held the whole rule inline — read the bytes, refuse over 1.5 MB, map the extension to a mime type, build

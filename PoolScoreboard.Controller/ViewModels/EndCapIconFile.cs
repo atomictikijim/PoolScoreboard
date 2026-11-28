@@ -18,8 +18,8 @@ public static class EndCapIconFile
     public const int MaxBytes = 1_500_000;
 
     /// <summary>
-    /// The data URI for <paramref name="bytes"/>, its type read from <paramref name="fileName"/> — or null when the
-    /// file is too big to carry, with what to tell the operator in <paramref name="refusal"/>.
+    /// The data URI for <paramref name="bytes"/>, its type read from <paramref name="fileName"/> — or null with what to
+    /// tell the operator in <paramref name="refusal"/>: too big to carry, or a type this app cannot name.
     /// </summary>
     public static string? TryCreate(string fileName, byte[] bytes, [NotNullWhen(false)] out string? refusal)
     {
@@ -29,22 +29,31 @@ public static class EndCapIconFile
             return null;
         }
 
+        // A type this app cannot name is refused rather than carried as generic bytes: the data URI is parsed back by
+        // EndCapIconData when the profile is read, and it keeps only `image/*` — so an `application/octet-stream` icon
+        // would draw all evening and be gone after the next launch. Better to say so now.
+        if (MimeFor(fileName) is not { } mime)
+        {
+            refusal = "That file cannot be used: choose a PNG, JPEG, GIF or BMP image.";
+            return null;
+        }
+
         refusal = null;
-        return EndCapIconData.ToDataUri(MimeFor(fileName), bytes);
+        return EndCapIconData.ToDataUri(mime, bytes);
     }
 
     /// <summary>
     /// The types the picker's filter offers, by extension. Case is ignored because a Windows filename carries whatever
-    /// the camera or the browser wrote, and a type none of them names is left as bytes the browser has to sniff: this
-    /// app never decodes the image, it only carries it.
+    /// the camera or the browser wrote; anything else answers null, because this app never decodes the image — it can
+    /// only carry it under a type it knows, and one it guesses wrong is artwork the overlay cannot use.
     /// </summary>
-    private static string MimeFor(string fileName) =>
+    private static string? MimeFor(string fileName) =>
         Path.GetExtension(fileName).ToLowerInvariant() switch
         {
             ".png" => "image/png",
             ".jpg" or ".jpeg" => "image/jpeg",
             ".gif" => "image/gif",
             ".bmp" => "image/bmp",
-            _ => "application/octet-stream"
+            _ => null
         };
 }

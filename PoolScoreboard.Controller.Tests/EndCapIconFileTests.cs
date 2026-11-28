@@ -54,11 +54,13 @@ public sealed class EndCapIconFileTests
     }
 
     [Fact]
-    public void ATypeNoneOfThemNamesIsCarriedAsTheBytesItIs()
+    public void ATypeNoneOfThemNamesIsRefusedRatherThanStoredWhereItCannotBeReadBack()
     {
+        // The profile keeps only image/* data URIs, so a file carried as application/octet-stream would draw all
+        // evening and be gone after the next launch. Refusing says so at the moment of the pick instead.
         var dataUri = EndCapIconFile.TryCreate("capture.webp", Image, out var refusal);
 
-        Assert.Null(refusal);
-        Assert.StartsWith("data:application/octet-stream;base64,", dataUri, StringComparison.Ordinal);
+        Assert.Null(dataUri);
+        Assert.Equal("That file cannot be used: choose a PNG, JPEG, GIF or BMP image.", refusal);
     }
 }
