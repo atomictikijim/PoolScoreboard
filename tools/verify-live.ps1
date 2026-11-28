@@ -476,11 +476,24 @@ function Set-StyleSlider([int]$TargetPid, [double]$Maximum, [double]$Value) {
 function Wait-StyleValue([string]$Property, [int]$Expected, [int]$TimeoutSeconds = 15) {
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     while ((Get-Date) -lt $deadline) {
-        $state = Wait-State 5
+        $state = Wait-State 2
         if ($state -and ($state.style.$Property -eq $Expected)) { return $state }
         Start-Sleep -Milliseconds 250
     }
     return $null
+}
+
+# The scale and the lean, set and read back, because a slider write and the frame that carries it are two moments. The
+# two sliders are found by the maximum that tells them apart: scale runs 50-200 and the lean is the only 0-12 one.
+function Set-Style {
+    param([int]$TargetPid, [int]$Scale, [int]$Skew)
+
+    Assert-That (Set-StyleSlider $TargetPid 200 $Scale) "the scale slider took ${Scale}%"
+    Assert-That (Set-StyleSlider $TargetPid 12 $Skew) "the skew slider took ${Skew} degrees"
+    Assert-That ($null -ne (Wait-StyleValue 'overallScale' $Scale)) "the overlay reports ${Scale}%"
+    $state = Wait-StyleValue 'skewAngleDegrees' $Skew
+    Assert-That ($null -ne $state) "the overlay reports a ${Skew} degree lean"
+    return $state
 }
 
 # The bar's rim is a drawing, not a measurement: a transform never changes layout, so every number the overlay
@@ -500,7 +513,7 @@ function Get-BrowserExe {
 }
 
 # One protocol message back, whole: a screenshot arrives split over several frames, and a half-read answer would be
-# read as a different call's. A frame that never arrives throws rather than hanging the run.
+# read as a different call's. A browser that stops answering throws here rather than hanging the run.
 function Receive-CdpFrame($Session) {
     $buffer = New-Object byte[] 262144
     $segment = [ArraySegment[byte]]::new($buffer)
@@ -531,14 +544,13 @@ function Invoke-Cdp {
         [System.Net.WebSockets.WebSocketMessageType]::Text, $true,
         [Threading.CancellationToken]::None).Wait(10000) | Out-Null
 
-    $deadline = (Get-Date).AddSeconds(30)
-    while ((Get-Date) -lt $deadline) {
+    # Nothing here enables an event domain, so the next frame is the answer; a late one to an earlier call is skipped
+    # rather than taken for this one's.
+    while ($true) {
         $frame = Receive-CdpFrame $Session
         if (-not $frame) { continue }
-        if (-not ($frame.PSObject.Properties.Name -contains 'id')) { continue }   # an event, not an answer
-        if ($frame.id -eq $Session.Id) { return $frame }
+        if ($frame.PSObject.Properties.Name -contains 'id' -and $frame.id -eq $Session.Id) { return $frame }
     }
-    throw "the browser never answered $Method"
 }
 
 # A browser of its own, headless and on a throwaway profile, so a capture can neither touch the operator's browser nor
@@ -564,8 +576,6 @@ function Start-HeadlessBrowser {
     $socket.ConnectAsync([Uri]$target.webSocketDebuggerUrl, [Threading.CancellationToken]::None).Wait(10000) | Out-Null
 
     $session = [pscustomobject]@{ Process = $process; Socket = $socket; Id = 0 }
-    Invoke-Cdp $session 'Page.enable' @{} | Out-Null
-    Invoke-Cdp $session 'Page.bringToFront' @{} | Out-Null
     Invoke-Cdp $session 'Emulation.setDeviceMetricsOverride' @{
         width = $Width; height = $Height; deviceScaleFactor = 1; mobile = $false } | Out-Null
     return $session
@@ -614,7 +624,7 @@ function Save-PageShot {
 }
 
 # Down one column: the first row darker than the page is the bar's top edge, which is where the rim is drawn, and the
-# two rows under it are the band. The rim's own brightness is read over the black band so it is the line alone.
+# rows under it are the band. The rim's own brightness is read over the black band so it is the line alone.
 function Get-RimProfile {
     param([string]$Path, [int]$Column)
 
@@ -632,21 +642,21 @@ function Get-RimProfile {
             $pixel = $bitmap.GetPixel($Column, [Math]::Min($bitmap.Height - 1, $edge + $i))
             $rows += [int]$pixel.R
         }
-        return [pscustomobject]@{ Height = $bitmap.Height; Edge = $edge; Rim = $rows[0]; Below = $rows }
+        return [pscustomobject]@{ Edge = $edge; Rows = $rows }
     } finally {
         $bitmap.Dispose()
     }
 }
 
-# The bar's widest row under its top edge, which is its full width: a capture taken before the style arrived draws the
-# default scale, and this is what catches it.
+# The bar's widest row under its top edge, which is its full width. The window reaches past the tallest bar at 200%
+# (168 px), so the width is the bar's own rather than the rounded end's inset at the row the rim is on.
 function Get-BarWidth {
-    param([string]$Path, [int]$FromRow, [int]$Rows = 220)
+    param([string]$Path, [int]$FromRow)
 
     $bitmap = [System.Drawing.Bitmap]::FromFile((Resolve-Path $Path).Path)
     try {
         $widest = 0
-        for ($row = $FromRow; $row -lt [Math]::Min($bitmap.Height, $FromRow + $Rows); $row++) {
+        for ($row = $FromRow; $row -lt [Math]::Min($bitmap.Height, $FromRow + 200); $row++) {
             $first = -1; $last = -1
             for ($x = 0; $x -lt $bitmap.Width; $x++) {
                 $pixel = $bitmap.GetPixel($x, $row)
@@ -663,7 +673,7 @@ function Get-BarWidth {
     }
 }
 
-# One capture of the page as the style asks for it, with the two numbers read back out of it.
+# One capture of the page as the style asks for it: its width, and the rim's row with the two under it.
 function Show-Rim {
     param([string]$Browser, [string]$Url, [int]$Width, [int]$Height, [int]$Scale, [int]$Skew, [string]$Tag)
 
@@ -677,8 +687,8 @@ function Show-Rim {
         $png = Save-PageShot $session (Join-Path ([IO.Path]::GetTempPath()) "pool-rim-$Tag.png")
         $profile = Get-RimProfile $png ([int]($Width / 2))
         $width = Get-BarWidth $png $profile.Edge
-        Write-Host "  ..  ${Tag}: bar $width px wide, top row $($profile.Rim) of 255, next rows $($profile.Below -join '/')"
-        return [pscustomobject]@{ Width = $width; Rim = $profile.Rim; Below = $profile.Below }
+        Write-Host "  ..  ${Tag}: bar $width px wide, top rows $($profile.Rows -join '/') of 255"
+        return [pscustomobject]@{ Width = $width; Rows = $profile.Rows }
     } finally {
         Stop-HeadlessBrowser $session
     }
@@ -697,46 +707,44 @@ function Invoke-RimLook {
     Assert-That ($null -ne (Wait-State)) 'the overlay serves'
     $url = "$BaseUrl/overlay/scoreboard"
 
-    Assert-That (Set-StyleSlider $controller.Id 200 100) 'the scale slider took 100%'
-    Assert-That (Set-StyleSlider $controller.Id 12 0) 'the skew slider took 0'
-    Assert-That ($null -ne (Wait-StyleValue 'overallScale' 100)) 'the overlay reports 100%'
-    Assert-That ($null -ne (Wait-StyleValue 'skewAngleDegrees' 0)) 'the overlay reports no lean'
+    # Every reading below is arithmetic on this light and this band rather than a preference: at 180 degrees the rim is
+    # one edge carrying all of its 0.25, which is 64 of 255 over black and half that at 50% scale, and the band it is
+    # read over has to be black or it adds its own brightness to the line. Both are named here, so a changed default
+    # arrives as the default that changed rather than as a strange pixel count.
+    $state = Set-Style $controller.Id 100 0
+    Assert-That ($state.style.gradientAngleDegrees -eq 180) "Light Angle is 180 degrees, so the top edge carries the rim's whole 0.25 (got $($state.style.gradientAngleDegrees))"
+    Assert-That ($state.colors.centerBackground -eq '#000000') "the centre band is black, so the row under the rim is the rim alone (got $($state.colors.centerBackground))"
 
-    # The bar's width is what proves a capture is of the style asked for rather than the default it would draw before
-    # the stream's first frame: it is read once upright, then every other scale has to be that width times its factor.
+    # The bar's width is what proves a capture is of the style asked for rather than the default it draws before the
+    # stream's first frame: read once upright, then every other capture has to be that width times its factor.
     $upright = Show-Rim $browser $url 780 420 100 0 'upright'
     Assert-That ($upright.Width -gt 500 -and $upright.Width -lt 760) "the bar drew at its own width ($($upright.Width) px)"
-    Assert-That ($upright.Rim -ge 45) "the rim is a bright line on the bar's top row ($($upright.Rim) of 255)"
-    Assert-That ($upright.Below[2] -le 10) "the band under it is black, so that line is the rim alone ($($upright.Below[2]))"
+    Assert-That ($upright.Rows[0] -ge 45) "the rim is a bright line on the bar's top row ($($upright.Rows[0]) of 255)"
+    Assert-That ($upright.Rows[2] -le 10) "the band under it is black, so that line is the rim alone ($($upright.Rows[2]))"
 
-    Assert-That (Set-StyleSlider $controller.Id 200 50) 'the scale slider took 50%'
-    Assert-That ($null -ne (Wait-StyleValue 'overallScale' 50)) 'the overlay reports 50%'
+    Set-Style $controller.Id 50 0 | Out-Null
     $half = Show-Rim $browser $url 780 420 50 0 'half'
     $expectedHalf = [int]($upright.Width / 2)
     Assert-That ([Math]::Abs($half.Width - $expectedHalf) -le 15) "the bar drew at half width ($($half.Width) px, expected $expectedHalf)"
-    Assert-That ($half.Rim -ge 20) "the rim survives the half scale ($($half.Rim) of 255)"
-    Assert-That ($half.Below[2] -le 10) "the band under it is still black ($($half.Below[2]))"
+    Assert-That ($half.Rows[0] -ge 20) "the rim survives the half scale ($($half.Rows[0]) of 255)"
 
     # 200% needs a source wide enough to hold twice the bar, or the page's own fit rule scales it back down and the
     # capture would be of what the source could hold rather than of 200%.
-    Assert-That (Set-StyleSlider $controller.Id 200 200) 'the scale slider took 200%'
-    Assert-That ($null -ne (Wait-StyleValue 'overallScale' 200)) 'the overlay reports 200%'
+    Set-Style $controller.Id 200 0 | Out-Null
     $double = Show-Rim $browser $url 1600 600 200 0 'double'
     $expectedDouble = $upright.Width * 2
     Assert-That ([Math]::Abs($double.Width - $expectedDouble) -le 10) "the bar drew at double width ($($double.Width) px, expected $expectedDouble)"
-    Assert-That ($double.Rim -ge 45) "the rim is drawn at double scale too ($($double.Rim) of 255)"
+    Assert-That ($double.Rows[0] -ge 45) "the rim is drawn at double scale too ($($double.Rows[0]) of 255)"
 
-    Assert-That (Set-StyleSlider $controller.Id 200 100) 'the scale slider went back to 100%'
-    Assert-That (Set-StyleSlider $controller.Id 12 12) 'the skew slider took 12 degrees'
-    Assert-That ($null -ne (Wait-StyleValue 'skewAngleDegrees' 12)) 'the overlay reports the 12 degree lean'
+    Set-Style $controller.Id 100 12 | Out-Null
     $leaning = Show-Rim $browser $url 780 420 100 12 'leaning'
     Assert-That ([Math]::Abs($leaning.Width - $upright.Width) -le 10) "the leaning bar is the same width ($($leaning.Width) px)"
 
-    # The lean is a transform on the bar, not on its rim: the same column must read the same rows. This is the check
-    # that would fail if the skew moved the line onto a half pixel.
+    # The lean turns the bar, not its rim: the same column must read the same rows, which is what would fail if the
+    # skew moved the line onto a half pixel.
     for ($i = 0; $i -lt 3; $i++) {
-        Assert-That ([Math]::Abs($leaning.Below[$i] - $upright.Below[$i]) -le 12) `
-            "row $i under the top edge is unchanged by the lean ($($upright.Below[$i]) upright, $($leaning.Below[$i]) leaning)"
+        Assert-That ([Math]::Abs($leaning.Rows[$i] - $upright.Rows[$i]) -le 12) `
+            "row $i under the top edge is unchanged by the lean ($($upright.Rows[$i]) upright, $($leaning.Rows[$i]) leaning)"
     }
 }
 

@@ -304,6 +304,22 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The rim check says what it is measuring
+
+- `rim-look` had four ways of doing one thing and two layers watching each other: the page was `Page.enable`d and
+  brought to the front although nothing reads page events or needs the tab in front, `Invoke-Cdp` carried a 30 s
+  deadline on top of the 15 s one in `Receive-CdpFrame`, `Get-RimProfile` returned a `Height` nobody used and a `Rim`
+  that was `Rows[0]` under a second name, `Get-BarWidth` took a row count no caller passed, and the "move two sliders,
+  wait for the payload" block was written out four times — now `Set-Style`. Both removals were re-checked live rather
+  than assumed: with `Page.enable` and `bringToFront` gone the capture still comes back.
+- It now asserts the two defaults its thresholds are arithmetic on — Light Angle 180°, where one edge carries the rim's
+  whole 0.25 and so draws 64 of 255 over black, and a black centre band, which is what the rim is read over — so a
+  changed default fails naming that default instead of arriving as a strange pixel count.
+- Mutation-proved, then reverted: `ScoreboardStyle.GradientAngleDegrees` 180 -> 135 fails "Light Angle is 180 degrees,
+  so the top edge carries the rim's whole 0.25 (got 135)"; `ColorTheme.CenterBackground` `#000000` -> `#101010` fails
+  "the centre band is black, so the row under the rim is the rim alone (got #101010)".
+- No version bump — nothing the app ships changed. 196 Core + 45 Overlay + 214 Controller, 0 warnings; `rim-look` passes.
+
 ### 2026-11-28 — The rim's scale check is a script, not a session
 
 - The rim had only ever been looked at at 100%, and a 1px line under a transform scale is exactly where it could thin
