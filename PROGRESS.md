@@ -304,6 +304,43 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The glow's machinery pared back, and the side fills get their light
+
+- A fresh-eyes review of the skew/glow rework. Four things were not pulling their weight and are gone: the `.band`
+  wrapper (it only ever existed for a transform that no longer exists), the `skewed` class (every rule it gated was the
+  zero-angle case of something that is now always true, so the upright bar was a second shape to keep in step), the
+  duplicate soft-vignette rule for the two halves, and the separate "skew section" — the clips now sit on the side
+  rules they shape. The ring layer and the seam line stay: they are what keeps the ring on the bar's end and closed
+  along a slanted seam, and dropping them is what produced the cut corner in the first place.
+- What replaced the class is `--end-scale`, set once per frame beside `--radius-scale`: the operator's roundness, or 0
+  while a lean is set. Upright is now the zero-angle case — `--seam: 0px` makes both polygons the plain rectangle and
+  the seam line vertical, exactly where the ring's missing border was.
+- The gradients half of the styling idea, which the skew work never got to: `ScoreboardStyle.GradientAngleDegrees`
+  (0-360, default 180) and `GradientDepthPercent` (0-100, default 50), clamped in `GameManager.SetScoreboardStyle` like
+  the rest of the style and carried to the page as `gradientAngleDegrees`/`gradientDepthPercent`. Both side fills take
+  one direction (`--gradient-angle`), because one light falls across the bar rather than each half being lit on its
+  own; depth scales the two stops either side of each side's own colour, so 50 is the ±18/−22 the page hardcoded
+  before, 0 a flat fill and 100 twice the ramp.
+- Two sliders on Match Setup: Light Angle (15° steps) and Light Depth, greyed out with Glossy Finish off — that is what
+  chooses a gradient over a flat fill — with their values kept, so ticking it back restores the light that was set. The
+  dim-when-disabled slider style moved into `Themes/Default.xaml` now that three sliders share it.
+- Mutation-proved, then reverted: the pill's radius back to `--radius-scale`, a side's clip removed, the ring's
+  seam-side border put back, the seam line's rotation fixed at `0deg`, `.skewed` reintroduced on one rule, the gradient
+  angle fixed at `180deg` in the CSS, the angle variable renamed, the gradient fields dropped from the mapper, the angle
+  clamp narrowed to 0..100, `CanSetGradient` made always true, and each of the four depth-scaled stops hardcoded in
+  turn. One guard was too weak to kill the last of those: it looked for `36 * depth` anywhere in the file, which the
+  other half's copy satisfied, so it now asserts each stop and the kills were re-proven.
+- 0.48.2 -> 0.49.0. 195 Core + 44 Overlay + 213 Controller, 0 warnings. Checked live on the relaunched Debug build
+  through the real overlay page in Chromium: the new sliders appeared as the only 0-360 slider and the second 0-100 one
+  (Light Angle and Light Depth, above Glossy Finish). At 90°/100% the payload carried both numbers and all four side
+  stops moved (`#1a2332` to `#767f8e` at the light end, the dark end clamped at `#000000`), with both halves on that
+  one direction; unticking Glossy Finish left both sliders `enabled=False` with 90 and 100 still in their fields and in
+  state. Ticking it back and returning them to 180°/50% gave each side the ramp it had before the feature (`#485160`,
+  `#1a2332` at 55%, `#000000`), and the screenshot matched the pre-feature bar. The upright and 12° bars were re-checked
+  after the simplification: pill radius 42 upright and 0 leaning, badges 14 and clock 18 in both, the clips at
+  `calc(100% ± 8.93px)` with the seam line turned 12° and the ring's seam-side border at 0. As before, the home half's
+  frame was stood in on the live page, because starting a match here would rewrite the saved roster.
+
 ### 2026-11-28 — A lean cuts the seam, and the shooter's glow keeps the bar's shape
 
 - The `Glow` shooter indicator was a 3px inset shadow on the side it marks, and the sides leaned with the band: the

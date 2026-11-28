@@ -73,6 +73,35 @@ public sealed class GameViewModelTests : IDisposable
     }
 
     [Fact]
+    public void TheLightSlidersFollowTheFinishAndSurviveIt()
+    {
+        var manager = new GameManager();
+        var viewModel = BuildViewModel(manager);
+
+        Assert.True(viewModel.CanSetGradient);
+
+        viewModel.GradientAngleDegrees = 300;
+        viewModel.GradientDepthPercent = 80;
+
+        var styled = manager.GetStateSnapshot().ScoreboardStyle;
+        Assert.Equal(300, styled.GradientAngleDegrees);
+        Assert.Equal(80, styled.GradientDepthPercent);
+
+        // Glossy Finish is what chooses a gradient over a flat fill, so it takes both sliders away — and the light the
+        // operator set is kept, because flat is a finish rather than a reason to forget the angle and the depth.
+        viewModel.GlossyFinish = false;
+
+        Assert.False(viewModel.CanSetGradient);
+        Assert.False(manager.GetStateSnapshot().ScoreboardStyle.GlossyFinish);
+        Assert.Equal(300, viewModel.GradientAngleDegrees);
+        Assert.Equal(80, manager.GetStateSnapshot().ScoreboardStyle.GradientDepthPercent);
+
+        viewModel.GlossyFinish = true;
+
+        Assert.True(viewModel.CanSetGradient);
+    }
+
+    [Fact]
     public void ResumedEightBallMatch_ShowsItsGroupsAndTheLiveView()
     {
         // Play a match, then hand a second manager the saved snapshot the way App does at startup: the players

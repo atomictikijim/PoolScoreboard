@@ -284,6 +284,17 @@
         </Setter>
     </Style>
 
+    <!-- A slider that cannot be used has to look that way: the stock disabled chrome is subtle on this dark panel, and
+         the style panel takes controls away as its own settings interact (a lean takes roundness, a flat finish takes
+         the light). -->
+    <Style x:Key="DimWhenDisabledSliderStyle" TargetType="Slider">
+        <Style.Triggers>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.35" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <Style x:Key="CounterButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="{StaticResource InputBackgroundBrush}" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />

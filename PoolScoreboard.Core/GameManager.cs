@@ -762,6 +762,10 @@ public class GameManager
                 // and it is what the bar's own ends go back to when the lean comes off.
                 CornerRoundness = Math.Clamp(style.CornerRoundness, 0, 100),
                 SkewAngleDegrees = Math.Clamp(style.SkewAngleDegrees, -12, 12),
+                // The light on the side fills: which way the ramp runs, and how far. Both are the operator's, so both
+                // are clamped here rather than trusted from the screen that sent them.
+                GradientAngleDegrees = Math.Clamp(style.GradientAngleDegrees, 0, 360),
+                GradientDepthPercent = Math.Clamp(style.GradientDepthPercent, 0, 100),
                 OverallScale = Math.Clamp(style.OverallScale, 50, 200),
                 GlossyFinish = style.GlossyFinish,
                 EndCapStyle = style.EndCapStyle,

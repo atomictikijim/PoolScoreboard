@@ -101,6 +101,15 @@ public class ScoreboardStyleDto
     /// </summary>
     public int SkewAngleDegrees { get; init; }
 
+    /// <summary>
+    /// Which way the side fills shade, 0-360; 180 is top-lit. One direction for both halves, so the bar reads as lit
+    /// by one light rather than each side being lit on its own.
+    /// </summary>
+    public int GradientAngleDegrees { get; init; }
+
+    /// <summary>How far that ramp runs, 0-100, where 50 is the look the bar shipped with and 0 a flat fill.</summary>
+    public int GradientDepthPercent { get; init; }
+
     public int OverallScale { get; init; }
     public bool GlossyFinish { get; init; }
     public required string EndCapStyle { get; init; }

@@ -189,6 +189,12 @@ public partial class GameViewModel : ObservableObject
     private int skewAngleDegrees;
 
     [ObservableProperty]
+    private int gradientAngleDegrees = 180;
+
+    [ObservableProperty]
+    private int gradientDepthPercent = 50;
+
+    [ObservableProperty]
     private int overallScale = 100;
 
     [ObservableProperty]
@@ -206,6 +212,13 @@ public partial class GameViewModel : ObservableObject
     /// kept, because it still rounds the badges, the caps and the clock, and is what the ends return to at zero.
     /// </summary>
     public bool CanSetCornerRoundness => SkewAngleDegrees == 0;
+
+    /// <summary>
+    /// Whether the two light sliders can be used: Glossy Finish is what chooses a gradient over a flat fill, so with it
+    /// off they shape nothing. Their values are kept, so switching the finish back on returns the light the operator set
+    /// rather than a default.
+    /// </summary>
+    public bool CanSetGradient => GlossyFinish;
 
     [ObservableProperty]
     private bool gameInitialized = false;
@@ -467,6 +480,8 @@ public partial class GameViewModel : ObservableObject
 
         CornerRoundness = restored.ScoreboardStyle.CornerRoundness;
         SkewAngleDegrees = restored.ScoreboardStyle.SkewAngleDegrees;
+        GradientAngleDegrees = restored.ScoreboardStyle.GradientAngleDegrees;
+        GradientDepthPercent = restored.ScoreboardStyle.GradientDepthPercent;
         OverallScale = restored.ScoreboardStyle.OverallScale;
         GlossyFinish = restored.ScoreboardStyle.GlossyFinish;
         SelectedEndCapStyle = restored.ScoreboardStyle.EndCapStyle;
@@ -615,9 +630,18 @@ public partial class GameViewModel : ObservableObject
         ApplyScoreboardStyle();
     }
 
+    partial void OnGradientAngleDegreesChanged(int oldValue, int newValue) => ApplyScoreboardStyle();
+
+    partial void OnGradientDepthPercentChanged(int oldValue, int newValue) => ApplyScoreboardStyle();
+
     partial void OnOverallScaleChanged(int oldValue, int newValue) => ApplyScoreboardStyle();
 
-    partial void OnGlossyFinishChanged(bool oldValue, bool newValue) => ApplyScoreboardStyle();
+    partial void OnGlossyFinishChanged(bool oldValue, bool newValue)
+    {
+        // The finish is what makes the light sliders shape anything, so it decides whether they are available.
+        OnPropertyChanged(nameof(CanSetGradient));
+        ApplyScoreboardStyle();
+    }
 
     partial void OnSelectedEndCapStyleChanged(EndCapStyle oldValue, EndCapStyle newValue) => ApplyScoreboardStyle();
 
@@ -632,6 +656,8 @@ public partial class GameViewModel : ObservableObject
         {
             CornerRoundness = CornerRoundness,
             SkewAngleDegrees = SkewAngleDegrees,
+            GradientAngleDegrees = GradientAngleDegrees,
+            GradientDepthPercent = GradientDepthPercent,
             OverallScale = OverallScale,
             GlossyFinish = GlossyFinish,
             EndCapStyle = SelectedEndCapStyle,

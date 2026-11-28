@@ -1198,6 +1198,8 @@ public class GameManagerTests
         var style = new ScoreboardStyle
         {
             CornerRoundness = 40,
+            GradientAngleDegrees = 90,
+            GradientDepthPercent = 20,
             OverallScale = 150,
             GlossyFinish = false,
             EndCapStyle = EndCapStyle.Hidden,
@@ -1208,6 +1210,8 @@ public class GameManagerTests
 
         var result = manager.GetStateSnapshot().ScoreboardStyle;
         Assert.Equal(40, result.CornerRoundness);
+        Assert.Equal(90, result.GradientAngleDegrees);
+        Assert.Equal(20, result.GradientDepthPercent);
         Assert.Equal(150, result.OverallScale);
         Assert.False(result.GlossyFinish);
         Assert.Equal(EndCapStyle.Hidden, result.EndCapStyle);
@@ -1256,6 +1260,41 @@ public class GameManagerTests
         manager.SetScoreboardStyle(new ScoreboardStyle { CornerRoundness = 60 });
 
         Assert.Equal(60, manager.GetStateSnapshot().ScoreboardStyle.CornerRoundness);
+    }
+
+    [Fact]
+    public void ScoreboardStyle_DefaultsToTheBarsOriginalLight()
+    {
+        // An unstyled state has to render as the bar always did: top-lit, at the ramp's midpoint. 50 is what makes the
+        // two stops 18% lighter and 22% darker, which are the numbers the page hardcoded before this was the operator's.
+        var style = new ScoreboardStyle();
+
+        Assert.Equal(180, style.GradientAngleDegrees);
+        Assert.Equal(50, style.GradientDepthPercent);
+    }
+
+    [Theory]
+    [InlineData(-40, 0)]
+    [InlineData(400, 360)]
+    public void SetScoreboardStyle_ClampsGradientAngleToItsRange(int input, int expected)
+    {
+        var manager = NewMatch();
+
+        manager.SetScoreboardStyle(new ScoreboardStyle { GradientAngleDegrees = input });
+
+        Assert.Equal(expected, manager.GetStateSnapshot().ScoreboardStyle.GradientAngleDegrees);
+    }
+
+    [Theory]
+    [InlineData(-5, 0)]
+    [InlineData(140, 100)]
+    public void SetScoreboardStyle_ClampsGradientDepthToItsRange(int input, int expected)
+    {
+        var manager = NewMatch();
+
+        manager.SetScoreboardStyle(new ScoreboardStyle { GradientDepthPercent = input });
+
+        Assert.Equal(expected, manager.GetStateSnapshot().ScoreboardStyle.GradientDepthPercent);
     }
 
     [Theory]

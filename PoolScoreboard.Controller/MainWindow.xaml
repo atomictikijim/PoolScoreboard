@@ -308,19 +308,7 @@
                                 <ColumnDefinition Width="36" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="Roundness" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
-                            <Slider Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding CornerRoundness}" IsEnabled="{Binding CanSetCornerRoundness}" VerticalAlignment="Center">
-                                <Slider.Style>
-                                    <Style TargetType="Slider">
-                                        <Style.Triggers>
-                                            <!-- The stock slider's disabled chrome is subtle on this dark theme, and a lean
-                                                 takes this control away, so it has to look taken away. -->
-                                            <Trigger Property="IsEnabled" Value="False">
-                                                <Setter Property="Opacity" Value="0.35" />
-                                            </Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Slider.Style>
-                            </Slider>
+                            <Slider Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding CornerRoundness}" IsEnabled="{Binding CanSetCornerRoundness}" Style="{StaticResource DimWhenDisabledSliderStyle}" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="4" Text="{Binding CornerRoundness}" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource ValueTextBlockStyle}" />
                         </Grid>
 
@@ -350,6 +338,34 @@
                             <TextBlock Grid.Column="0" Text="Scale" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
                             <Slider Grid.Column="2" Minimum="50" Maximum="200" Value="{Binding OverallScale}" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="4" Text="{Binding OverallScale, StringFormat={}{0}%}" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource ValueTextBlockStyle}" />
+                        </Grid>
+
+                        <!-- The light on the side fills. Both follow Glossy Finish, which is what chooses a gradient over
+                             a flat fill at all, so they are greyed out with it off. -->
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="90" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="36" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Light Angle" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                            <Slider Grid.Column="2" Minimum="0" Maximum="360" TickFrequency="15" IsSnapToTickEnabled="True" Value="{Binding GradientAngleDegrees}" IsEnabled="{Binding CanSetGradient}" Style="{StaticResource DimWhenDisabledSliderStyle}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="4" Text="{Binding GradientAngleDegrees, StringFormat={}{0}°}" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource ValueTextBlockStyle}" />
+                        </Grid>
+
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="90" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="36" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Light Depth" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                            <Slider Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding GradientDepthPercent}" IsEnabled="{Binding CanSetGradient}" Style="{StaticResource DimWhenDisabledSliderStyle}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="4" Text="{Binding GradientDepthPercent, StringFormat={}{0}%}" VerticalAlignment="Center" HorizontalAlignment="Right" Style="{StaticResource ValueTextBlockStyle}" />
                         </Grid>
 
                         <CheckBox Content="Glossy Finish" IsChecked="{Binding GlossyFinish}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,4,0,12" />

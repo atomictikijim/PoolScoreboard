@@ -136,21 +136,56 @@ public sealed class OverlayHttpTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TheGradientAngleAndDepthReachThePayloadThePageReads()
+    {
+        var css = AssetText("scoreboard.css");
+        var script = AssetText("scoreboard.js");
+
+        var defaults = (await GetJson(ScoreboardState)).GetProperty("style");
+        Assert.Equal(180, defaults.GetProperty("gradientAngleDegrees").GetInt32());
+        Assert.Equal(50, defaults.GetProperty("gradientDepthPercent").GetInt32());
+
+        _gameManager.SetScoreboardStyle(new ScoreboardStyle { GradientAngleDegrees = 300, GradientDepthPercent = 80 });
+
+        var style = (await GetJson(ScoreboardState)).GetProperty("style");
+        Assert.Equal(300, style.GetProperty("gradientAngleDegrees").GetInt32());
+        Assert.Equal(80, style.GetProperty("gradientDepthPercent").GetInt32());
+
+        // Both halves take that one direction, so the bar reads as lit by one light rather than each side being lit on
+        // its own; and the depth has to scale the ramp's stops rather than being ignored, or its slider does nothing.
+        Assert.Matches(@"\.side-home \{[^}]*linear-gradient\(var\(--gradient-angle", css);
+        Assert.Matches(@"\.side-away \{[^}]*linear-gradient\(var\(--gradient-angle", css);
+        Assert.Contains("setProperty('--gradient-angle'", script);
+
+        // All four stops hang off that one number. Asserted per stop rather than as "the string is somewhere in the
+        // file", which the other half's copy would satisfy while this half kept a hardcoded percentage.
+        Assert.Matches(@"shade\(colors\.homeBackground, 36 \* depth\)", script);
+        Assert.Matches(@"shade\(colors\.awayBackground, 36 \* depth\)", script);
+        Assert.Matches(@"shade\(colors\.homeBackground, -44 \* depth\)", script);
+        Assert.Matches(@"shade\(colors\.awayBackground, -44 \* depth\)", script);
+    }
+
+    [Fact]
     public void TheSkewSquaresOnlyTheBarsOwnEnds()
     {
         var css = AssetText("scoreboard.css");
         var script = AssetText("scoreboard.js");
 
         // The ends squared are the bar's own, and only those: `--radius-scale` keeps coming from the operator's
-        // roundness, so the score badges, the end caps and the clock stay as round as they were while it leans.
-        Assert.Matches(@"(?s)\.skewed \.pill \{[^}]*border-radius: 0", css);
+        // roundness, so the score badges, the end caps and the clock stay as round as they were while it leans, and the
+        // bar's own ends take `--end-scale` — that same number until a lean sets it to 0.
+        Assert.Matches(@"(?s)\.pill \{[^}]*border-radius: calc\(42px \* var\(--end-scale", css);
         Assert.Contains("--radius-scale', String(style.cornerRoundness / 100)", script);
+        Assert.Contains("'--end-scale', style.skewAngleDegrees === 0", script);
 
-        // And the angle the operator set has to reach that variable, or the lean never moves — and has to be what
-        // puts the class on, or the ends stay round under it.
+        // And the angle the operator set has to reach that variable, or the lean never moves.
         Assert.Contains("style.skewAngleDegrees", script);
         Assert.Contains("setProperty('--skew'", script);
-        Assert.Contains("classList.toggle('skewed', style.skewAngleDegrees !== 0)", script);
+
+        // One geometry rather than two: nothing branches on a `skewed` class, so the upright bar is the zero-angle
+        // case of the leaning one and a change to the seam cannot leave the upright bar behind.
+        Assert.DoesNotContain(".skewed", css);
+        Assert.DoesNotContain("'skewed'", script);
     }
 
     [Fact]
@@ -163,27 +198,28 @@ public sealed class OverlayHttpTests : IAsyncLifetime
         // A transform across the bands leaned the bar's outer ends with the seam: the fill left a wedge of bar colour
         // in each corner, and the shooter's ring — an inset shadow, so it follows its own side's box — came out with a
         // cut corner. The seam is a clip on each half instead, which keeps those outer edges vertical.
-        Assert.Matches(@"(?s)\.skewed \.side-home \{[^}]*clip-path: polygon\(0 0, calc\(100% - var\(--seam", css);
-        Assert.Matches(@"(?s)\.skewed \.side-away \{[^}]*clip-path: polygon\(calc\(0% - var\(--seam", css);
-        Assert.DoesNotMatch(@"(?s)\.band \{[^}]*transform: skewX", css);
+        Assert.Matches(@"(?s)\.side-home \{[^}]*clip-path: polygon\(0 0, calc\(100% - var\(--seam", css);
+        Assert.Matches(@"(?s)\.side-away \{[^}]*clip-path: polygon\(calc\(0% - var\(--seam", css);
+        Assert.DoesNotContain("transform: skewX", css);
 
         // The ring is a layer of its own, clipped with the side it belongs to, and gives up its seam edge to the one
         // line the centre band draws across it — without that the glow reads as a bracket open along the seam.
         Assert.Contains("<div class=\"center\" id=\"scoreCentre\">", markup);
-        Assert.Matches(@"(?s)\.shooter-glow \.side\.active::before \{[^}]*border: 3px solid", css);
-        Assert.Matches(@"(?s)\.skewed \.center\.glow-home::before[^{]*\{[^}]*rotate\(var\(--skew", css);
+        Assert.Matches(@"(?s)\.shooter-glow \.side\.active::before \{[^}]*border-radius: inherit", css);
+        Assert.Matches(@"(?s)\.shooter-glow \.side-home\.active::before \{[^}]*border: 3px solid var\(--accent-home", css);
+        Assert.Matches(@"(?s)\.shooter-glow \.side-away\.active::before \{[^}]*border: 3px solid var\(--accent-away", css);
+        Assert.Matches(@"(?s)\.center\.glow-home::before[^{]*\{[^}]*rotate\(var\(--skew", css);
 
-        // `skewed` and `shooter-glow` are two classes on the same element, so this has to be a compound selector: a
-        // descendant one (`.skewed .shooter-glow …`) parses, looks right, and never matches — the ring then keeps its
-        // seam-side border and its unextended box, which is the clipping this exists to stop.
-        Assert.Contains(".skewed.shooter-glow .side-home.active::before", css);
-        Assert.Contains(".skewed.shooter-glow .side-away.active::before", css);
-        Assert.DoesNotContain(".skewed .shooter-glow .side-", css);
+        // The ring is clipped with the side it sits in, so its box has to reach past the seam side of the cut and give
+        // up the border there; without either, the top and bottom lines stop short of the seam and it reads open.
+        Assert.Matches(@"(?s)\.shooter-glow \.side-home\.active::before \{[^}]*border-right-width: 0", css);
+        Assert.Matches(@"(?s)\.shooter-glow \.side-away\.active::before \{[^}]*border-left-width: 0", css);
+        Assert.Matches(@"(?s)\.shooter-glow \.side-home\.active::before \{[^}]*inset: 0 calc\(-1 \* var\(--seam-pad", css);
 
         // Each half's line hangs on its own edge of the centre band. Drawn on the left edge for both, the away half's
         // line sat beside the half that was not shooting, which looks like the glow leaking across the seam.
-        Assert.Matches(@"(?s)\.skewed \.center\.glow-home::before \{[^}]*left: 0", css);
-        Assert.Matches(@"(?s)\.skewed \.center\.glow-away::before \{[^}]*right: 0", css);
+        Assert.Matches(@"(?s)\.center\.glow-home::before \{[^}]*left: 0", css);
+        Assert.Matches(@"(?s)\.center\.glow-away::before \{[^}]*right: 0", css);
 
         // Half the bar's height times tan of the angle: the clips, the ring and that line all read it from here.
         Assert.Contains("Math.tan((style.skewAngleDegrees * Math.PI) / 180)", script);

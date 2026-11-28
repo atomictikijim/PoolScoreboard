@@ -92,13 +92,21 @@
   // past the length, so the fraction is capped at a full line.
   let shotClockLengthMs = 0;
 
-  function applyTheme(colors) {
+  // The light on the side fills: which way the ramp runs and how far. Depth scales the two stops that sit either side
+  // of the side's own colour, so 50 is the bar's original look (18% lighter at the light end, 22% darker at the dark
+  // one), 0 is that colour flat and 100 twice the ramp. One direction for both halves, because one light falls across
+  // the bar rather than each side being lit on its own.
+  function applyTheme(state) {
+    const colors = state.colors;
+    const depth = state.style.gradientDepthPercent / 100;
+
     root.style.setProperty('--bg-home', colors.homeBackground);
-    root.style.setProperty('--bg-home-light', shade(colors.homeBackground, 18));
-    root.style.setProperty('--bg-home-dark', shade(colors.homeBackground, -22));
+    root.style.setProperty('--bg-home-light', shade(colors.homeBackground, 36 * depth));
+    root.style.setProperty('--bg-home-dark', shade(colors.homeBackground, -44 * depth));
     root.style.setProperty('--bg-away', colors.awayBackground);
-    root.style.setProperty('--bg-away-light', shade(colors.awayBackground, 18));
-    root.style.setProperty('--bg-away-dark', shade(colors.awayBackground, -22));
+    root.style.setProperty('--bg-away-light', shade(colors.awayBackground, 36 * depth));
+    root.style.setProperty('--bg-away-dark', shade(colors.awayBackground, -44 * depth));
+    root.style.setProperty('--gradient-angle', `${state.style.gradientAngleDegrees}deg`);
     root.style.setProperty('--accent-home', colors.homeAccent);
     root.style.setProperty('--accent-away', colors.awayAccent);
     root.style.setProperty('--text-home', colors.homeText);
@@ -108,15 +116,17 @@
   function applyStyle(style, homeIsShooter) {
     root.style.setProperty('--radius-scale', String(style.cornerRoundness / 100));
 
-    // The operator's skew cuts the seam between the halves and squares the bar's own ends, while the roundness above
-    // stays theirs: it still rounds the badges, the caps and the clock, and it is what the ends go back to when the
-    // lean does. `--seam` is half the bar's height times tan of the angle — how far the seam leans either side of its
-    // mid point — so the halves' clips, the shooter's ring and the seam's own line all cut the one line between them.
+    // A lean squares the bar's own ends; the roundness above keeps the badges, the caps and the clock, and is what the
+    // ends go back to at zero, so the page never holds a second copy of it.
+    root.style.setProperty('--end-scale', style.skewAngleDegrees === 0 ? String(style.cornerRoundness / 100) : '0');
+
+    // `--seam` is half the bar's height times tan of the angle — how far the seam leans either side of its mid point.
+    // The halves' clips, the shooter's ring and the seam's own line all read it, so they cut one line between them;
+    // at 0deg it is 0 and each of those is the upright case rather than a second shape.
     root.style.setProperty('--skew', `${style.skewAngleDegrees}deg`);
     const seam = (scorePill.offsetHeight / 2) * Math.tan((style.skewAngleDegrees * Math.PI) / 180);
     root.style.setProperty('--seam', `${seam.toFixed(2)}px`);
     root.style.setProperty('--seam-pad', `${Math.abs(seam).toFixed(2)}px`);
-    scoreboardRoot.classList.toggle('skewed', style.skewAngleDegrees !== 0);
     requestedScale = style.overallScale / 100;
     scoreboardRoot.classList.toggle('flat-finish', !style.glossyFinish);
     scoreboardRoot.classList.toggle('caps-hidden', style.endCapStyle === 'Hidden');
@@ -268,7 +278,7 @@
   }
 
   function render(state) {
-    applyTheme(state.colors);
+    applyTheme(state);
 
     // A frame is proof the stream is alive, so it clears the cue and carries whether the cue is on at all.
     staleCueEnabled = state.staleCueEnabled === true;

@@ -556,3 +556,19 @@ between the ring and the bar's end, and no gap where the ring meets the seam. Th
 slant, with no wedge of bar colour in either outer corner. Step 2 does the same mirrored, and the ring never appears on
 the half that is not shooting.
 
+### OL-4 — The side fills take their light from the operator
+
+*Precondition:* the overlay open in a browser window, the Controller's setup screen open with Glossy Finish ticked,
+Light Angle at 180° and Light Depth at 50%.
+
+1. Look at the bar, then drag Light Angle through 0°, 90° and 300°.
+2. Drag Light Depth to 0%, then to 100%.
+3. Untick Glossy Finish, then look at the two light sliders and the overlay. Tick it again.
+
+*Expected:* at 180° and 50% the bar looks exactly as it did before this setting existed — lightest at the top,
+darkest at the bottom. Step 1 turns that light round both halves together, so the two sides are lit as one bar rather
+than each on its own axis, and at 0° and 90° the shading runs side to side. Step 2 flattens it to nothing at 0% and
+doubles it at 100%, with each side's own colour still the base of its ramp — the dark end of a dark theme reaches black
+and stops there rather than wrapping bright. Step 3 greys out both sliders — dimmed, not merely unclickable — and the
+bar goes flat; ticking the finish again brings back the angle and depth that were set, not 180° and 50%.
+

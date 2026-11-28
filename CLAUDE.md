@@ -76,8 +76,9 @@ dotnet clean
   or flag the operator picked, held as a data URI) and `EndCapIconVersion`, which changes only
   when the artwork does so the served icon URL can be cache-busted with `?v=`.
 - `GameState` — both `Player`s, `GameType`, `RaceToMode`, scores, `CurrentShooter`,
-  `ColorTheme`, `ScoreboardStyle` (corner roundness, bar skew, scale, gloss finish, end-cap style,
-  shooter-indicator style), `Visibility` (score bar / ball tracker / winner banner shown or
+  `ColorTheme`, `ScoreboardStyle` (corner roundness, bar skew, the side fills' light angle and
+  depth, scale, gloss finish, end-cap style, shooter-indicator style), `Visibility` (score bar /
+  ball tracker / winner banner shown or
   hidden), `PocketedBalls` (ball numbers 1-15 currently off the table), `CueBallSpin` (the
   overlay's contact point, or null), `ShotClockSeconds` and `ShotClockExtensionSeconds` (how long a shot gets and
   what calling an extension adds — both chosen at Match Setup, 40 and 30 by default) and `ShotClockEndsAt` (when the
@@ -159,10 +160,13 @@ dotnet clean
 
 - MVVM: ViewModels for match setup, player setup, and the live game view.
 - Match setup: game type, Race-To mode (single/split) and value(s), the two shot-clock lengths (shot length and
-  what an extension adds), color theme picker, and the score bar's own style — roundness, skew, scale, finish, end
-  caps and shooter indicator. Roundness and skew are not independent: a lean squares the bar's own ends, so the
-  Roundness slider is greyed out (and dimmed) while the Skew slider is off zero — its value is kept, because it
-  still rounds the score badges, the end caps and the clock, and it is what those ends return to at zero.
+  what an extension adds), color theme picker, and the score bar's own style — roundness, skew, the side fills' light, scale,
+  finish, end caps and shooter indicator. Roundness and skew are not independent: a lean squares the bar's own ends,
+  so the Roundness slider is greyed out (and dimmed) while the Skew slider is off zero — its value is kept, because it
+  still rounds the score badges, the end caps and the clock, and it is what those ends return to at zero. Light Angle
+  (0-360°, 15° steps) and Light Depth (0-100%) are the same kind of pair with Glossy Finish, which is what chooses a
+  gradient over a flat fill at all: with it off they are greyed out and their values are kept, so ticking it back
+  restores the light that was set rather than the defaults. All three use one `DimWhenDisabledSliderStyle`.
 - The top of that screen is a **SETUP PRESET** row: a picker of saved setups, a name box, **SAVE PRESET** and
   **Delete**, and a status line instead of a dialog. A preset carries the look (theme, style, show/hide flags,
   clock drawing, stale cue), the game type and Race-To mode, both clock lengths and the overlay port — everything
@@ -323,15 +327,19 @@ on the port the overlay was really served on rather than the default or a value 
   on a `.stack` wrapper that shrink-wraps it, so the page knows the board's own size (the page itself is exactly
   as wide as the source): it scales about its top centre, and the requested scale is capped at what the source can
   hold on each axis, recomputed per frame and on resize — past that the board would be drawn outside the source,
-  where a transform cannot show it. The bar's three interior bands (both sides and the centre, wrapped in `.band`)
-  lean together by the operator's `skewAngleDegrees`, so the seam between the halves slants while the capsule
-  outline and its end caps stay upright and the names and scores stay upright too. The same payload number puts a
-  `skewed` class on the board, which squares the pill's own two ends and the two side corners that follow them —
-  nothing else, so the badges, caps and clock keep the operator's roundness. The seam is then cut with a
-  `clip-path` on each half rather than transformed onto them, because a transform leans the bar's outer edges with
-  the seam — leaving a wedge of bar colour in each corner — and drags the `Glow` shooter indicator's ring (a 3px
-  layer clipped with its side) off the bar's square end; the ring gives up its seam edge to one line the centre band
-  draws across it, turned by the angle, so the glow closes along the shape it belongs to. `staleCueEnabled` is the opt-in mark
+  where a transform cannot show it. The bar is three interior parts — the two sides and the centre band — and the
+  operator's `skewAngleDegrees` slants the seam between the halves without transforming anything: each half is cut
+  with a `clip-path` to the seam's slant, which keeps the bar's outer edges vertical, so the names and scores stay
+  upright, the fills land on the bar's own square ends without the wedge a transform leaves in each corner, and the
+  `Glow` shooter indicator's ring (a 3px layer clipped with its side) stays on that end instead of leaning off it;
+  the ring gives up its seam edge to one line the centre band draws across it, turned by the angle, so the glow
+  closes along the shape it belongs to. `--seam` — half the bar's height times the angle's tangent — is the one
+  number the clips, the ring and that line read, and at 0° it is 0, so the upright bar runs the same geometry rather
+  than a second one; nothing branches on a class for this, and the bar's ends take `--end-scale` (the operator's
+  roundness, or 0 while a lean is set) while the badges, caps and clock keep `--radius-scale`. The side fills' three-
+  stop gradient takes its direction from `gradientAngleDegrees` (`--gradient-angle`, one direction for both halves,
+  because one light falls across the bar) and its spread from `gradientDepthPercent` (0-100, where 50 is ±18 and −22
+  on each side's own colour — the look the bar shipped with), which the page applies to those two stops. `staleCueEnabled` is the opt-in mark
   for a dead stream: with it on, `scoreboard.js`
   waits four seconds after the `EventSource` errors — `source.onopen` and any frame cancel the wait, so a reconnect
   is never marked — and then dims the board, drains its colour and shows a `SIGNAL LOST` badge until a frame

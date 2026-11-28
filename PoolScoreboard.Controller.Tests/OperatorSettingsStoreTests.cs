@@ -59,6 +59,8 @@ public sealed class OperatorSettingsStoreTests : IDisposable
         ScoreboardStyle = new ScoreboardStyle
         {
             CornerRoundness = 30,
+            GradientAngleDegrees = 315,
+            GradientDepthPercent = 20,
             OverallScale = 130,
             GlossyFinish = false,
             EndCapStyle = EndCapStyle.Hidden,
@@ -104,6 +106,8 @@ public sealed class OperatorSettingsStoreTests : IDisposable
         Assert.Equal("#111111", restored.ColorTheme.AwayText);
 
         Assert.Equal(30, restored.ScoreboardStyle.CornerRoundness);
+        Assert.Equal(315, restored.ScoreboardStyle.GradientAngleDegrees);
+        Assert.Equal(20, restored.ScoreboardStyle.GradientDepthPercent);
         Assert.Equal(130, restored.ScoreboardStyle.OverallScale);
         Assert.False(restored.ScoreboardStyle.GlossyFinish);
         Assert.Equal(EndCapStyle.Hidden, restored.ScoreboardStyle.EndCapStyle);
