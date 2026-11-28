@@ -304,6 +304,14 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The narrow measurement is not optional
+
+- Dropped the `MinWidth <= 0` early return from `MeasureColumnReach`: no mutation exercised it, and a window whose
+  minimum is zero already fails the width fact, so the reach check now always resizes and measures both.
+- Re-ran the height-735, scroll-disabled mutation against the unconditional version: the 545-tall view at 1000 wide
+  still passes and the run fails only with "at its 560 wide minimum: in a 529 tall view of a 529 tall panel: Centre
+  Text ends 536 …". Reverted afterwards. 0.52.19 — 197 Core + 47 Overlay + 242 Controller, 0 warnings.
+
 ### 2026-11-28 — The two axes measured together
 
 - The reach check only ran at the window as it opens (1000 wide), while the minimum-width check only looked sideways.

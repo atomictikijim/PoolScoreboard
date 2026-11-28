@@ -183,8 +183,6 @@ public sealed class LookWindowTests
             }
 
             var asOpened = At("as it opens");
-            if (window.MinWidth <= 0)
-                return new[] { asOpened };
 
             window.Width = window.MinWidth;
             window.UpdateLayout();
