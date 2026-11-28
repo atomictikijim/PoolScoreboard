@@ -304,6 +304,23 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The rim check reads the whole bar, not one column
+
+- `rim-look` read one column at the page's centre, so a rim that lived only over the band — the exact symptom of the
+  inset-shadow bug the rim layer exists to fix — would have passed it. It now finds the bar's own span and reads five
+  columns of that: 15% and 85% past the end caps, 30% and 70% over the fills, 50% over the band. The band column keeps
+  the absolute thresholds, the other four are judged by the light their rim adds over the row below (weakest lift 46
+  upright, 28 at 50%, 25 at 200%), and the 12° capture has to match every column read upright.
+- Reading the edge and the rows as luminance rather than red was forced by the first widened run: the shooting half is
+  ringed in the accent, this theme's ring is cyan, and its red is 0 — the ringed columns failed on a lift of -5 while
+  the rim row there was the brightest in the column (179 against 76). Red over black reads the same either way, so the
+  band's thresholds did not move.
+- Mutation-proved, then reverted: `.pill::after`'s `inset: 0` capped to `inset: 0 40%` leaves the rim over the band
+  alone — the band still reads 64, and the check fails on "the rim runs the whole bar … (weakest lift 2 of 255)".
+- `-Scenario all` ran end to end in one pass for the first time with all five: port-change, crash-resume, banner-retry,
+  leftover, then rim-look, whose readings are unchanged by the four before it.
+- No version bump — nothing the app ships changed. 196 Core + 45 Overlay + 214 Controller, 0 warnings.
+
 ### 2026-11-28 — The rim check says what it is measuring
 
 - `rim-look` had four ways of doing one thing and two layers watching each other: the page was `Page.enable`d and
