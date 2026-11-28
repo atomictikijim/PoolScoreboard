@@ -304,6 +304,18 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The roster Delete behind the picker is covered
+
+- `SavedPlayerDeleteTests` drives the Delete the shared picker cell carries: `ForgetSavedPlayer` drops the picked entry
+  from the list and from `roster.json` (read back through a second store, so it is the file the next launch sees rather
+  than the list on screen), the rebuild that follows clears both sides' selections without touching what they filled —
+  name, team, Race-To and end-cap icon stay on the sides and on the board, and nothing is saved again — and a press
+  with nothing picked leaves the roster, the list and the other side's pick alone, which is what the button's null
+  parameter means when no entry is chosen.
+- Mutation-proved, then reverted: emptying the rebuild's assignment fails the pick-cleared fact; dropping the roster
+  write fails the file check; rebuilding the list even when nothing was picked fails the null-parameter fact. 0.52.8 —
+  197 Core + 47 Overlay + 236 Controller, 0 warnings.
+
 ### 2026-11-28 — The icon conversions say their reason once
 
 - Reviewing the previous change: `FlagIconFile.Mime` was public while only its own class read it (the test pins the
