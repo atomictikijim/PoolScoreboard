@@ -57,39 +57,83 @@ html, body {
 }
 
 /* A lean squares the ends of the bar itself — a slanted seam and a capsule are different shapes — and nothing else:
-   the score badges, the end caps and the clock keep the operator's roundness, which is why these override the two
-   end radii rather than `--radius-scale`. The operator's value is kept either way, so it is back at zero. */
+   the score badges, the end caps and the clock keep the operator's roundness, which is why this overrides the pill's
+   own radius rather than `--radius-scale`. The operator's value is kept either way, so it is back at zero. */
 .skewed .pill {
   border-radius: 0;
 }
 
-.skewed .side-home {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-}
-
-.skewed .side-away {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-}
-
-/* The operator's skew: the three interior bands lean together while the pill's outline and its end caps stay
-   upright, so the seam between the two halves slants and the ends keep their shape. The text inside is
-   counter-skewed, because a slanted seam with slanted names would be a different — and less legible — look. */
+/* The seam is cut between the two halves rather than transformed onto them. A transform leans the bar's ends with
+   the seam, which leaves a wedge of bar colour in each outer corner and — the reason this is a clip at all — drags
+   the shooter's ring off the ends with it. Clipping keeps the outer edges vertical, so the fills and the ring land on
+   the bar's own square ends, and the names and scores need no counter-skew because nothing is transformed.
+   `--seam` is half the bar's height times tan of the angle, so the seam crosses the layout boundary at mid height;
+   `--seam-pad` is the same number without its sign, for the parts that reach past a box either way. */
 .band {
   display: flex;
   align-items: stretch;
   flex: 1 1 auto;
-  transform: skewX(var(--skew, 0deg));
 }
 
-.band .name-block,
-.band .score-badge,
-.band .center-label {
-  transform: skewX(calc(-1 * var(--skew, 0deg)));
+.skewed .side-home {
+  border-radius: 0;
+  clip-path: polygon(0 0, calc(100% - var(--seam, 0px)) 0, calc(100% + var(--seam, 0px)) 100%, 0 100%);
+}
+
+.skewed .side-away {
+  border-radius: 0;
+  clip-path: polygon(calc(0% - var(--seam, 0px)) 0, 100% 0, 100% 100%, var(--seam, 0px) 100%);
+}
+
+/* The centre band is the bar's own black showing between the two clipped fills, so it steps out of the way rather
+   than painting a rectangle over the half that leans into it. */
+.skewed .center {
+  background: transparent;
+}
+
+/* The ring is clipped with the side it belongs to, so it takes the seam's lean at one end and the bar's square end at
+   the other: it reaches past its side on the seam side, where the clip cuts it on the slant, and gives up its border
+   there — that edge is the one line the centre band draws below. */
+/* Both classes are on the board itself, so this is one compound selector rather than `.skewed .shooter-glow`. */
+.skewed.shooter-glow .side-home.active::before {
+  inset: 0 calc(-1 * var(--seam-pad, 0px)) 0 0;
+  border-right-width: 0;
+}
+
+.skewed.shooter-glow .side-away.active::before {
+  inset: 0 0 0 calc(-1 * var(--seam-pad, 0px));
+  border-left-width: 0;
+}
+
+/* The seam's own edge of that ring, drawn once on the centre band and turned by the angle, so the glow closes along
+   the line the shape leans on instead of reading as a bracket open at the seam. Each half's line hangs on the edge
+   of the centre band it meets — the home half on the left, the away half on the right — because that is where its
+   seam is, and the line the seam crosses at mid height. */
+.skewed .center.glow-home::before,
+.skewed .center.glow-away::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: calc(100% + 4px);
+  transform: translateY(-50%) rotate(var(--skew, 0deg));
+  pointer-events: none;
+}
+
+.skewed .center.glow-home::before {
+  left: 0;
+  margin-left: -1.5px;
+  background: var(--accent-home);
+}
+
+.skewed .center.glow-away::before {
+  right: 0;
+  margin-right: -1.5px;
+  background: var(--accent-away);
 }
 
 .side {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -124,12 +168,28 @@ html, body {
   background: var(--bg-away);
 }
 
+/* The soft vignette stays on the side itself; the 3px ring is drawn on a layer of its own, because a shadow follows
+   its element's box — and a box that leans across the bar's square end (see the skew further down) has no corner
+   there, which left the ring cut open with a wedge of bar colour beside it. */
 .shooter-glow .side-home.active {
-  box-shadow: inset 0 0 0 3px var(--accent-home), inset 0 0 22px rgba(0, 0, 0, 0.15);
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.15);
 }
 
 .shooter-glow .side-away.active {
-  box-shadow: inset 0 0 0 3px var(--accent-away), inset 0 0 22px rgba(0, 0, 0, 0.15);
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.15);
+}
+
+.shooter-glow .side.active::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--accent-home);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.shooter-glow .side-away.active::before {
+  border-color: var(--accent-away);
 }
 
 .name-block {

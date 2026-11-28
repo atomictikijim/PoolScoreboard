@@ -327,7 +327,11 @@ on the port the overlay was really served on rather than the default or a value 
   lean together by the operator's `skewAngleDegrees`, so the seam between the halves slants while the capsule
   outline and its end caps stay upright and the names and scores stay upright too. The same payload number puts a
   `skewed` class on the board, which squares the pill's own two ends and the two side corners that follow them —
-  nothing else, so the badges, caps and clock keep the operator's roundness. `staleCueEnabled` is the opt-in mark
+  nothing else, so the badges, caps and clock keep the operator's roundness. The seam is then cut with a
+  `clip-path` on each half rather than transformed onto them, because a transform leans the bar's outer edges with
+  the seam — leaving a wedge of bar colour in each corner — and drags the `Glow` shooter indicator's ring (a 3px
+  layer clipped with its side) off the bar's square end; the ring gives up its seam edge to one line the centre band
+  draws across it, turned by the angle, so the glow closes along the shape it belongs to. `staleCueEnabled` is the opt-in mark
   for a dead stream: with it on, `scoreboard.js`
   waits four seconds after the `EventSource` errors — `source.onopen` and any frame cancel the wait, so a reconnect
   is never marked — and then dims the board, drains its colour and shows a `SIGNAL LOST` badge until a frame

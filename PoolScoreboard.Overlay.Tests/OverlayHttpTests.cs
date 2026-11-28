@@ -136,18 +136,10 @@ public sealed class OverlayHttpTests : IAsyncLifetime
     }
 
     [Fact]
-    public void TheSkewLeansTheInteriorBandsAndNotTheEnds()
+    public void TheSkewSquaresOnlyTheBarsOwnEnds()
     {
-        var markup = AssetText("scoreboard.html");
         var css = AssetText("scoreboard.css");
         var script = AssetText("scoreboard.js");
-
-        // The pill's outline and its end caps stay upright while the three interior bands lean together, so the
-        // wrapper has to exist in the markup and it has to be the skewed box. Moving the skew onto `.pill` would lean
-        // both ends and the caps with them, which is the look this one was chosen over.
-        Assert.Contains("<div class=\"band\">", markup);
-        Assert.Matches(@"(?s)\.band \{[^}]*transform: skewX\(var\(--skew", css);
-        Assert.DoesNotMatch(@"(?s)\.pill \{[^}]*transform: skewX", css);
 
         // The ends squared are the bar's own, and only those: `--radius-scale` keeps coming from the operator's
         // roundness, so the score badges, the end caps and the clock stay as round as they were while it leans.
@@ -159,6 +151,45 @@ public sealed class OverlayHttpTests : IAsyncLifetime
         Assert.Contains("style.skewAngleDegrees", script);
         Assert.Contains("setProperty('--skew'", script);
         Assert.Contains("classList.toggle('skewed', style.skewAngleDegrees !== 0)", script);
+    }
+
+    [Fact]
+    public void TheSeamIsCutRatherThanTransformedSoTheShooterRingStaysOnTheBar()
+    {
+        var markup = AssetText("scoreboard.html");
+        var css = AssetText("scoreboard.css");
+        var script = AssetText("scoreboard.js");
+
+        // A transform across the bands leaned the bar's outer ends with the seam: the fill left a wedge of bar colour
+        // in each corner, and the shooter's ring — an inset shadow, so it follows its own side's box — came out with a
+        // cut corner. The seam is a clip on each half instead, which keeps those outer edges vertical.
+        Assert.Matches(@"(?s)\.skewed \.side-home \{[^}]*clip-path: polygon\(0 0, calc\(100% - var\(--seam", css);
+        Assert.Matches(@"(?s)\.skewed \.side-away \{[^}]*clip-path: polygon\(calc\(0% - var\(--seam", css);
+        Assert.DoesNotMatch(@"(?s)\.band \{[^}]*transform: skewX", css);
+
+        // The ring is a layer of its own, clipped with the side it belongs to, and gives up its seam edge to the one
+        // line the centre band draws across it — without that the glow reads as a bracket open along the seam.
+        Assert.Contains("<div class=\"center\" id=\"scoreCentre\">", markup);
+        Assert.Matches(@"(?s)\.shooter-glow \.side\.active::before \{[^}]*border: 3px solid", css);
+        Assert.Matches(@"(?s)\.skewed \.center\.glow-home::before[^{]*\{[^}]*rotate\(var\(--skew", css);
+
+        // `skewed` and `shooter-glow` are two classes on the same element, so this has to be a compound selector: a
+        // descendant one (`.skewed .shooter-glow …`) parses, looks right, and never matches — the ring then keeps its
+        // seam-side border and its unextended box, which is the clipping this exists to stop.
+        Assert.Contains(".skewed.shooter-glow .side-home.active::before", css);
+        Assert.Contains(".skewed.shooter-glow .side-away.active::before", css);
+        Assert.DoesNotContain(".skewed .shooter-glow .side-", css);
+
+        // Each half's line hangs on its own edge of the centre band. Drawn on the left edge for both, the away half's
+        // line sat beside the half that was not shooting, which looks like the glow leaking across the seam.
+        Assert.Matches(@"(?s)\.skewed \.center\.glow-home::before \{[^}]*left: 0", css);
+        Assert.Matches(@"(?s)\.skewed \.center\.glow-away::before \{[^}]*right: 0", css);
+
+        // Half the bar's height times tan of the angle: the clips, the ring and that line all read it from here.
+        Assert.Contains("Math.tan((style.skewAngleDegrees * Math.PI) / 180)", script);
+        Assert.Contains("setProperty('--seam'", script);
+        Assert.Contains("setProperty('--seam-pad'", script);
+        Assert.Contains("scoreCentre.classList.toggle('glow-home'", script);
     }
 
     [Fact]

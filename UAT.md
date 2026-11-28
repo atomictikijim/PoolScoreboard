@@ -542,3 +542,17 @@ square in the overlay, while the white score badges, the dark end caps and the s
 Roundness is greyed out — dimmed, not merely unclickable — and still reads 100, because that is the value that comes
 back. Step 2 rounds the ends again by itself, with the seam upright and the slider live at the same 100.
 
+### OL-3 — The shooter's glow keeps the bar's shape when it leans
+
+*Precondition:* the overlay open in a browser window, a match started, Shooter Indicator set to `Glow`, and Skew at 0.
+
+1. Note the accent ring around the shooting player's half, then drag Skew to 12°.
+2. Drag Skew to -12°, then back to 0° and toggle the shooter to the other player.
+
+*Expected:* upright, the ring is 3px of that side's accent right round the shooting half, following the bar's rounded
+ends. Leaning, it still closes round the whole half: its outer end is square where the bar's end is square, its top and
+bottom run to the seam, and the seam edge is a single 3px line lying along the slant — no cut corner, no wedge of black
+between the ring and the bar's end, and no gap where the ring meets the seam. The gradient halves meet on the same
+slant, with no wedge of bar colour in either outer corner. Step 2 does the same mirrored, and the ring never appears on
+the half that is not shooting.
+

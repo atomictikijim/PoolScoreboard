@@ -32,6 +32,7 @@
   const homeScore = document.getElementById('homeScore');
   const awayScore = document.getElementById('awayScore');
   const raceToLabel = document.getElementById('raceToLabel');
+  const scoreCentre = document.getElementById('scoreCentre');
   const sideHome = document.getElementById('sideHome');
   const sideAway = document.getElementById('sideAway');
   const shooterPointerHome = document.getElementById('shooterPointerHome');
@@ -107,10 +108,14 @@
   function applyStyle(style, homeIsShooter) {
     root.style.setProperty('--radius-scale', String(style.cornerRoundness / 100));
 
-    // The operator's skew leans the three interior bands and squares the bar's own ends, while the roundness above
+    // The operator's skew cuts the seam between the halves and squares the bar's own ends, while the roundness above
     // stays theirs: it still rounds the badges, the caps and the clock, and it is what the ends go back to when the
-    // lean does.
+    // lean does. `--seam` is half the bar's height times tan of the angle — how far the seam leans either side of its
+    // mid point — so the halves' clips, the shooter's ring and the seam's own line all cut the one line between them.
     root.style.setProperty('--skew', `${style.skewAngleDegrees}deg`);
+    const seam = (scorePill.offsetHeight / 2) * Math.tan((style.skewAngleDegrees * Math.PI) / 180);
+    root.style.setProperty('--seam', `${seam.toFixed(2)}px`);
+    root.style.setProperty('--seam-pad', `${Math.abs(seam).toFixed(2)}px`);
     scoreboardRoot.classList.toggle('skewed', style.skewAngleDegrees !== 0);
     requestedScale = style.overallScale / 100;
     scoreboardRoot.classList.toggle('flat-finish', !style.glossyFinish);
@@ -119,6 +124,11 @@
     const showGlow = style.shooterIndicatorStyle === 'Glow' || style.shooterIndicatorStyle === 'Both';
     const showTriangle = style.shooterIndicatorStyle === 'Triangle' || style.shooterIndicatorStyle === 'Both';
     scoreboardRoot.classList.toggle('shooter-glow', showGlow);
+
+    // The centre band draws the seam's edge of the shooter's ring, and only it knows which half that is.
+    scoreCentre.classList.toggle('glow-home', showGlow && homeIsShooter);
+    scoreCentre.classList.toggle('glow-away', showGlow && !homeIsShooter);
+
     shooterPointerHome.classList.toggle('visible', showTriangle && homeIsShooter);
     shooterPointerAway.classList.toggle('visible', showTriangle && !homeIsShooter);
   }

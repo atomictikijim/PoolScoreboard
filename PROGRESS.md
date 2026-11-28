@@ -304,6 +304,33 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — A lean cuts the seam, and the shooter's glow keeps the bar's shape
+
+- The `Glow` shooter indicator was a 3px inset shadow on the side it marks, and the sides leaned with the band: the
+  ring's outer end leaned across the bar's square end, so it came out cut open at one corner with a wedge of bar colour
+  beside it.
+- The skew no longer transforms the bands. Each half is clipped to the slanted seam, which keeps the bar's outer edges
+  vertical — so the fills land on the bar's own square ends without the wedge the transform left in each outer corner,
+  and the names and scores need no counter-skew, because nothing moves.
+- The ring is a 3px layer inside each side, clipped with it: square at the bar's end, on the slant at the seam. Each
+  half gives up its seam edge to a single 3px line the centre band draws across it, turned by the angle and hung on the
+  edge that half meets it on.
+- `--seam` — half the bar's height times tan of the angle — is computed once per frame in `scoreboard.js` and read by
+  the clips, the ring and that line, so the three cannot disagree about where the seam falls.
+- Two mistakes of my own, both found by looking rather than by a test: the ring's skew rules were written
+  `.skewed .shooter-glow …`, a descendant selector for two classes on the same element, so they never matched; and the
+  seam line was drawn on the centre band's left edge for both halves, putting the away half's line beside the half that
+  was not shooting. Both have guards now, and both guards were mutation-proved.
+- Mutation-proved, then reverted: the clip removed, the ring back to `border: 0`, the line's rotation fixed at `0deg`,
+  the page's seam offset set to 0, the compound selector back to a descendant one, and the away line moved back to the
+  left edge.
+- 0.48.1 -> 0.48.2. 190 Core + 43 Overlay + 212 Controller, 0 warnings. Checked live on the relaunched Debug build at
+  12° and -12° through the real overlay page in Chromium: both clips read `calc(100% ± 8.93px)`, the shooting half's
+  ring had its seam-side border at 0 with its box reaching 8.93px past the side, and the line sat on `right: 0` for the
+  away half and `left: 0` for the home half, turned 12°/-12°. The screenshots showed the ring closing on the shooting
+  half with no cut corner and no wedge of bar colour in either outer corner. The home half's frame was stood in on the
+  live page rather than sent by the app, because starting a match here would rewrite the saved roster.
+
 ### 2026-11-28 — A lean squares only the bar's own ends
 
 - 0.48.0 squared the whole board with a lean, because it zeroed `CornerRoundness` in Core: the operator's value was
