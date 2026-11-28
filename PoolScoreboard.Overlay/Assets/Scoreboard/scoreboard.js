@@ -117,16 +117,19 @@
     const radians = (state.style.gradientAngleDegrees * Math.PI) / 180;
     const brightBelow = Math.cos(radians); // +1 at 0deg, where the ramp's light end is at the bottom
     const brightRight = -Math.sin(radians); // +1 at 270deg, -1 at 90deg
-    const rim = [
+    const edges = [
       [Math.max(0, -brightBelow), 'inset 0 1px 0'],
       [Math.max(0, brightBelow), 'inset 0 -1px 0'],
       [Math.max(0, -brightRight), 'inset 1px 0 0'],
       [Math.max(0, brightRight), 'inset -1px 0 0']
-    ]
-      .filter(([weight]) => weight > 0.001)
-      .map(([weight, shadow]) => `${shadow} rgba(255, 255, 255, ${(0.25 * weight).toFixed(3)})`)
-      .join(', ');
-    root.style.setProperty('--rim', rim);
+    ].filter(([weight]) => weight > 0.001);
+
+    // One 0.25 shared out between those edges rather than 0.25 apiece: the weights sum above 1 off an axis, so giving
+    // each its full share made a diagonal light brighter than a square-on one. Square on, one edge still gets it all.
+    const lit = edges.reduce((total, [weight]) => total + weight, 0);
+    root.style.setProperty('--rim', edges
+      .map(([weight, shadow]) => `${shadow} rgba(255, 255, 255, ${(0.25 * weight / lit).toFixed(3)})`)
+      .join(', '));
     root.style.setProperty('--accent-home', colors.homeAccent);
     root.style.setProperty('--accent-away', colors.awayAccent);
     root.style.setProperty('--text-home', colors.homeText);

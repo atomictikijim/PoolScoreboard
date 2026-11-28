@@ -200,6 +200,10 @@ public sealed class OverlayHttpTests : IAsyncLifetime
         Assert.Contains("Math.cos(radians)", script);
         Assert.Contains("Math.sin(radians)", script);
 
+        // One 0.25 shared out between the lit edges, not 0.25 apiece: the two weights sum above 1 off an axis, so
+        // per-edge shares made a diagonal light brighter than a square-on one.
+        Assert.Contains("0.25 * weight / lit", script);
+
         // All four stops hang off that one number. Asserted per stop rather than as "the string is somewhere in the
         // file", which the other half's copy would satisfy while this half kept a hardcoded percentage.
         Assert.Matches(@"shade\(colors\.homeBackground, 36 \* depth\)", script);

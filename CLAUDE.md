@@ -350,11 +350,13 @@ on the port the overlay was really served on rather than the default or a value 
   its spread from `gradientDepthPercent` (0-100, where 50 is ±18 and −22 on each side's own colour — the look the bar
   shipped with); a flat finish is that spread at 0, so one gradient rule draws both and no class has to be kept in step
   with the flag. The bar's 1px rim light takes that same angle (`--rim`: the edges the ramp's bright end faces — the top
-  at 180°, the left at 90°, two edges sharing it between axes), because a rim fixed to the top over fills lit from the
-  side lights the bar from two directions at once. It is a layer above the fills and the band (`.pill::after`, over
-  `.center`), not an inset shadow on the pill: that paints under the pill's children, so the halves' fills covered it and
-  only the band's slice of the rim ever showed. The drop shadow under the bar stays put, being the bar standing off the
-  page rather than the light. `staleCueEnabled` is the opt-in mark for a dead stream: with it on, `scoreboard.js`
+  at 180°, the left at 90°, two edges sharing the rim's one 0.25 between axes, so a diagonal light is not brighter than
+  a square-on one), because a rim fixed to the top over fills lit from the side lights the bar from two directions at
+  once. It is a layer above the fills, the band and the end caps (`.pill::after`, over `.center`), not an inset shadow on
+  the pill: that paints under the pill's children, so the halves' fills covered it and only the band's slice of the rim
+  ever showed. The caps are in it on purpose — the bar is one capsule, and a rim that stopped at them would break exactly
+  where its edge curves, over 34px of a 556px bar. The drop shadow stays put, being the bar standing off the page rather
+  than the light. `staleCueEnabled` is the opt-in mark for a dead stream: with it on, `scoreboard.js`
   waits four seconds after the `EventSource` errors — `source.onopen` and any frame cancel the wait, so a reconnect
   is never marked — and then dims the board, drains its colour and shows a `SIGNAL LOST` badge until a frame
   arrives. It is a timer on the *error*, not a watchdog on frames, because the host sends one frame per change rather

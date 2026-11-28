@@ -304,6 +304,19 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — One share of rim light, and it runs to the ends
+
+- The rim's alphas were per edge (`0.25 × each weight`), and the weights sum above 1 off an axis, so a diagonal light
+  came out brighter than a square-on one: 0.354 across two edges at 45° against 0.25 on one. The 0.25 is shared out now
+  (`0.25 * weight / lit`), so the total is the same at every angle — 0.25 on one edge square on, 0.125 + 0.125 at 45°.
+- Decided on the end caps: the rim keeps running over them. The bar is one capsule and the light falls on its edge, so a
+  rim stopping at the caps would break exactly where that edge curves, and they are 34px of a 556px bar — the difference
+  is a hairline on the black plate rather than a shape. Left as a documented decision, not a setting.
+- Mutation-proved, then reverted: the normalisation dropped back to `0.25 * weight`.
+- 0.50.3 -> 0.50.4. 196 Core + 45 Overlay + 214 Controller, 0 warnings. Checked live on the relaunched build: at 45° the
+  page's `--rim` is two edges at 0.125 each (0.25 in all, where it was 0.354) and at 180° the single top edge at 0.25;
+  magnified 6x at 180°, the rim runs along the cap's top edge and round its rounded end as one line with the fill's.
+
 ### 2026-11-28 — The bar's rim light turns with the fills
 
 - The light was applied to the fills only. Light Angle turned the ramp while the bar's 1px rim highlight stayed hardcoded
