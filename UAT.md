@@ -611,6 +611,25 @@ Step 3 keeps to that order with the keyboard: each row is HOME's field then AWAY
 AWAY's picker, then Team Name on both sides, and so on down to the two end-cap rows — rather than one whole side and
 then the other, and the two sides' pickers offer the same roster because they are the same cell.
 
+### SET-2 — Both sides' shared cells
+
+*Precondition:* the Controller at Match Setup, at least two saved players in the roster (start one match with both
+names and reset it, if the list is empty), and an image file to use as an end-cap icon.
+
+1. On HOME's **Saved Player** picker choose a name, and note HOME's Team Name, Player Name, Race To and circle. Do the
+   same on AWAY's picker with a different name.
+2. Open each side's picker in turn and look at the list it offers, then at the name each side is showing.
+3. Press **Delete** beside HOME's picker, then **Choose Icon...** under AWAY and pick the image.
+4. Press **Clear** under AWAY's circle.
+
+*Expected:* step 1 changes only the side whose picker was used — the four fields across that row take the saved
+player's name, team, Race To and icon, and the other side keeps what it had — and step 2 offers the same roster in both
+lists while each side still shows its own pick, because the two pickers are one cell drawn twice rather than a copy
+each. Step 3's Delete drops the entry HOME had picked out of the roster itself: it leaves both lists at once, HOME's
+picker goes blank while the names it filled stay in their boxes, and AWAY's pick is untouched. AWAY's **Choose Icon...**
+puts the image in AWAY's circle and leaves HOME's as it was. Step 4 empties AWAY's circle alone. No label in the left
+margin repeats HOME or AWAY beside a field name, and neither end-cap row carries a second set of buttons.
+
 ### OL-0 — The look is a screen of its own
 
 *Precondition:* the Controller at Match Setup, and the overlay open in a browser window.

@@ -304,6 +304,23 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The side's own fields are covered by tests
+
+- `PlayerViewModel` had no tests of its own, so the two behaviours the shared cells now put their weight on — picking a
+  saved player, and clearing the end-cap icon — were only ever checked by hand through the window. `PlayerViewModelTests`
+  drives the side directly: a pick fills name, team, Race-To and the icon the roster remembers and writes the whole side
+  to `GameManager` once rather than once per field; the icon that reaches the side is the one that reaches the board;
+  `ClearIcon` takes it out of both the side and the state and leaves the other side alone; clearing the picker's
+  selection is not an edit at all (the list rebuild in `RefreshSavedPlayers` clears both sides' selections, which must
+  not refill or rewrite them); and a side restored from the saved profile seeds its fields without writing them back,
+  because those values came out of `GameManager` in the first place.
+- Mutation-proved, then reverted: letting every field push on its own turns the pick's one write into five; an emptied
+  `ClearIcon` leaves the icon on the board; a push before the pick's null check makes a cleared picker an edit; and
+  dropping the restore suppression writes a restored side back over state — 0 writes becomes 4.
+- `UAT.md` gains SET-2, the hand check for the shared cells: each picker filling its own side only, one roster in both
+  lists with each side keeping its pick, Delete removing the entry from both lists, and Choose Icon / Clear touching one
+  circle each. 0.52.4 — 197 Core + 47 Overlay + 223 Controller, 0 warnings.
+
 ### 2026-11-28 — The player table's shared cells are written once, and Tab follows the row
 
 - The grouped table still spelled out both sides' pickers and both sides' end-cap editors, so the roster picker
