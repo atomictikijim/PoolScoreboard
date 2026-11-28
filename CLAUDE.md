@@ -89,9 +89,9 @@ dotnet clean
   and is carried into the next state with the theme and the show/hide settings.
 - `ColorTheme` — operator-set background/accent/text colors, applied to the overlay pages: one pair each for the two
   halves, plus a background and a text colour for the centre band between them (the Race-To segment). The band belongs
-  to neither half, so it has a pair of its own, defaulting to the bar's black and white. Its light is one colour for the
-  whole bar — `LightColor`, white by default — because one light falls across both halves: that colour is what the fills'
-  lit end is lifted by and what the 1px rim on the edge it faces is drawn in.
+  to neither half, so it has a pair of its own, defaulting to the bar's black and white. Its light is a colour per half —
+  `HomeLight` and `AwayLight`, white by default — because the halves are lit separately: that colour is what each half's
+  fill is lifted by at its lit end, and what that half's stretch of the 1px rim is drawn in.
 - `GameState.MatchId` — which match this is. Assigned when a match starts, carried into `ResumableMatch` so a
   relaunch restores the same one, and stored on each history record, which is what keeps a finished match from
   being filed twice. Empty at setup.
@@ -353,11 +353,14 @@ on the port the overlay was really served on rather than the default or a value 
   between the stroke and the bar's edge. The side fills' three-stop gradient takes its direction from
   `gradientAngleDegrees` (`--gradient-angle`, one direction for both halves, because one light falls across the bar) and
   its spread from `gradientDepthPercent` (0-100, where 50 is ±18 and −22 on each side's own colour — the look the bar
-  shipped with), and its colour from `LightColor` (`colors.lightColor`): the bright end is each side's own colour with
-  that light added channel by channel, so white adds the same amount to all three — the neutral lift the bar shipped
-  with, and what an untouched theme still draws — while a tinted light warms or cools that end only. A flat finish is
+  shipped with), and its colour from `HomeLight`/`AwayLight` (`colors.homeLight`/`awayLight`): each bright end is that
+  side's own colour with that side's light added channel by channel, so white adds the same amount to all three — the
+  neutral lift the bar shipped with, and what an untouched theme still draws — while a tinted light warms or cools that
+  end only. A flat finish is
   that spread at 0, so one gradient rule draws both and no class has to be kept in step with the flag. The bar's 1px
-  rim light takes that same angle and that same colour (`--rim`: the edges the ramp's bright end faces — the top
+  rim light takes that same angle, in each half's own light and one layer per half cut on the seam so a fill lifted by
+  amber is not under a hairline lifted by cyan (`--rim-home` and `--rim-away`: the edges the ramp's bright end faces — the
+  top
   at 180°, the left at 90°, two edges sharing the rim's one 0.25 between axes, so a diagonal light is not brighter than
   a square-on one), because a rim fixed to the top over fills lit from the side lights the bar from two directions at
   once. It is a layer above the fills, the band and the end caps (`.pill::after`, over `.center`), not an inset shadow on

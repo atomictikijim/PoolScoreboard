@@ -96,10 +96,13 @@ public class ColorThemeDto
     public required string CenterText { get; init; }
 
     /// <summary>
-    /// The light the bar is lit by, as a colour: the fills' light end and the rim on the edge that end faces are drawn in
-    /// it. White is the neutral lift the fills had before the light could be coloured.
+    /// Each half's light, as a colour: that fill's lit end and that half's stretch of the rim are drawn in it. One
+    /// direction and one depth for the bar, since one light falls across it; the colour is per half. White is the neutral
+    /// lift the fills had before the light could be coloured.
     /// </summary>
-    public required string LightColor { get; init; }
+    public required string HomeLight { get; init; }
+
+    public required string AwayLight { get; init; }
 }
 
 public class ScoreboardStyleDto

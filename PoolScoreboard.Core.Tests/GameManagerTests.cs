@@ -1280,18 +1280,23 @@ public class GameManagerTests
     }
 
     [Fact]
-    public void ColorTheme_DefaultsTheBarsLightToTheNeutralWhite()
+    public void ColorTheme_DefaultsEachHalfsLightToTheNeutralWhite()
     {
         // The fills were lifted by a neutral white — the same amount added to each channel — before the light could be
-        // given a colour, so that is the default, and it has to travel with a copy or a profile would save the light the
-        // bar used to have over the one the operator chose.
+        // given a colour, so that is the default for both halves, and it has to travel with a copy or a profile would
+        // save the lights the bar used to have over the ones the operator chose.
         var theme = new ColorTheme();
 
-        Assert.Equal("#ffffff", theme.LightColor);
+        Assert.Equal("#ffffff", theme.HomeLight);
+        Assert.Equal("#ffffff", theme.AwayLight);
 
-        theme.LightColor = "#ffb066";
+        theme.HomeLight = "#ffb066";
+        theme.AwayLight = "#66b0ff";
 
-        Assert.Equal("#ffb066", theme.Copy().LightColor);
+        var copy = theme.Copy();
+
+        Assert.Equal("#ffb066", copy.HomeLight);
+        Assert.Equal("#66b0ff", copy.AwayLight);
     }
 
     [Fact]

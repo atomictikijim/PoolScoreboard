@@ -325,8 +325,24 @@
                                     Command="{Binding PickColorCommand}" CommandParameter="CenterText" />
                         </Grid>
 
-                        <!-- One light falls across the bar, so its colour is one setting rather than a pair: it tints the
-                             light end of both fills and the rim on the edge that end faces. White is the neutral lift. -->
+                        <!-- Each half is lit by its own light: the colour its fill is lifted by at the lit end, and its
+                             stretch of the bar's rim with it. White is the neutral lift, and the direction and depth of
+                             that light stay one pair for the bar. -->
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="24" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Home Light" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                            <TextBox Grid.Column="2" Text="{Binding HomeLightColor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" Margin="0" />
+                            <Button Grid.Column="4" Style="{StaticResource SwatchButtonStyle}"
+                                    Background="{Binding HomeLightColor, Converter={StaticResource HexColorToBrushConverter}}"
+                                    Command="{Binding PickColorCommand}" CommandParameter="HomeLight" />
+                        </Grid>
+
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="120" />
@@ -335,11 +351,11 @@
                                 <ColumnDefinition Width="8" />
                                 <ColumnDefinition Width="24" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Bar Light" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
-                            <TextBox Grid.Column="2" Text="{Binding LightColor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" Margin="0" />
+                            <TextBlock Grid.Column="0" Text="Away Light" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
+                            <TextBox Grid.Column="2" Text="{Binding AwayLightColor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource StandardTextBoxStyle}" Margin="0" />
                             <Button Grid.Column="4" Style="{StaticResource SwatchButtonStyle}"
-                                    Background="{Binding LightColor, Converter={StaticResource HexColorToBrushConverter}}"
-                                    Command="{Binding PickColorCommand}" CommandParameter="Light" />
+                                    Background="{Binding AwayLightColor, Converter={StaticResource HexColorToBrushConverter}}"
+                                    Command="{Binding PickColorCommand}" CommandParameter="AwayLight" />
                         </Grid>
                     </StackPanel>
 

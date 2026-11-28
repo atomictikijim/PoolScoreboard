@@ -60,16 +60,34 @@ html, body {
 }
 
 /* The bar's rim light, as a layer above the fills and the band: an inset shadow on the pill itself paints beneath its
-   children, so the two halves' fills covered it and only the band's slice of it ever showed. `--rim` comes from the same
-   angle as those fills (see `applyTheme`), so the lit edge is the one the ramp's light faces — the top at 180°, as it
-   always was, the left at 90° — and the fallback is that top edge for a page whose script has not run. */
+   children, so the two halves' fills covered it and only the band's slice of it ever showed. One layer per half, because
+   each half has a light of its own: a fill lifted by amber cannot share a hairline with one lifted by cyan, so each
+   half's stretch of the edge is drawn in that half's light. `--rim-home`/`--rim-away` come from the same angle as those
+   fills (see `applyTheme`), so the lit edge is the one the ramp's light faces — the top at 180°, as it always was, the
+   left at 90° — and the fallback is that top edge for a page whose script has not run. The two are cut on the seam, the
+   slant the fills are cut to about the bar's middle, so the hand-over follows a leaning bar rather than running straight
+   across it; a pixel the two clips halve reads as the blend of the two lights, which is what a hand-over should look
+   like. */
 .pill::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 2;
   border-radius: inherit;
-  box-shadow: var(--rim, inset 0 1px 0 rgba(255, 255, 255, 0.25));
+  box-shadow: var(--rim-home, inset 0 1px 0 rgba(255, 255, 255, 0.25));
+  clip-path: polygon(0 0, calc(50% - var(--seam, 0px)) 0, calc(50% + var(--seam, 0px)) 100%, 0 100%);
+  pointer-events: none;
+}
+
+/* The other half of that line: the same shadow list in the other light, cut on the other side of the same seam. */
+.pill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow: var(--rim-away, inset 0 1px 0 rgba(255, 255, 255, 0.25));
+  clip-path: polygon(calc(50% - var(--seam, 0px)) 0, 100% 0, 100% 100%, calc(50% + var(--seam, 0px)) 100%);
   pointer-events: none;
 }
 

@@ -304,6 +304,28 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — Each half's light has its own colour
+
+- The light's colour was one setting for the bar; it is a pair now — `ColorTheme.HomeLight`/`AwayLight`, both `#ffffff`,
+  "Home Light"/"Away Light" in the setup screen's colour block — because a venue can light the two players differently.
+  The direction and the depth stay single, those being one light across the bar.
+- The fills were the easy half: `lighter(colors.homeBackground, 36 * depth, lightHome)` and the same for away. The rim was
+  not — it is one hairline along the whole bar and a `box-shadow` carries one colour — so it is two layers now,
+  `.pill::after` and `.pill::before`, each with its own half's shadow list, each cut with the seam's own slant about the
+  bar's middle (`clip-path: polygon(0 0, calc(50% - var(--seam)) 0, calc(50% + var(--seam)) 100%, 0 100%)` and its
+  mirror). The clips meet exactly, so a pixel they halve reads as the blend of the two lights rather than a brighter
+  overlap.
+- Read from the page's pixels at 100%, upright, depth 50. White on both sides is unchanged: the rim is `(64,64,64)` on
+  both sides of the seam, and the fills' lit ends `(68,77,92)` and `(67,76,91)`. With home `#ffb066` and away `#66b0ff`
+  the rim reads `(64,44,26)` left of the seam and `(26,44,64)` right of it — 0.25 of each light over black, each on its
+  own side — and the lit ends warm and cool to `(68,64,67)` and `(42,64,91)`, with no fill moving anywhere but its lit
+  end.
+- And the hand-over follows the seam: a sweep of the top row from x=348 to x=408 is 42 home columns then 19 away at 0°,
+  the change at x=390 (the bar's middle), and 33 then 28 at 12° — the change at x=381, which is 389.5 less half the bar's
+  height times tan 12° (8.9), the seam's own crossing.
+- 0.51.1 — the same feature, corrected before it shipped: one colour became a pair. 197 Core + 47 Overlay + 215
+  Controller, 0 warnings.
+
 ### 2026-11-28 — The bar's light can be a colour of its own
 
 - The fills' light end was a neutral lift: `shade(bg, 36 * depth)` added the same amount to each channel, so every half

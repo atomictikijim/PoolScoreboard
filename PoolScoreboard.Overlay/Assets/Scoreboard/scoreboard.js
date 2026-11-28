@@ -115,22 +115,23 @@
   // past the length, so the fraction is capped at a full line.
   let shotClockLengthMs = 0;
 
-  // The light on the side fills: which way the ramp runs, how far, and now what colour it is. Depth scales the two stops
-  // that sit either side of the side's own colour, so 50 is the bar's original look (18% lighter at the light end, 22%
-  // darker at the dark one), 0 is that colour flat and 100 twice the ramp. One direction and one colour for both halves,
-  // because one light falls across the bar rather than each side being lit on its own. A flat finish is that 0: the same
-  // three stops collapse onto the side's own colour, so there is one gradient rule rather than a second flat one to keep
-  // in step with the flag.
+  // The light on the side fills: which way the ramp runs, how far, and what colour it is. Depth scales the two stops that
+  // sit either side of the side's own colour, so 50 is the bar's original look (18% lighter at the light end, 22% darker
+  // at the dark one), 0 is that colour flat and 100 twice the ramp. One direction for both halves, because one light falls
+  // across the bar, but a colour each: two lights can share a direction without being the same lamp. A flat finish is that
+  // 0: the same three stops collapse onto the side's own colour, so there is one gradient rule rather than a second flat
+  // one to keep in step with the flag.
   function applyTheme(state) {
     const colors = state.colors;
     const depth = state.style.glossyFinish ? state.style.gradientDepthPercent / 100 : 0;
-    const light = parseHex(colors.lightColor);
+    const lightHome = parseHex(colors.homeLight);
+    const lightAway = parseHex(colors.awayLight);
 
     root.style.setProperty('--bg-home', colors.homeBackground);
-    root.style.setProperty('--bg-home-light', lighter(colors.homeBackground, 36 * depth, light));
+    root.style.setProperty('--bg-home-light', lighter(colors.homeBackground, 36 * depth, lightHome));
     root.style.setProperty('--bg-home-dark', shade(colors.homeBackground, -44 * depth));
     root.style.setProperty('--bg-away', colors.awayBackground);
-    root.style.setProperty('--bg-away-light', lighter(colors.awayBackground, 36 * depth, light));
+    root.style.setProperty('--bg-away-light', lighter(colors.awayBackground, 36 * depth, lightAway));
     root.style.setProperty('--bg-away-dark', shade(colors.awayBackground, -44 * depth));
     root.style.setProperty('--gradient-angle', `${state.style.gradientAngleDegrees}deg`);
 
@@ -152,9 +153,13 @@
     // One 0.25 shared out between those edges rather than 0.25 apiece: the weights sum above 1 off an axis, so giving
     // each its full share made a diagonal light brighter than a square-on one. Square on, one edge still gets it all.
     const lit = edges.reduce((total, [weight]) => total + weight, 0);
-    root.style.setProperty('--rim', edges
+    // Each half's stretch of it is that half's own light (see the sheet, where the two layers are cut on the seam): one
+    // arithmetic for both, so the halves cannot disagree about which edges are lit, only about the colour they are lit in.
+    const rimFor = (light) => edges
       .map(([weight, shadow]) => `${shadow} rgba(${light.r}, ${light.g}, ${light.b}, ${(0.25 * weight / lit).toFixed(3)})`)
-      .join(', '));
+      .join(', ');
+    root.style.setProperty('--rim-home', rimFor(lightHome));
+    root.style.setProperty('--rim-away', rimFor(lightAway));
     root.style.setProperty('--accent-home', colors.homeAccent);
     root.style.setProperty('--accent-away', colors.awayAccent);
     root.style.setProperty('--text-home', colors.homeText);

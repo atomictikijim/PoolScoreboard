@@ -172,7 +172,9 @@ public sealed class OverlayHttpTests : IAsyncLifetime
 
         // The light's colour is a theme colour rather than a style number, and white is the lift the fills had before it
         // could be coloured: a default that shipped as anything else would repaint every existing setup's bar.
-        Assert.Equal("#ffffff", (await GetJson(ScoreboardState)).GetProperty("colors").GetProperty("lightColor").GetString());
+        var lightDefaults = (await GetJson(ScoreboardState)).GetProperty("colors");
+        Assert.Equal("#ffffff", lightDefaults.GetProperty("homeLight").GetString());
+        Assert.Equal("#ffffff", lightDefaults.GetProperty("awayLight").GetString());
 
         _gameManager.SetScoreboardStyle(new ScoreboardStyle { GradientAngleDegrees = 300, GradientDepthPercent = 80 });
 
@@ -194,9 +196,16 @@ public sealed class OverlayHttpTests : IAsyncLifetime
         // Above the fills, not beneath them: an inset shadow on the pill paints under its children, so the halves' fills
         // covered the rim and only the centre band's slice of it ever showed — the light turned while the edge the eye
         // could see stayed where it was.
-        Assert.Matches(@"(?s)\.pill::after \{[^}]*z-index: 2[^}]*var\(--rim, inset 0 1px 0", css);
+        // One layer per half, because each half is lit by its own light, and each layer cut on the seam so the
+        // hand-over follows a leaning bar rather than running straight across it.
+        Assert.Matches(@"(?s)\.pill::after \{[^}]*z-index: 2[^}]*var\(--rim-home, inset 0 1px 0", css);
+        Assert.Matches(@"(?s)\.pill::before \{[^}]*var\(--rim-away, inset 0 1px 0", css);
+        Assert.Matches(@"(?s)\.pill::after \{[^}]*clip-path: polygon\(0 0, calc\(50% - var\(--seam", css);
+        Assert.Matches(@"(?s)\.pill::before \{[^}]*clip-path: polygon\(calc\(50% - var\(--seam", css);
         Assert.DoesNotMatch(@"(?s)\.pill \{[^}]*var\(--rim", css);
-        Assert.Contains("setProperty('--rim'", script);
+        Assert.Contains("setProperty('--rim-home', rimFor(lightHome))", script);
+        Assert.Contains("setProperty('--rim-away', rimFor(lightAway))", script);
+        Assert.Contains("rgba(${light.r}, ${light.g}, ${light.b}", script);
         foreach (var edge in new[] { "inset 0 1px 0", "inset 0 -1px 0", "inset 1px 0 0", "inset -1px 0 0" })
             Assert.Contains(edge, script);
 
@@ -210,32 +219,29 @@ public sealed class OverlayHttpTests : IAsyncLifetime
 
         // All four stops hang off that one number. Asserted per stop rather than as "the string is somewhere in the
         // file", which the other half's copy would satisfy while this half kept a hardcoded percentage.
-        // The light end takes the operator's light and the dark end stays neutral: one colour tints the lit side of both
-        // halves, and the shadow under them is the absence of light rather than a tint of anything.
-        Assert.Matches(@"lighter\(colors\.homeBackground, 36 \* depth, light\)", script);
-        Assert.Matches(@"lighter\(colors\.awayBackground, 36 \* depth, light\)", script);
+        // The light end takes that half's own light and the dark end stays neutral: the lift is per half, and the shadow
+        // under them is the absence of light rather than a tint of anything.
+        Assert.Matches(@"lighter\(colors\.homeBackground, 36 \* depth, lightHome\)", script);
+        Assert.Matches(@"lighter\(colors\.awayBackground, 36 \* depth, lightAway\)", script);
         Assert.Matches(@"shade\(colors\.homeBackground, -44 \* depth\)", script);
         Assert.Matches(@"shade\(colors\.awayBackground, -44 \* depth\)", script);
     }
 
     [Fact]
-    public async Task TheBarsLightIsOneColourAndColoursTheRimWithIt()
+    public async Task EachHalfsLightReachesThePageAndItsOwnStretchOfTheRim()
     {
         var script = AssetText("scoreboard.js");
 
-        var defaults = (await GetJson(ScoreboardState)).GetProperty("colors");
-        Assert.Equal("#ffffff", defaults.GetProperty("lightColor").GetString());
+        _gameManager.SetColorTheme(new ColorTheme { HomeLight = "#ffb066", AwayLight = "#66b0ff" });
 
-        _gameManager.SetColorTheme(new ColorTheme { LightColor = "#ffb066" });
+        var colors = (await GetJson(ScoreboardState)).GetProperty("colors");
+        Assert.Equal("#ffb066", colors.GetProperty("homeLight").GetString());
+        Assert.Equal("#66b0ff", colors.GetProperty("awayLight").GetString());
 
-        Assert.Equal(
-            "#ffb066",
-            (await GetJson(ScoreboardState)).GetProperty("colors").GetProperty("lightColor").GetString());
-
-        // The page reads that one colour and hands it to both the ramp's light end and the rim: the rim is that light on
-        // the edge facing it, so a fill lit amber under a white hairline would be lit by two lights again, in colour.
-        Assert.Contains("parseHex(colors.lightColor)", script);
-        Assert.Contains("rgba(${light.r}, ${light.g}, ${light.b}", script);
+        // The page reads both and hands each to its own half: a fill lit amber under a hairline lit cyan would be two
+        // lights on one half, which is the fault the rim work was about in the first place, in colour.
+        Assert.Contains("parseHex(colors.homeLight)", script);
+        Assert.Contains("parseHex(colors.awayLight)", script);
 
         // And white has to stay the neutral lift: adding a full white is the arithmetic the hardcoded shade did, which is
         // what keeps an untouched theme's bar the one it shipped with.
