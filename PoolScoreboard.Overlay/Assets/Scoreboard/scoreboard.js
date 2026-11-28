@@ -95,10 +95,11 @@
   // The light on the side fills: which way the ramp runs and how far. Depth scales the two stops that sit either side
   // of the side's own colour, so 50 is the bar's original look (18% lighter at the light end, 22% darker at the dark
   // one), 0 is that colour flat and 100 twice the ramp. One direction for both halves, because one light falls across
-  // the bar rather than each side being lit on its own.
+  // the bar rather than each side being lit on its own. A flat finish is that 0: the same three stops collapse onto the
+  // side's own colour, so there is one gradient rule rather than a second flat one to keep in step with the flag.
   function applyTheme(state) {
     const colors = state.colors;
-    const depth = state.style.gradientDepthPercent / 100;
+    const depth = state.style.glossyFinish ? state.style.gradientDepthPercent / 100 : 0;
 
     root.style.setProperty('--bg-home', colors.homeBackground);
     root.style.setProperty('--bg-home-light', shade(colors.homeBackground, 36 * depth));
@@ -133,7 +134,6 @@
     root.style.setProperty('--seam', `${seam.toFixed(2)}px`);
     root.style.setProperty('--seam-pad', `${Math.abs(seam).toFixed(2)}px`);
     requestedScale = style.overallScale / 100;
-    scoreboardRoot.classList.toggle('flat-finish', !style.glossyFinish);
     scoreboardRoot.classList.toggle('caps-hidden', style.endCapStyle === 'Hidden');
 
     const showGlow = style.shooterIndicatorStyle === 'Glow' || style.shooterIndicatorStyle === 'Both';

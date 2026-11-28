@@ -304,6 +304,30 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — One gradient rule at the seam, and less machinery around it
+
+- Fresh eyes on the seam now that the fills, the ring, the line and the triangle all meet there. `flat-finish` was the
+  one thing not earning its place: a class toggled by the page plus two rules restating each side's fill, when a depth of
+  0 already collapses the three stops onto the side's own colour — `shade(colour, 0)` returns the colour unchanged. The
+  finish now goes into the depth (`glossyFinish ? gradientDepthPercent : 0`), so one gradient rule draws both and the
+  flag the sliders obey is the flag the fill obeys; the class and its two rules are gone.
+- Two smaller duplications: each side's pair of corner radii is one `border-radius` shorthand in the outer-corners
+  order, and the triangle's `border: 8px solid transparent` sits on the shared rule rather than on both side rules.
+- Tried and put back: reading the seam line's 1.5px straddle as `translate(-50%, -50%)` with the turn, which looked
+  like the same duplications going. It is not the same: with `left: 0` the box's *edge* lands on the seam, so the
+  translate carried it a half-width into the band and left a 1.5px strip of band between the line and the fill's edge —
+  a gap under the triangle at any angle. The margin is what straddles the seam; the pixel row through the seam said so
+  (line, then band, then fill) after the 12° check stopped looking right.
+- Left alone because each earns its place: the fill layer's overhang (a background cannot paint past its box, and the
+  ring's bottom corner needs the reach to the seam), the ring's zero seam border (with that overhang it would otherwise
+  show a 3px spur past the seam in the lower half), `--seam-pad` beside `--seam` (signed for the clips, unsigned for the
+  reaches past a box either way), and `border-radius: inherit` on the ring (its outer corner follows the side's, or its
+  inner edge would cross the pill's own curve).
+- 0.50.1 -> 0.50.2. 196 Core + 45 Overlay + 214 Controller, 0 warnings. Checked live at 0° magnified 9x: the triangle
+  sits flush on the upright line and reads as one shape with it, its base a stretch of the line, the tip pointing at the
+  away name. Checked the flat finish on the relaunched build: unticked, each half still renders as its own solid colour
+  with both gradient sliders greyed and their values kept.
+
 ### 2026-11-28 — The shooter's triangle merges with the glow line
 
 - With the indicator on `Both` the 3px triangle stood 2px clear of the centre band, on a level base, while the seam line

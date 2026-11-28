@@ -97,8 +97,8 @@ html, body {
    corner has to be the bar's own. */
 .side-home {
   justify-content: flex-start;
-  border-top-left-radius: calc(42px * var(--end-scale, 1));
-  border-bottom-left-radius: calc(42px * var(--end-scale, 1));
+  /* Only the bar's outer corners, in the shorthand's top-left/top-right/bottom-right/bottom-left order. */
+  border-radius: calc(42px * var(--end-scale, 1)) 0 0 calc(42px * var(--end-scale, 1));
   clip-path: polygon(0 0, calc(100% - var(--seam, 0px)) 0, calc(100% + var(--seam, 0px)) 100%, 0 100%);
 }
 
@@ -110,22 +110,13 @@ html, body {
 /* The mirror of the above: same seam, outer edge on the right. */
 .side-away {
   justify-content: flex-end;
-  border-top-right-radius: calc(42px * var(--end-scale, 1));
-  border-bottom-right-radius: calc(42px * var(--end-scale, 1));
+  border-radius: 0 calc(42px * var(--end-scale, 1)) calc(42px * var(--end-scale, 1)) 0;
   clip-path: polygon(calc(0% - var(--seam, 0px)) 0, 100% 0, 100% 100%, var(--seam, 0px) 100%);
 }
 
 .side-away::after {
   left: calc(-1 * var(--seam-pad, 0px));
   background: linear-gradient(var(--gradient-angle, 180deg), var(--bg-away-light) 0%, var(--bg-away) 55%, var(--bg-away-dark) 100%);
-}
-
-.flat-finish .side-home::after {
-  background: var(--bg-home);
-}
-
-.flat-finish .side-away::after {
-  background: var(--bg-away);
 }
 
 /* The soft vignette sits on the side itself; the 3px ring is a layer of its own, because a shadow follows its
@@ -162,7 +153,9 @@ html, body {
    It turns against `--skew` rather than with it: a positive `--seam` leans the seam from top left to bottom right,
    while turning a vertical line by the same CSS angle leans it the other way. Turned with it, the line crossed the
    seam at mid height and its upper half slid under the away half's fill, which is what read as the skew clipping the
-   glow. The box is centred on the seam's middle first, so the turn happens about that point and not about the corner. */
+   glow. `translateY(-50%)` puts the box's middle on the seam's middle before the turn, so the turn happens about that
+   point and not about the corner; each side's margin is half the box's width, which is what makes it straddle the seam
+   rather than sit on one side of it. */
 .center.glow-home::before,
 .center.glow-away::before {
   content: "";
@@ -289,6 +282,7 @@ html, body {
   width: 0;
   height: 0;
   transform: translateY(-50%) rotate(calc(-1 * var(--skew, 0deg)));
+  border: 8px solid transparent;
   opacity: 0;
   transition: opacity 0.2s ease;
   pointer-events: none;
@@ -299,7 +293,6 @@ html, body {
 .shooter-pointer-home {
   right: 100%;
   transform-origin: 100% 50%;
-  border: 8px solid transparent;
   border-right-color: var(--accent-home);
 }
 
@@ -307,7 +300,6 @@ html, body {
 .shooter-pointer-away {
   left: 100%;
   transform-origin: 0% 50%;
-  border: 8px solid transparent;
   border-left-color: var(--accent-away);
 }
 

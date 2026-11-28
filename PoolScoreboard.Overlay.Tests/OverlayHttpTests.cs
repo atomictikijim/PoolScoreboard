@@ -241,7 +241,10 @@ public sealed class OverlayHttpTests : IAsyncLifetime
         // and the wedge would be back beside the layer that reaches the seam.
         Assert.DoesNotMatch(@"(?s)\.side-home \{[^}]*background:", css);
         Assert.DoesNotMatch(@"(?s)\.side-away \{[^}]*background:", css);
-        Assert.Contains("flat-finish .side-home::after", css);
+        // A flat finish is the depth at 0, where the three stops collapse onto the side's own colour, rather than a
+        // second copy of the fill: one gradient rule, and no class to keep in step with the flag that greys the sliders.
+        Assert.DoesNotContain("flat-finish", css);
+        Assert.Contains("state.style.glossyFinish ? state.style.gradientDepthPercent / 100 : 0", script);
 
         // The ring is a layer of its own, clipped with the side it belongs to, and gives up its seam edge to the one
         // line the centre band draws across it — without that the glow reads as a bracket open along the seam.
@@ -254,6 +257,12 @@ public sealed class OverlayHttpTests : IAsyncLifetime
         // crossed the seam at mid height and its top half sat under the away half's fill — the glow line the skew kept
         // appearing to clip.
         Assert.Matches(@"(?s)\.center\.glow-home::before[^{]*\{[^}]*rotate\(calc\(-1 \* var\(--skew", css);
+
+        // The line has to straddle the seam, and only the half-width margin does that: with `left: 0` the box's edge
+        // lands on the seam, so carrying the offset in the transform instead shifted the line a half-width into the
+        // band and left a 1.5px strip of it between the line and the fill — the gap the indicator had, back again.
+        Assert.Matches(@"(?s)\.center\.glow-home::before \{[^}]*margin-left: -1\.5px", css);
+        Assert.Matches(@"(?s)\.center\.glow-away::before \{[^}]*margin-right: -1\.5px", css);
 
         // And it has to paint over both halves, or the later sibling's fill eats the half of the line on its side.
         Assert.Matches(@"(?s)\.center \{[^}]*z-index: 1", css);

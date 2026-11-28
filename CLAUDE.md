@@ -341,14 +341,15 @@ on the port the overlay was really served on rather than the default or a value 
   `--seam` leans the seam one way and a CSS rotation of the same sign leans a vertical line the other), so the glow
   closes along the shape it belongs to; the centre band paints above both halves, or the later sibling's fill eats the
   half of that line on its side. The `Triangle` pointer hangs on that same line, turning with it about the middle of its
-  own base, so the two meet as one shape at any angle while the tip still points at the shooting player's name. `--seam` — half the bar's height times the angle's tangent — is the one
-  number the clips, the ring and that line read, and at 0° it is 0, so the upright bar runs the same geometry rather
-  than a second one; nothing branches on a class for this, and the bar's ends take `--end-scale` (the operator's
-  roundness, or 0 while a lean is set) while the badges, caps and clock keep `--radius-scale`. The side fills' three-
-  stop gradient takes its direction from `gradientAngleDegrees` (`--gradient-angle`, one direction for both halves,
-  because one light falls across the bar) and its spread from `gradientDepthPercent` (0-100, where 50 is ±18 and −22
-  on each side's own colour — the look the bar shipped with), which the page applies to those two stops. `staleCueEnabled` is the opt-in mark
-  for a dead stream: with it on, `scoreboard.js`
+  own base, so the two meet as one shape at any angle while the tip still points across at the shooting player's name.
+  `--seam` — half the bar's height times the angle's tangent — is the one number the clips, the ring and that line read,
+  and at 0° it is 0, so the upright bar runs the same geometry rather than a second one; nothing branches on a class for
+  this, and the bar's ends take `--end-scale` (the operator's roundness, or 0 while a lean is set) while the badges,
+  caps and clock keep `--radius-scale`. The side fills' three-stop gradient takes its direction from
+  `gradientAngleDegrees` (`--gradient-angle`, one direction for both halves, because one light falls across the bar) and
+  its spread from `gradientDepthPercent` (0-100, where 50 is ±18 and −22 on each side's own colour — the look the bar
+  shipped with); a flat finish is that spread at 0, so one gradient rule draws both and no class has to be kept in step
+  with the flag. `staleCueEnabled` is the opt-in mark for a dead stream: with it on, `scoreboard.js`
   waits four seconds after the `EventSource` errors — `source.onopen` and any frame cancel the wait, so a reconnect
   is never marked — and then dims the board, drains its colour and shows a `SIGNAL LOST` badge until a frame
   arrives. It is a timer on the *error*, not a watchdog on frames, because the host sends one frame per change rather
