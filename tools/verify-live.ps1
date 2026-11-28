@@ -627,6 +627,24 @@ function Get-Luminance($Pixel) {
     return 0.299 * $Pixel.R + 0.587 * $Pixel.G + 0.114 * $Pixel.B
 }
 
+# A payload colour (`#rrggbb`) as a pixel, so the page's own accent can be compared against one.
+function ConvertTo-Colour([string]$Hex) {
+    return [System.Drawing.Color]::FromArgb(
+        [Convert]::ToInt32($Hex.Substring(1, 2), 16),
+        [Convert]::ToInt32($Hex.Substring(3, 2), 16),
+        [Convert]::ToInt32($Hex.Substring(5, 2), 16))
+}
+
+# Whether a pixel is a given colour, within what antialiasing and a blend of the line laid over it shift around.
+function Test-Colour($Pixel, $Colour, [int]$Tolerance = 24) {
+    $away = @(
+        [Math]::Abs($Pixel.R - $Colour.R),
+        [Math]::Abs($Pixel.G - $Colour.G),
+        [Math]::Abs($Pixel.B - $Colour.B)
+    )
+    return -not ($away | Where-Object { $_ -gt $Tolerance })
+}
+
 # The bar's own span: the widest row that is bar rather than page. Luminance rather than one channel, because the
 # shooter's ring runs cyan around the ends, where its red channel reads as black. The scan reaches past the 168 px bar
 # at 200%, and the page above the bar is brighter than 200 so the drop shadow is not counted as bar.
@@ -652,9 +670,9 @@ function Get-BarSpan($Bitmap) {
 # rim is read against is the darkest row a few rows further down, which is past the line at any scale and past the 3px
 # accent band the shooting half is ringed with, so it is the bar's own colour rather than whichever surface happens to
 # sit one pixel under the line - where the ring begins, that is the ring, and it is brighter than the rim over the fill
-# beside it. Luminance, not one channel: the ring is cyan and its red is 0, so a red reading calls the rim over it
-# darker than the bar it is drawn on.
-function Get-RimColumn($Bitmap, [int]$Column) {
+# beside it. Luminance, not one channel: the default accent is cyan, whose red is 0, so a red reading calls the rim over
+# it darker than the bar it is drawn on.
+function Get-RimColumn($Bitmap, [int]$Column, $Ring) {
     $edge = -1
     for ($y = 8; $y -lt [Math]::Min($Bitmap.Height - 4, 80); $y++) {
         $drop = (Get-Luminance $Bitmap.GetPixel($Column, $y - 1)) - (Get-Luminance $Bitmap.GetPixel($Column, $y))
@@ -669,22 +687,19 @@ function Get-RimColumn($Bitmap, [int]$Column) {
 
     # The shooting half's ring runs to the bar's top edge, so where the ring turns — at a cap's straight side — the
     # stroke itself lies under the rim rather than a fill. 25% white over a saturated accent is not the lift a dark fill
-    # gives, and the darkest row below is the accent itself, so those columns are marked and left out of the lift. Read
-    # well below the ring's band — 3px at 100%, 6px at 200% — or the band, which runs the length of the half, would be
-    # mistaken for the stroke.
-    $under = @(
-        foreach ($y in @(($edge + 10), ($edge + 14))) {
-            if ($y -lt $Bitmap.Height) { $Bitmap.GetPixel($Column, $y) }
-        }
-    )
-    $accent = @($under | Where-Object { $_.B -gt 150 -and $_.G -gt 120 -and $_.R -lt 120 })
+    # gives, and the darkest row below is the accent itself, so those columns are marked and left out of the lift. Read a
+    # little below the ring's band — 3px at 100%, 6px at 200% — or the band, which runs the length of the half, would be
+    # taken for the stroke; and read it as the payload's accent, which is the colour the page draws that border with,
+    # rather than by a hue guessed here.
+    $first = Test-Colour $Bitmap.GetPixel($Column, [Math]::Min($Bitmap.Height - 1, $edge + 10)) $Ring
+    $second = Test-Colour $Bitmap.GetPixel($Column, [Math]::Min($Bitmap.Height - 1, $edge + 14)) $Ring
 
     return [pscustomobject]@{
         X = $Column
         Edge = $edge
         Rim = [int](Get-Luminance $Bitmap.GetPixel($Column, [Math]::Min($Bitmap.Height - 1, $edge)))
         Base = [int]$base
-        OnRing = ($under.Count -eq 2 -and $accent.Count -eq 2)
+        OnRing = ($first -and $second)
     }
 }
 
@@ -693,7 +708,7 @@ function Get-RimColumn($Bitmap, [int]$Column) {
 # samples. The rounded ends are left out by their own edge - a column is on the flat top when the bar starts on the same
 # row it starts on anywhere else, and on the curve it starts lower, where the rim runs round the end rather than along it.
 function Show-Rim {
-    param([string]$Browser, [string]$Url, [int]$Width, [int]$Height, [int]$Scale, [int]$Skew, [string]$Tag)
+    param([string]$Browser, [string]$Url, [int]$Width, [int]$Height, [int]$Scale, [int]$Skew, [string]$Tag, $Ring)
 
     $session = Start-HeadlessBrowser $Browser $Width $Height
     try {
@@ -707,7 +722,7 @@ function Show-Rim {
         try {
             $span = Get-BarSpan $bitmap
             $columns = @(foreach ($x in $span.Left..$span.Right) {
-                $column = Get-RimColumn $bitmap $x
+                $column = Get-RimColumn $bitmap $x $Ring
                 if ($column) { $column }
             })
             $top = ($columns | Measure-Object -Property Edge -Minimum).Minimum
@@ -735,7 +750,7 @@ function Show-Rim {
 
             Write-Host ("  ..  {0}: bar {1} px wide, {2} columns on its flat top ({3} of them under the ring), band at x={4} reads {5} of 255, weakest lift {6} at x={7}" -f
                 $Tag, $span.Width, $flat.Count, $exempt, $band.X, $band.Rim, $weakest, $worst.X)
-            return [pscustomobject]@{ Width = $span.Width; Flat = $flat; Band = $band; Weakest = $weakest; Exempt = $exempt }
+            return [pscustomobject]@{ Width = $span.Width; Flat = $flat; Band = $band; Weakest = $weakest }
         } finally {
             $bitmap.Dispose()
         }
@@ -765,23 +780,25 @@ function Invoke-RimLook {
     Assert-That ($state.style.gradientAngleDegrees -eq 180) "Light Angle is 180 degrees, so the top edge carries the rim's whole 0.25 (got $($state.style.gradientAngleDegrees))"
     Assert-That ($state.colors.centerBackground -eq '#000000') "the centre band is black, so the row under the rim is the rim alone (got $($state.colors.centerBackground))"
 
+    # The ring is the shooting side's accent, and the payload is what carries it, so this is the colour that tells a
+    # column the ring runs under from one carrying a fill — no hue is guessed here, and another theme's accent reads.
+    $ring = ConvertTo-Colour $(if ($state.homeIsCurrentShooter) { $state.colors.homeAccent } else { $state.colors.awayAccent })
+
     # The bar's width is what proves a capture is of the style asked for rather than the default it draws before the
     # stream's first frame: read once upright, then every other capture has to be that width times its factor.
-    $upright = Show-Rim $browser $url 780 420 100 0 'upright'
+    $upright = Show-Rim $browser $url 780 420 100 0 'upright' $ring
     Assert-That ($upright.Width -gt 500 -and $upright.Width -lt 760) "the bar drew at its own width ($($upright.Width) px)"
     Assert-That ($upright.Flat.Count -ge $upright.Width * 0.8) "the flat top is nearly the whole bar, so reading it reads the bar ($($upright.Flat.Count) of $($upright.Width) columns)"
     Assert-That ($upright.Band.Rim -ge 45) "the rim is a bright line over the band ($($upright.Band.Rim) of 255)"
     Assert-That ($upright.Weakest -ge 15) "the rim runs along every column of the bar, ends and fills included (weakest lift $($upright.Weakest) of 255)"
 
-    # The columns the lift leaves out have to be the ring's, and only a few of them: at least one proves the exemption is
-    # exercised rather than dead code — the shooting half's ring does reach the bar's top — and the bound keeps a
-    # mis-identified accent from swallowing the bar, where the reading would then be about nothing. The corner itself is
-    # pinned by the sheet's own guard (`TheShootersRingIsSquareWhereTheCapIsTheEndOfTheBar`), not here: a ring bowed
-    # inward over the fill still puts a short stroke under the rim on its way round, which is a column or two.
-    Assert-That ($upright.Exempt -ge 1 -and $upright.Exempt -le 10) "the ring lies under the rim at $($upright.Exempt) columns of the bar's top, which is why the lift leaves them out"
+    # Nothing is asserted about how many columns the ring covers: the lift already fails on any column that lost its rim,
+    # and a ring bowed inward over the fill still puts a stroke or two under the rim on its way round, so the count
+    # distinguishes nothing. The corner is the sheet's own guard's business
+    # (`TheShootersRingIsSquareWhereTheCapIsTheEndOfTheBar`); the count is printed with each reading instead.
 
     Set-Style $controller.Id 50 0 | Out-Null
-    $half = Show-Rim $browser $url 780 420 50 0 'half'
+    $half = Show-Rim $browser $url 780 420 50 0 'half' $ring
     $expectedHalf = [int]($upright.Width / 2)
     Assert-That ([Math]::Abs($half.Width - $expectedHalf) -le 15) "the bar drew at half width ($($half.Width) px, expected $expectedHalf)"
     Assert-That ($half.Band.Rim -ge 20) "the rim survives the half scale ($($half.Band.Rim) of 255)"
@@ -790,14 +807,14 @@ function Invoke-RimLook {
     # 200% needs a source wide enough to hold twice the bar, or the page's own fit rule scales it back down and the
     # capture would be of what the source could hold rather than of 200%.
     Set-Style $controller.Id 200 0 | Out-Null
-    $double = Show-Rim $browser $url 1600 600 200 0 'double'
+    $double = Show-Rim $browser $url 1600 600 200 0 'double' $ring
     $expectedDouble = $upright.Width * 2
     Assert-That ([Math]::Abs($double.Width - $expectedDouble) -le 10) "the bar drew at double width ($($double.Width) px, expected $expectedDouble)"
     Assert-That ($double.Band.Rim -ge 45) "the rim is drawn at double scale too ($($double.Band.Rim) of 255)"
     Assert-That ($double.Weakest -ge 15) "and along every column at that scale (weakest lift $($double.Weakest) of 255)"
 
     Set-Style $controller.Id 100 12 | Out-Null
-    $leaning = Show-Rim $browser $url 780 420 100 12 'leaning'
+    $leaning = Show-Rim $browser $url 780 420 100 12 'leaning' $ring
     Assert-That ([Math]::Abs($leaning.Width - $upright.Width) -le 10) "the leaning bar is the same width ($($leaning.Width) px)"
 
     # The lean shears the bar sideways, so a column's content moves by the seam and the two captures cannot be compared

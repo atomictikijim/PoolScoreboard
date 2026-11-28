@@ -599,11 +599,13 @@ live. `MatchArchiveTests` pins the archive call: a finished match is
   every column along the bar's flat top says whether the rim is a whole line, a thinner one, or missing over a fill while
   the band still has it; the columns where the shooting half's ring itself lies under the rim — its own stroke, turning at
   a cap's straight side — are counted and left out of that lift, because 25% white over a saturated accent is not what a
-  fill gives and the row beneath them is the accent, not a surface to measure against; the count of them is asserted to
-  be small but not zero, so the exemption is exercised rather than dead and a mis-identified accent cannot swallow the
-  bar and leave the reading about nothing — the corner itself is the stylesheet's own guard, not this scenario, since a
-  ring bowed inward still puts a stroke or two under the rim on its way round, after asserting the two defaults those
-  numbers
+  fill gives and the row beneath them is the accent, not a surface to measure against. The ring is told from a fill by
+  the accent the payload carries, the colour the page draws that border with, so no hue is guessed and another theme's
+  accent reads the same; the count is printed with the reading, and a bar whose ring covered every column throws rather
+  than pass empty. Nothing asserts the count: the lift already fails on any column that lost its rim, and a ring bowed
+  inward still puts a stroke or two under the rim on its way round, so that corner is the stylesheet's own guard's
+  business (`TheShootersRingIsSquareWhereTheCapIsTheEndOfTheBar`), not this scenario's. Every reading is asserted
+  against two defaults those numbers
   are arithmetic on: Light Angle at 180°, where one edge carries the rim's whole 0.25 and so draws 64 of 255 over black,
   and a black centre band, which is what the rim is read over — a changed default then fails as the default rather than
   as a strange pixel count). `rim-look` is the only scenario that needs a

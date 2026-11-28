@@ -304,6 +304,23 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The rim check tells the ring from a fill by the accent it already has
+
+- The exemption added with the corner fix guessed the ring from a hue (`B > 150`, `G > 120`, `R < 120`), which is this
+  theme's cyan and no other: an operator whose accent is orange would have been back to the -9/-17 lift at the ring's
+  stroke, and a fill of that cyan would have been exempted instead. The ring's border is
+  `var(--accent-home)`/`var(--accent-away)`, and `applyTheme` sets those from `colors.homeAccent`/`colors.awayAccent`,
+  so the probe now takes the payload's own accent for the shooting side and compares the two deep pixels against it
+  (`Test-Colour`, 24 of 255 either way) — no hue guessed, and any theme's accent reads the same.
+- The count of exempt columns is no longer asserted. It was there for two things: the lift already fails on any column
+  that lost its rim, which is the first, and the second — that the count witnesses the corner — turned out to be false:
+  with the rounding put back on both sides it reads 4, so the scenario passes either way. The count stays in the printed
+  line (`6 of them under the ring`), and a bar whose ring covered every column still throws rather than pass empty.
+- Re-ran green: exempt 6 upright, 7 at 200%, 4 leaning; band 64/64/32/64 and weakest lift 28/23/32/27. Mutation-proved,
+  then reverted: `.pill::after` capped to `inset: 0 40%` fails with "weakest lift 0 of 255" at x=340 while the same six
+  columns are exempt, so the fill columns are still judged.
+- No version bump — the app's code and pages are unchanged; this is the live-check script and the docs.
+
 ### 2026-11-28 — The shooter's ring stops square where a cap is the end of the bar
 
 - With an end cap showing, the shooting half's glow bowed away from the fill instead of holding its edge. Each side
