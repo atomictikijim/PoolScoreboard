@@ -550,6 +550,7 @@ back. Step 2 rounds the ends again by itself, with the seam upright and the slid
 
 1. Note the accent ring around the shooting player's half, then drag Skew to 12°.
 2. Drag Skew to -12°, then back to 0° and toggle the shooter to the other player.
+3. Set Shooter Indicator to `Both` and look at the triangle where it meets the glow line, at 12° and then at 0°.
 
 *Expected:* upright, the ring is 3px of that side's accent right round the shooting half, following the bar's rounded
 ends. Leaning, it still closes round the whole half: its outer end is square where the bar's end is square, its top and
@@ -561,7 +562,9 @@ the half that is not shooting.
 Look at the seam's own line while you are there: it runs the seam's whole length, from the bar's top edge to its bottom
 edge, 3px wide all the way and joined to the ring at both corners. A stretch of it narrower than the rest — or missing
 above the middle, where the half that leans over it covers it — is the line leaning the wrong way, which looks like the
-skew clipping the glow.
+skew clipping the glow. Step 3's triangle hangs on that line with no gap between them at any angle: its base lies along
+the line rather than across it, so the two read as one shape, and its tip still points at the name of the player who is
+shooting. Upright it sits flush against the vertical line.
 
 ### OL-5 — The centre band takes its own colours
 

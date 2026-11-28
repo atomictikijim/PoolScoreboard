@@ -340,7 +340,8 @@ on the port the overlay was really served on rather than the default or a value 
   the ring gives up its seam edge to one line the centre band draws across it, turned *against* the angle (a positive
   `--seam` leans the seam one way and a CSS rotation of the same sign leans a vertical line the other), so the glow
   closes along the shape it belongs to; the centre band paints above both halves, or the later sibling's fill eats the
-  half of that line on its side. `--seam` — half the bar's height times the angle's tangent — is the one
+  half of that line on its side. The `Triangle` pointer hangs on that same line, turning with it about the middle of its
+  own base, so the two meet as one shape at any angle while the tip still points at the shooting player's name. `--seam` — half the bar's height times the angle's tangent — is the one
   number the clips, the ring and that line read, and at 0° it is 0, so the upright bar runs the same geometry rather
   than a second one; nothing branches on a class for this, and the bar's ends take `--end-scale` (the operator's
   roundness, or 0 while a lean is set) while the badges, caps and clock keep `--radius-scale`. The side fills' three-

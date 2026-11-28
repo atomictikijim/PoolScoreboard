@@ -258,6 +258,16 @@ public sealed class OverlayHttpTests : IAsyncLifetime
         // And it has to paint over both halves, or the later sibling's fill eats the half of the line on its side.
         Assert.Matches(@"(?s)\.center \{[^}]*z-index: 1", css);
 
+        // The shooter's triangle turns with that line about the middle of its own base, which is where the two meet: its
+        // base is a stretch of the line, so the indicator merges with the glow instead of floating clear of it. A level
+        // base against a leaning line parts from it widest at the base's ends, which is the gap a skew opened.
+        Assert.Matches(@"(?s)\.shooter-pointer \{[^}]*rotate\(calc\(-1 \* var\(--skew", css);
+        Assert.Matches(@"(?s)\.shooter-pointer-home \{[^}]*transform-origin: 100% 50%", css);
+        Assert.Matches(@"(?s)\.shooter-pointer-away \{[^}]*transform-origin: 0% 50%", css);
+
+        // And its base sits on the band's edge, where the line is: a margin there is the gap this closes.
+        Assert.DoesNotMatch(@"(?s)\.shooter-pointer-(?:home|away) \{[^}]*margin-", css);
+
         // The ring is clipped with the side it sits in, so its box has to reach past the seam side of the cut and give
         // up the border there; without either, the top and bottom lines stop short of the seam and it reads open.
         Assert.Matches(@"(?s)\.shooter-glow \.side-home\.active::before \{[^}]*border-right-width: 0", css);

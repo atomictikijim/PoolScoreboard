@@ -279,21 +279,26 @@ html, body {
   white-space: nowrap;
 }
 
+/* The triangle turns with the seam line, about the middle of its own base, which is the point where it meets that line:
+   its base is then a stretch of the line itself, so the two read as one shape. A level base against a leaning line parts
+   company from it, widest at the base's ends, which is the gap the indicator had as soon as the bar was skewed. The tip
+   leans by the same angle and still points across at the shooting player's name. */
 .shooter-pointer {
   position: absolute;
   top: 50%;
   width: 0;
   height: 0;
-  transform: translateY(-50%);
+  transform: translateY(-50%) rotate(calc(-1 * var(--skew, 0deg)));
   opacity: 0;
   transition: opacity 0.2s ease;
   pointer-events: none;
 }
 
-/* Points left, toward the home player's name/score (away from the center Race-To segment). */
+/* Points left, toward the home player's name/score (away from the center Race-To segment). Its base is on the centre
+   band's left edge, where the seam line is, so that edge is what the turn is about. */
 .shooter-pointer-home {
   right: 100%;
-  margin-right: 2px;
+  transform-origin: 100% 50%;
   border: 8px solid transparent;
   border-right-color: var(--accent-home);
 }
@@ -301,7 +306,7 @@ html, body {
 /* Points right, toward the away player's name/score (away from the center Race-To segment). */
 .shooter-pointer-away {
   left: 100%;
-  margin-left: 2px;
+  transform-origin: 0% 50%;
   border: 8px solid transparent;
   border-left-color: var(--accent-away);
 }

@@ -304,6 +304,21 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The shooter's triangle merges with the glow line
+
+- With the indicator on `Both` the 3px triangle stood 2px clear of the centre band, on a level base, while the seam line
+  leans with the skew: at 12° the two parted company, widest at the base's ends, which read as a gap under the indicator.
+- The pointer now turns with the line about the middle of its own base — the point where the two meet — so its base is a
+  stretch of the line and the pair read as one shape. The margin that stood it clear is gone, so it meets the band's edge
+  at 0° too, and the tip leans by the same angle while still pointing across at the shooting player's name.
+- `transform-origin` is per side (`100% 50%` home, `0% 50%` away): the box is 0×0 with the triangle drawn by its
+  borders, so each side's base centre is its own edge — pivoting about the middle instead would have been the tip.
+- Mutation-proved, then reverted: the turn removed, the away pointer pivoting about its middle rather than its base, and
+  the 2px margin put back.
+- 0.50.0 -> 0.50.1. 196 Core + 45 Overlay + 214 Controller, 0 warnings. Checked live on the relaunched Debug build at
+  12° with the away half shooting and with the home half stood in, and at 0°, magnified 8x: the triangle's base lay
+  along the line both ways with the tip pointing at the right name, and upright it sat flush on the vertical line.
+
 ### 2026-11-28 — The centre band takes its own colours
 
 - `ColorTheme` gains `CenterBackground` and `CenterText` for the band between the halves — the Race-To segment, which
