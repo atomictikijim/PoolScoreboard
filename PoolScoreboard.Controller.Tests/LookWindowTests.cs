@@ -174,6 +174,89 @@ public sealed class LookWindowTests
     private static double TopOf(DependencyObject element, Window window) =>
         Math.Round(((FrameworkElement)element).TransformToAncestor(window).Transform(new Point(0, 0)).Y, 1);
 
+    [Fact]
+    public void EveryColourRowFitsTheWindowsWidthAtItsMinimum()
+    {
+        var measured = InWindow(window =>
+        {
+            // Without a minimum the window can be dragged narrower than a row's label, gaps and swatch already need,
+            // and the scroller never goes sideways, so a clipped swatch is gone rather than a drag away.
+            if (window.MinWidth <= 0)
+                return new WidthMeasure(0, 0, new[] { "the look window has no minimum width" });
+
+            window.Width = window.MinWidth;
+            window.UpdateLayout();
+
+            var labels = TextBlocks(window)
+                .Where(block => LookColumn.InDrawnOrder.Contains(block.Text))
+                .ToArray();
+            var scroller = Ancestors(labels[0]).OfType<ScrollViewer>().First();
+            var content = (FrameworkElement)scroller.Content;
+
+            // The colour column itself, which is what a row has to fit: the window is wide enough for the row's fixed
+            // parts long before the column is, and a grid does not clip its children, so a narrow column paints them
+            // over the spacer and the style column rather than losing them.
+            var colourColumn = (FrameworkElement)VisualTreeHelper.GetParent(RowOf(labels[0]))!;
+            var columnBounds = colourColumn.TransformToAncestor(content)
+                .TransformBounds(new Rect(new Point(0, 0), colourColumn.RenderSize));
+
+            var problems = new List<string>();
+            foreach (var label in labels)
+            {
+                var row = (FrameworkElement)RowOf(label);
+
+                // The row's box first, then the hex box and swatch inside it: only the innermost of them shows which
+                // of the three is the one that does not fit.
+                foreach (var element in new FrameworkElement[] { row }
+                             .Concat(Descendants(row).OfType<TextBox>())
+                             .Concat(Descendants(row).OfType<Button>()))
+                {
+                    var bounds = element.TransformToAncestor(content)
+                        .TransformBounds(new Rect(new Point(0, 0), element.RenderSize));
+
+                    if (bounds.Left < columnBounds.Left - 0.5 || bounds.Right > columnBounds.Right + 0.5)
+                    {
+                        problems.Add(
+                            $"{label.Text}'s {PartOf(element)} runs to {Math.Round(bounds.Right)} of a {Math.Round(columnBounds.Right)} wide column");
+                    }
+
+                    // Fit is not enough on its own: a hex box squeezed to nothing is not clipped, and cannot be read
+                    // or pasted into either. Seven characters and the style's 16px of padding need roughly this.
+                    if (element is TextBox && element.ActualWidth < 60)
+                    {
+                        problems.Add($"{label.Text}'s hex box is only {Math.Round(element.ActualWidth)} wide");
+                    }
+                }
+            }
+
+            return new WidthMeasure(window.MinWidth, columnBounds.Width, problems.ToArray());
+        });
+
+        Assert.True(
+            measured.Problems.Length == 0,
+            $"at the {measured.Minimum} wide minimum, a column {Math.Round(measured.ColumnWidth)} wide: {string.Join("; ", measured.Problems)}");
+    }
+
+    private static string PartOf(FrameworkElement element) => element switch
+    {
+        TextBox => "hex box",
+        Button => "swatch",
+        _ => "row",
+    };
+
+    /// <summary>Every visual descendant of <paramref name="root"/>, templates' contents included.</summary>
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        {
+            var child = VisualTreeHelper.GetChild(root, index);
+            yield return child;
+
+            foreach (var nested in Descendants(child))
+                yield return nested;
+        }
+    }
+
     /// <summary>The element's visual ancestors, nearest first.</summary>
     private static IEnumerable<DependencyObject> Ancestors(DependencyObject element)
     {
@@ -202,4 +285,6 @@ public sealed class LookWindowTests
     private sealed record Entry(string Text, double Top, double FontSize, FontWeight FontWeight);
 
     private sealed record ReachMeasure(double ViewportHeight, double ExtentHeight, string[] Problems);
+
+    private sealed record WidthMeasure(double Minimum, double ColumnWidth, string[] Problems);
 }

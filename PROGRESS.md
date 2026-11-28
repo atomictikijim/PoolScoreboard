@@ -304,6 +304,26 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The colour column's second axis
+
+- Measured the rows across widths on the real window: the two colour/style columns are equal stars, and a colour row
+  is 120px label + 8 + hex box + 8 + 24px swatch, so the row's fixed parts are 160px whatever the window does. At 1000
+  the column is 457 wide with a 297px hex box; the fixed parts only just fit at a column of 160 — a 440-wide window —
+  where the hex box is 8px and unreadable, and below that the swatch and box run past the column's edge. The horizontal
+  scrollbar is `Disabled`, so a swatch past the window could not be reached at all.
+- Added `MinWidth="560"` to `LookWindow` with the reasoning beside the root element: each column is then 237 wide and
+  the hex box 77. `LookWindowTests.EveryColourRowFitsTheWindowsWidthAtItsMinimum` resizes the real window to that
+  minimum and checks every row's box, hex box and swatch against the colour column's own edge (not the window's — a
+  grid paints an overflowing row over the spacer rather than clipping it) and the hex box against 60px, since a box
+  squeezed to nothing fits and cannot be read.
+- Mutation-proved, then reverted: without a `MinWidth` it fails with "the look window has no minimum width"; at 440 every
+  row reports "hex box is only 8 wide"; at 300 "Home Background's swatch runs to 160 of a 98 wide column", hex box 0.
+  A first draft of this check compared the rows against the window's content edge and passed at 300, where the row had
+  already overflowed its column — the grid's lack of clipping made the window boundary the wrong line.
+- Note on the verifying itself: the first mutation run reported passes from a `--no-build` run after a build had failed
+  (`column` left over from a rename), so those results were void. The runs above were redone under `set -e`, each with a
+  successful build first. 0.52.16 — 197 Core + 47 Overlay + 242 Controller, 0 warnings.
+
 ### 2026-11-28 — The reach check only keeps what can fail
 
 - Reviewing it with fresh eyes: after scrolling a row to `min(top, ScrollableHeight)`, "its bottom is below the view"
