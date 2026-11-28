@@ -58,6 +58,9 @@ html, body {
 
 .side {
   position: relative;
+  /* A stacking context of its own, so the fill layer below can paint above this box without reaching over the side's
+     name and score: inside a context, a `z-index: -1` child sits just above that context's own background. */
+  z-index: 0;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -67,10 +70,23 @@ html, body {
   transition: box-shadow 0.25s ease;
 }
 
+/* The fill is a layer rather than the side's background because it has to reach the seam, and a background cannot paint
+   outside the box it belongs to: cut back to the slant, it left the strip between its box edge and the seam showing the
+   bar's black — a wedge that read as the centre band lying over the side instead of leaning with it. Overhanging the
+   seam side by `--seam-pad` and clipped with the side it belongs to, it lands on the seam exactly, so the centre band's
+   own edges are the two fills' slants and the band leans with the rest. */
+.side::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
 /* The seam is cut between the two halves rather than transformed onto them. A transform leans the bar's outer ends
    with the seam, which leaves a wedge of bar colour in each corner and drags the shooter's ring — a layer inside the
-   side — off the bar's ends with it; a clip keeps those outer edges vertical, so the fills and the ring land on the
-   bar's own ends and the names need no counter-skew, because nothing is transformed.
+   side — off the bar's ends with it; a clip keeps those outer edges vertical, so the fill layer and the ring land on
+   the bar's own ends and the names need no counter-skew, because nothing is transformed.
    `--seam` is half the bar's height times tan of the angle, so the seam crosses the layout boundary at mid height;
    `--seam-pad` is the same number without its sign, for the parts that reach past a box either way. At 0deg both are
    0 and this polygon is the plain rectangle, so the upright bar runs the same geometry as the leaning one.
@@ -79,26 +95,34 @@ html, body {
    corner has to be the bar's own. */
 .side-home {
   justify-content: flex-start;
-  background: linear-gradient(var(--gradient-angle, 180deg), var(--bg-home-light) 0%, var(--bg-home) 55%, var(--bg-home-dark) 100%);
   border-top-left-radius: calc(42px * var(--end-scale, 1));
   border-bottom-left-radius: calc(42px * var(--end-scale, 1));
   clip-path: polygon(0 0, calc(100% - var(--seam, 0px)) 0, calc(100% + var(--seam, 0px)) 100%, 0 100%);
 }
 
+.side-home::after {
+  right: calc(-1 * var(--seam-pad, 0px));
+  background: linear-gradient(var(--gradient-angle, 180deg), var(--bg-home-light) 0%, var(--bg-home) 55%, var(--bg-home-dark) 100%);
+}
+
 /* The mirror of the above: same seam, outer edge on the right. */
 .side-away {
   justify-content: flex-end;
-  background: linear-gradient(var(--gradient-angle, 180deg), var(--bg-away-light) 0%, var(--bg-away) 55%, var(--bg-away-dark) 100%);
   border-top-right-radius: calc(42px * var(--end-scale, 1));
   border-bottom-right-radius: calc(42px * var(--end-scale, 1));
   clip-path: polygon(calc(0% - var(--seam, 0px)) 0, 100% 0, 100% 100%, var(--seam, 0px) 100%);
 }
 
-.flat-finish .side-home {
+.side-away::after {
+  left: calc(-1 * var(--seam-pad, 0px));
+  background: linear-gradient(var(--gradient-angle, 180deg), var(--bg-away-light) 0%, var(--bg-away) 55%, var(--bg-away-dark) 100%);
+}
+
+.flat-finish .side-home::after {
   background: var(--bg-home);
 }
 
-.flat-finish .side-away {
+.flat-finish .side-away::after {
   background: var(--bg-away);
 }
 

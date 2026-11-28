@@ -304,6 +304,23 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The centre band leans with the seam
+
+- The black band between the halves kept vertical edges while the fills leaned, so a wedge of it stuck out over each
+  half — near the top on one side of the seam and near the bottom on the other. A `clip-path` could cut a fill back to
+  the slant, but nothing paints a *background* outside the box it belongs to: the strip between the box's edge and the
+  seam showed the bar's black however the polygon was written.
+- Each half's fill is now a layer of its own (`::after`) that overhangs the seam side by `--seam-pad` and is clipped
+  with the side, so it reaches the seam exactly — the centre band's edges are the two fills' slants, and the band is the
+  parallelogram the rest of the bar already was. The side is a stacking context (`z-index: 0`) so that layer paints
+  under the name and score rather than over them, and the flat finish's rule follows the fill to the layer.
+- Mutation-proved, then reverted: the seam-side overhang removed, the layer's `z-index: -1` removed, a background put
+  back on the side itself, and the flat-finish rule pointed back at the side instead of its fill layer.
+- 0.49.1 -> 0.49.2. 195 Core + 44 Overlay + 213 Controller, 0 warnings. Checked live on the relaunched Debug build at
+  12° and -12° through the real overlay page, magnified 5x on the seam: each fill runs to the seam the whole height, the
+  band's edges lean with it in both directions, and no wedge of black is left between a half and the band. At 0° the
+  bar is the capsule it was, ring closed and band edges vertical, so the layer costs nothing upright.
+
 ### 2026-11-28 — The seam line leans with the seam
 
 - The glow's seam line was turning the wrong way. A positive `--seam` leans the seam from top left to bottom right,

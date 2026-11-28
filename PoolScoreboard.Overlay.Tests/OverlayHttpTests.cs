@@ -153,8 +153,9 @@ public sealed class OverlayHttpTests : IAsyncLifetime
 
         // Both halves take that one direction, so the bar reads as lit by one light rather than each side being lit on
         // its own; and the depth has to scale the ramp's stops rather than being ignored, or its slider does nothing.
-        Assert.Matches(@"\.side-home \{[^}]*linear-gradient\(var\(--gradient-angle", css);
-        Assert.Matches(@"\.side-away \{[^}]*linear-gradient\(var\(--gradient-angle", css);
+        // On the fill layer of each side, which is where the three stops live (see the seam guards below).
+        Assert.Matches(@"\.side-home::after \{[^}]*linear-gradient\(var\(--gradient-angle", css);
+        Assert.Matches(@"\.side-away::after \{[^}]*linear-gradient\(var\(--gradient-angle", css);
         Assert.Contains("setProperty('--gradient-angle'", script);
 
         // All four stops hang off that one number. Asserted per stop rather than as "the string is somewhere in the
@@ -201,6 +202,21 @@ public sealed class OverlayHttpTests : IAsyncLifetime
         Assert.Matches(@"(?s)\.side-home \{[^}]*clip-path: polygon\(0 0, calc\(100% - var\(--seam", css);
         Assert.Matches(@"(?s)\.side-away \{[^}]*clip-path: polygon\(calc\(0% - var\(--seam", css);
         Assert.DoesNotContain("transform: skewX", css);
+
+        // The fill has to reach the seam, which a background cannot: it cannot paint outside its own box, so the strip
+        // between the box's edge and the slant showed the bar's black, and that wedge read as the centre band lying
+        // over the side rather than leaning with it. The fill is a layer of its own that overhangs the seam side and is
+        // clipped with the side it belongs to, which is what makes the centre band's edges the two fills' slants.
+        Assert.Matches(@"(?s)\.side::after \{[^}]*z-index: -1", css);
+        Assert.Matches(@"(?s)\.side-home::after \{[^}]*right: calc\(-1 \* var\(--seam-pad", css);
+        Assert.Matches(@"(?s)\.side-away::after \{[^}]*left: calc\(-1 \* var\(--seam-pad", css);
+        Assert.Matches(@"(?s)\.side-home::after \{[^}]*linear-gradient\(var\(--gradient-angle", css);
+
+        // And the side itself must not carry that fill any more: a background there would be cut back to the box again
+        // and the wedge would be back beside the layer that reaches the seam.
+        Assert.DoesNotMatch(@"(?s)\.side-home \{[^}]*background:", css);
+        Assert.DoesNotMatch(@"(?s)\.side-away \{[^}]*background:", css);
+        Assert.Contains("flat-finish .side-home::after", css);
 
         // The ring is a layer of its own, clipped with the side it belongs to, and gives up its seam edge to the one
         // line the centre band draws across it — without that the glow reads as a bracket open along the seam.

@@ -330,8 +330,11 @@ on the port the overlay was really served on rather than the default or a value 
   where a transform cannot show it. The bar is three interior parts — the two sides and the centre band — and the
   operator's `skewAngleDegrees` slants the seam between the halves without transforming anything: each half is cut
   with a `clip-path` to the seam's slant, which keeps the bar's outer edges vertical, so the names and scores stay
-  upright, the fills land on the bar's own square ends without the wedge a transform leaves in each corner, and the
-  `Glow` shooter indicator's ring (a 3px layer clipped with its side) stays on that end instead of leaning off it;
+  upright, the fills land on the bar's own square ends without the wedge a transform leaves in each corner, and   the `Glow` shooter indicator's ring (a 3px layer clipped with its side) stays on that end instead of leaning off it.
+  Each half's fill is a layer of its own that overhangs the seam by `--seam-pad` and is clipped with the side, because
+  a background cannot paint outside its own box: without that overhang the strip between the box and the slant showed
+  the bar's black, which read as the centre band lying over the half instead of leaning with it — with it, the band's
+  edges are the two fills' slants;
   the ring gives up its seam edge to one line the centre band draws across it, turned *against* the angle (a positive
   `--seam` leans the seam one way and a CSS rotation of the same sign leans a vertical line the other), so the glow
   closes along the shape it belongs to; the centre band paints above both halves, or the later sibling's fill eats the

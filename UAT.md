@@ -539,6 +539,8 @@ and Skew at 0.
 *Expected:* step 1 slants the seam between the two halves — the bar's outline and its two end caps stay upright, and
 the names, scores and centre label still read straight rather than leaning with the bar. The bar's own ends are
 square in the overlay, while the white score badges, the dark end caps and the shot clock keep the rounding they had.
+The black band in the middle leans with them: its two edges are the halves' slants, with no wedge of black left
+sticking out between a half and the band.
 Roundness is greyed out — dimmed, not merely unclickable — and still reads 100, because that is the value that comes
 back. Step 2 rounds the ends again by itself, with the seam upright and the slider live at the same 100.
 
