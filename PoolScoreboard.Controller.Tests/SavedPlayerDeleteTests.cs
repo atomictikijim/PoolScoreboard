@@ -74,6 +74,27 @@ public sealed class SavedPlayerDeleteTests : IDisposable
     }
 
     [Fact]
+    public void DeletingASavedPlayerPrunesTheirArtworkAndLeavesTheOtherPlayersAlone()
+    {
+        SeedRosterWithArtwork();
+        Assert.Equal(new[] { "roster-alice-id.png", "roster-bob-id.png" }, IconFiles());
+        var viewModel = BuildViewModel(new GameManager());
+
+        viewModel.ForgetSavedPlayerCommand.Execute(Alice(viewModel));
+
+        // The forgotten player's file goes with their entry: the save runs against the shortened roster, so
+        // nothing is left in icons/ for a name the picker no longer offers.
+        Assert.Equal(new[] { "roster-bob-id.png" }, IconFiles());
+
+        // Bob's artwork is untouched, and the store the next launch builds still hands it back.
+        var reloaded = new PlayerRosterStore(_root);
+        var players = reloaded.Load().Players;
+        Assert.Equal(new[] { "Bob" }, players.Select(player => player.Name).ToArray());
+        Assert.Null(reloaded.LoadIcon("alice-id"));
+        Assert.Equal(Icon, reloaded.LoadIcon("bob-id"));
+    }
+
+    [Fact]
     public void DeletingWithNothingPickedLeavesTheRosterAndThePicksAlone()
     {
         SeedRoster();
@@ -103,6 +124,22 @@ public sealed class SavedPlayerDeleteTests : IDisposable
         roster.Players.Add(new RosterEntry { Id = "bob-id", Name = "Bob", TeamName = "Red Rackers", RaceToTarget = 5 });
         Assert.True(new PlayerRosterStore(_root).TrySave(roster));
     }
+
+    /// <summary><see cref="SeedRoster" />, plus the end-cap artwork both players had picked in the app.</summary>
+    private void SeedRosterWithArtwork()
+    {
+        SeedRoster();
+        var store = new PlayerRosterStore(_root);
+        var roster = store.Load();
+        store.SetIcon("alice-id", Icon);
+        store.SetIcon("bob-id", Icon);
+        Assert.True(store.TrySave(roster));
+    }
+
+    private string[] IconFiles() =>
+        Directory.Exists(Path.Combine(_root, "icons"))
+            ? Directory.GetFiles(Path.Combine(_root, "icons")).Select(Path.GetFileName).OfType<string>().OrderBy(n => n).ToArray()
+            : Array.Empty<string>();
 
     private static SavedPlayerOption Alice(GameViewModel viewModel) =>
         viewModel.SavedPlayers.Single(option => option.Id == "alice-id");

@@ -304,6 +304,17 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The deleted player's artwork goes with them
+
+- The Delete behind the picker had a second consequence nobody was pinning: the save that follows `ForgetSavedPlayer`
+  runs `PlayerRosterStore.Save` against the shortened roster, so the forgotten player's `icons/roster-<id>` file is
+  pruned on the same write. `SavedPlayerDeleteTests` now seeds both roster entries with artwork, deletes one through
+  `ForgetSavedPlayerCommand`, and checks the folder holds only the surviving player's file — then reads it back through
+  a second store, the way the next launch would, so the surviving icon is proven intact and not merely un-deleted.
+- Mutation-proved, then reverted: commenting out the roster write in `ForgetSavedPlayer` leaves both files behind and
+  fails the folder check; deleting every `roster-*` file in `Save` rather than only the orphans takes the other player's
+  artwork with it and fails the read-back. 0.52.9 — 197 Core + 47 Overlay + 237 Controller, 0 warnings.
+
 ### 2026-11-28 — The roster Delete behind the picker is covered
 
 - `SavedPlayerDeleteTests` drives the Delete the shared picker cell carries: `ForgetSavedPlayer` drops the picked entry
@@ -311,7 +322,8 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   than the list on screen), the rebuild that follows clears both sides' selections without touching what they filled —
   name, team, Race-To and end-cap icon stay on the sides and on the board, and nothing is saved again — and a press
   with nothing picked leaves the roster, the list and the other side's pick alone, which is what the button's null
-  parameter means when no entry is chosen.
+  parameter means when no entry is chosen. The artwork that entry owned is pinned separately: the roster save prunes
+  the deleted player's icon file while the other player's file stays and still loads.
 - Mutation-proved, then reverted: emptying the rebuild's assignment fails the pick-cleared fact; dropping the roster
   write fails the file check; rebuilding the list even when nothing was picked fails the null-parameter fact. 0.52.8 —
   197 Core + 47 Overlay + 236 Controller, 0 warnings.

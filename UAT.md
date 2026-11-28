@@ -613,8 +613,9 @@ then the other, and the two sides' pickers offer the same roster because they ar
 
 ### SET-2 — Both sides' shared cells
 
-*Precondition:* the Controller at Match Setup, at least two saved players in the roster (start one match with both
-names and reset it, if the list is empty), and an image file to use as an end-cap icon.
+*Precondition:* the Controller at Match Setup, at least two saved players in the roster, each remembered with an
+end-cap icon (if the list is empty, give both sides a name and an icon, press **START MATCH** and reset the match), and
+an image file to use as an end-cap icon.
 
 1. On HOME's **Saved Player** picker choose a name, and note HOME's Team Name, Player Name, Race To and circle. Do the
    same on AWAY's picker with a different name.
@@ -628,8 +629,10 @@ names and reset it, if the list is empty), and an image file to use as an end-ca
 player's name, team, Race To and icon, and the other side keeps what it had — and step 2 offers the same roster in both
 lists while each side still shows its own pick, because the two pickers are one cell drawn twice rather than a copy
 each. Step 3's Delete drops the entry HOME had picked out of the roster itself: it leaves both lists at once, HOME's
-picker goes blank while the names it filled stay in their boxes, and AWAY's pick is untouched. AWAY's **Choose Icon...**
-puts the image in AWAY's circle and leaves HOME's as it was. Step 4 empties AWAY's circle alone. No label in the left
+picker goes blank while the names it filled stay in their boxes, and AWAY's pick is untouched. The artwork that entry
+owned goes with it: `%AppData%\PoolScoreboard\icons` loses that player's `roster-<id>` file, while the file belonging to
+the other saved player is still there — and AWAY's circle still shows the image picked in step 3. AWAY's **Choose
+Icon...** puts the image in AWAY's circle and leaves HOME's as it was. Step 4 empties AWAY's circle alone. No label in the left
 margin repeats HOME or AWAY beside a field name, and neither end-cap row carries a second set of buttons.
 Step 5 raises one warning headed **Icon not used** — *That file cannot be used: choose a PNG, JPEG, GIF or BMP image.* —
 and dismissing it leaves HOME's circle exactly as it was, icon and all: a refused file is never written to the side, so
