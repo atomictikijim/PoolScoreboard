@@ -551,6 +551,8 @@ back. Step 2 rounds the ends again by itself, with the seam upright and the slid
 1. Note the accent ring around the shooting player's half, then drag Skew to 12°.
 2. Drag Skew to -12°, then back to 0° and toggle the shooter to the other player.
 3. Set Shooter Indicator to `Both` and look at the triangle where it meets the glow line, at 12° and then at 0°.
+4. Toggle the shooter to the other player and repeat that look — 0° first, then 12° — at the triangle on the other
+   side of the band.
 
 *Expected:* upright, the ring is 3px of that side's accent right round the shooting half, following the bar's rounded
 ends. Leaning, it still closes round the whole half: its outer end is square where the bar's end is square, its top and
@@ -564,7 +566,17 @@ edge, 3px wide all the way and joined to the ring at both corners. A stretch of 
 above the middle, where the half that leans over it covers it — is the line leaning the wrong way, which looks like the
 skew clipping the glow. Step 3's triangle hangs on that line with no gap between them at any angle: its base lies along
 the line rather than across it, so the two read as one shape, and its tip still points at the name of the player who is
-shooting. Upright it sits flush against the vertical line.
+shooting. Upright it sits flush against the vertical line. The line also has to cover the seam rather than sit inside
+the band: a strip of black between it and a half's fill is the gap coming back under the triangle, which is what the
+line's half-width margin is for. Step 4 is the same two checks mirrored — the pointer on the home side behaves
+identically, base along the line and tip at the home name, because the two are one shape each turned about its own
+base rather than one shape and one exception.
+
+*Result (0.50.2):* passes on both sides — the away half and then the home half, at 0° and at 12°, magnified: the
+triangle's base lies along the line with no gap at either angle, the tip points at the name of the player who is
+shooting, and the line covers the seam (a pixel row through the bar reads fill, line, band — no black between the fill
+and the line). The home side was stood in on the overlay page rather than reached by starting a match, since no match
+was running. Checked in Chromium; OBS's CEF was not exercised.
 
 ### OL-5 — The centre band takes its own colours
 
