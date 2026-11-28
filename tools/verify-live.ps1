@@ -648,36 +648,37 @@ function Get-BarSpan($Bitmap) {
     return [pscustomobject]@{ Left = $left; Right = $right; Width = $widest }
 }
 
-# Down one column: the bar's top edge is the first row that falls away from the page, and the rim is that row. The row
-# three below it is what the rim is read against - clear of the line at every scale, and far enough that a fill's own
-# gradient (a unit or two over that distance) cannot pass for the light. Both the edge and the rows are luminance, not
-# one channel: the shooting player's half is ringed in the accent, and this theme's ring is cyan, whose red is 0 - a red
-# reading calls the rim over that ring darker than the fill beneath it, when it is the brightest row in the column.
+# Down one column: the bar's top edge is the first row that falls away from the page, and the rim is that row. What the
+# rim is read against is the darkest row a few rows further down, which is past the line at any scale and past the 3px
+# accent band the shooting half is ringed with, so it is the bar's own colour rather than whichever surface happens to
+# sit one pixel under the line - where the ring begins, that is the ring, and it is brighter than the rim over the fill
+# beside it. Luminance, not one channel: the ring is cyan and its red is 0, so a red reading calls the rim over it
+# darker than the bar it is drawn on.
 function Get-RimColumn($Bitmap, [int]$Column) {
     $edge = -1
     for ($y = 8; $y -lt [Math]::Min($Bitmap.Height - 4, 80); $y++) {
         $drop = (Get-Luminance $Bitmap.GetPixel($Column, $y - 1)) - (Get-Luminance $Bitmap.GetPixel($Column, $y))
         if ($drop -gt 40) { $edge = $y; break }
     }
-    if ($edge -lt 0) { throw "no bar edge in column $Column" }
+    if ($edge -lt 0) { return $null }
 
-    $rows = @()
-    foreach ($offset in 0, 1, 3) {
-        $rows += [int](Get-Luminance $Bitmap.GetPixel($Column, [Math]::Min($Bitmap.Height - 1, $edge + $offset)))
+    $base = 255
+    for ($y = $edge + 2; $y -le [Math]::Min($Bitmap.Height - 1, $edge + 10); $y++) {
+        $base = [Math]::Min($base, (Get-Luminance $Bitmap.GetPixel($Column, $y)))
     }
-    return [pscustomobject]@{ Column = $Column; Edge = $edge; Rows = $rows }
+
+    return [pscustomobject]@{
+        X = $Column
+        Edge = $edge
+        Rim = [int](Get-Luminance $Bitmap.GetPixel($Column, [Math]::Min($Bitmap.Height - 1, $edge)))
+        Base = [int]$base
+    }
 }
 
-# The smallest gap between a sampled column's rim and the row under it, which is the rim's own light at that point: a
-# line missing over a fill - the way an inset shadow on the pill was covered by the halves' fills - reads as nothing
-# here instead of being averaged away by the columns that still have it.
-function Get-RimLift($Capture) {
-    return ($Capture.Samples | ForEach-Object { $_.Rows[0] - $_.Rows[2] } | Measure-Object -Minimum).Minimum
-}
-
-# One capture of the page as the style asks for it: the bar's width, and the rim read down five columns of that width
-# rather than one. 15% and 85% are past the end caps, 30% and 70% are over the fills either side of the band, and 50%
-# is the band - the one column where the rim can be read as a number rather than as a lift over a fill.
+# One capture of the page as the style asks for it: the bar's width, and the rim read down every column of it rather
+# than a handful, so a gap anywhere along the line shows up as a column with no lift instead of falling between two
+# samples. The rounded ends are left out by their own edge - a column is on the flat top when the bar starts on the same
+# row it starts on anywhere else, and on the curve it starts lower, where the rim runs round the end rather than along it.
 function Show-Rim {
     param([string]$Browser, [string]$Url, [int]$Width, [int]$Height, [int]$Scale, [int]$Skew, [string]$Tag)
 
@@ -692,11 +693,31 @@ function Show-Rim {
         $bitmap = [System.Drawing.Bitmap]::FromFile($png)
         try {
             $span = Get-BarSpan $bitmap
-            $samples = @(foreach ($percent in 15, 30, 50, 70, 85) {
-                Get-RimColumn $bitmap ($span.Left + [int](($span.Width - 1) * $percent / 100))
+            $columns = @(foreach ($x in $span.Left..$span.Right) {
+                $column = Get-RimColumn $bitmap $x
+                if ($column) { $column }
             })
-            Write-Host "  ..  ${Tag}: bar $($span.Width) px wide, top rows $(($samples | ForEach-Object { $_.Rows[0] }) -join '/') of 255"
-            return [pscustomobject]@{ Width = $span.Width; Samples = $samples }
+            $top = ($columns | Measure-Object -Property Edge -Minimum).Minimum
+            $flat = @($columns | Where-Object { $_.Edge -eq $top })
+            if ($flat.Count -eq 0) { throw "${Tag}: no column has a top edge, so there is no bar in the capture" }
+            # The weakest column is reported with its x: it is always a place where the rim is over something other than a
+            # flat fill or the band - an end cap's flag, or the edge where the band meets a half - so its lift is the
+            # smallest on the bar. A line that is missing reads 0 wherever it is missing.
+            $worst = $flat | Sort-Object { $_.Rim - $_.Base } | Select-Object -First 1
+            $weakest = $worst.Rim - $worst.Base
+
+            # The middle column is taken as the band, which is the one place the rim can be read as a number: over black
+            # it is its whole 0.25 and nothing else. That holds because the two halves are the same width on the screen
+            # this runs from, so it is asserted rather than assumed - a screen with uneven halves fails here by name
+            # instead of reading a fill as the band and quietly getting a different number.
+            $band = $flat[[int]($flat.Count / 2)]
+            $middle = ($span.Left + $span.Right) / 2
+            Assert-That ([Math]::Abs($band.X - $middle) -le 2) "${Tag}: the middle of the bar is the band (x=$($band.X) of a bar centred on $middle), so its rim is the line's own brightness"
+            Assert-That ($band.Base -le 10) "${Tag}: the band is black under that rim ($($band.Base) of 255)"
+
+            Write-Host ("  ..  {0}: bar {1} px wide, {2} columns on its flat top, band at x={3} reads {4} of 255, weakest lift {5} at x={6}" -f
+                $Tag, $span.Width, $flat.Count, $band.X, $band.Rim, $weakest, $worst.X)
+            return [pscustomobject]@{ Width = $span.Width; Flat = $flat; Band = $band; Weakest = $weakest }
         } finally {
             $bitmap.Dispose()
         }
@@ -729,44 +750,36 @@ function Invoke-RimLook {
     # The bar's width is what proves a capture is of the style asked for rather than the default it draws before the
     # stream's first frame: read once upright, then every other capture has to be that width times its factor.
     $upright = Show-Rim $browser $url 780 420 100 0 'upright'
-    $band = $upright.Samples[2]
-    $lift = Get-RimLift $upright
     Assert-That ($upright.Width -gt 500 -and $upright.Width -lt 760) "the bar drew at its own width ($($upright.Width) px)"
-    Assert-That ($band.Rows[0] -ge 45) "the rim is a bright line over the band ($($band.Rows[0]) of 255)"
-    Assert-That ($band.Rows[2] -le 10) "the band under it is black, so that line is the rim alone ($($band.Rows[2]))"
-    Assert-That ($lift -ge 15) "the rim runs the whole bar, ends and fills included (weakest lift $lift of 255)"
+    Assert-That ($upright.Flat.Count -ge $upright.Width * 0.8) "the flat top is nearly the whole bar, so reading it reads the bar ($($upright.Flat.Count) of $($upright.Width) columns)"
+    Assert-That ($upright.Band.Rim -ge 45) "the rim is a bright line over the band ($($upright.Band.Rim) of 255)"
+    Assert-That ($upright.Weakest -ge 15) "the rim runs along every column of the bar, ends and fills included (weakest lift $($upright.Weakest) of 255)"
 
     Set-Style $controller.Id 50 0 | Out-Null
     $half = Show-Rim $browser $url 780 420 50 0 'half'
     $expectedHalf = [int]($upright.Width / 2)
-    $halfLift = Get-RimLift $half
     Assert-That ([Math]::Abs($half.Width - $expectedHalf) -le 15) "the bar drew at half width ($($half.Width) px, expected $expectedHalf)"
-    Assert-That ($half.Samples[2].Rows[0] -ge 20) "the rim survives the half scale ($($half.Samples[2].Rows[0]) of 255)"
-    Assert-That ($halfLift -ge 8) "it survives it along the whole bar too (weakest lift $halfLift of 255)"
+    Assert-That ($half.Band.Rim -ge 20) "the rim survives the half scale ($($half.Band.Rim) of 255)"
+    Assert-That ($half.Weakest -ge 8) "it survives it along every column too (weakest lift $($half.Weakest) of 255)"
 
     # 200% needs a source wide enough to hold twice the bar, or the page's own fit rule scales it back down and the
     # capture would be of what the source could hold rather than of 200%.
     Set-Style $controller.Id 200 0 | Out-Null
     $double = Show-Rim $browser $url 1600 600 200 0 'double'
     $expectedDouble = $upright.Width * 2
-    $doubleLift = Get-RimLift $double
     Assert-That ([Math]::Abs($double.Width - $expectedDouble) -le 10) "the bar drew at double width ($($double.Width) px, expected $expectedDouble)"
-    Assert-That ($double.Samples[2].Rows[0] -ge 45) "the rim is drawn at double scale too ($($double.Samples[2].Rows[0]) of 255)"
-    Assert-That ($doubleLift -ge 15) "and along the whole bar at that scale (weakest lift $doubleLift of 255)"
+    Assert-That ($double.Band.Rim -ge 45) "the rim is drawn at double scale too ($($double.Band.Rim) of 255)"
+    Assert-That ($double.Weakest -ge 15) "and along every column at that scale (weakest lift $($double.Weakest) of 255)"
 
     Set-Style $controller.Id 100 12 | Out-Null
     $leaning = Show-Rim $browser $url 780 420 100 12 'leaning'
     Assert-That ([Math]::Abs($leaning.Width - $upright.Width) -le 10) "the leaning bar is the same width ($($leaning.Width) px)"
 
-    # The lean turns the bar, not its rim: every column read upright has to read the same leaning, which is what would
-    # fail if the skew moved the line onto a half pixel anywhere along it, not just in the middle.
-    $worst = 0
-    for ($i = 0; $i -lt $upright.Samples.Count; $i++) {
-        for ($row = 0; $row -lt 3; $row++) {
-            $worst = [Math]::Max($worst, [Math]::Abs($leaning.Samples[$i].Rows[$row] - $upright.Samples[$i].Rows[$row]))
-        }
-    }
-    Assert-That ($worst -le 12) "every sampled column reads the same leaning as upright (worst difference $worst of 255)"
+    # The lean shears the bar sideways, so a column's content moves by the seam and the two captures cannot be compared
+    # one column for one. What can be, and is, is that no column lost its rim to the lean and that the band still reads
+    # the same over it: the line is the bar's, not something each rasterisation redraws slightly differently.
+    Assert-That ($leaning.Weakest -ge 15) "the lean leaves a rim on every column (weakest lift $($leaning.Weakest) of 255)"
+    Assert-That ([Math]::Abs($leaning.Band.Rim - $upright.Band.Rim) -le 12) "and the same line over the band ($($upright.Band.Rim) upright, $($leaning.Band.Rim) leaning)"
 }
 
 function Invoke-CrashResume {

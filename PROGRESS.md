@@ -304,6 +304,26 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — Every column of the rim, and the band named where it is read
+
+- `rim-look` sampled five fixed fractions of the bar, so a gap between two of them was invisible to it. It now reads
+  every column of the bar's flat top — 610 of 678 at 100%, 1210 of 1356 at 200% — the flat top being the columns whose
+  own top edge is the bar's highest row, which leaves the rounded ends out by their own geometry rather than a fraction.
+- The first all-column run failed on a column near the right end, and its pixels said why: the rim was there
+  (`117,124,135` — the fill lightened a quarter toward white) but the shooter's ring started one row below it and was
+  brighter, so comparing the rim with "the row three down" measured whichever surface happened to sit under the line.
+  Each column is judged now against the darkest row a few rows further down — past the line at any scale and past the
+  ring's 3px band — which is the colour the rim is actually drawn on. Weakest lift: 25 upright, 12 at 50%, 23 at 200%,
+  25 leaning, against thresholds of 15/8/15; a missing line reads 0. The weakest column is reported with its x, since it
+  is always one where the rim is over a cap's flag or the band's edge rather than a flat fill.
+- The band is no longer assumed to be the 50% column. The middle column of the flat top is taken as it and then
+  asserted: within 2 px of the bar's centre, and black beneath the rim. A setup screen with uneven halves now fails
+  naming that, instead of reading a fill as the band and reporting a different number.
+- Mutation-proved, then reverted: `.pill::after`'s `inset: 0` capped to `inset: 0 40%` — the band still reads 64, and
+  the check fails on "the rim runs along every column of the bar … (weakest lift 0 of 255)" at x=341, just outside the
+  capped layer.
+- No version bump — nothing the app ships changed. 196 Core + 45 Overlay + 214 Controller, 0 warnings.
+
 ### 2026-11-28 — The rim check reads the whole bar, not one column
 
 - `rim-look` read one column at the page's centre, so a rim that lived only over the band — the exact symptom of the

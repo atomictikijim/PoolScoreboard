@@ -637,5 +637,7 @@ only be read downscaled \u2014 it showed a thicker, unbroken rim, but not at nat
 even 100% is capped to 89.7% by the bar's 620 px minimum, so a narrow source never shows the scale that was asked for.
 `tools\verify-live.ps1 -Scenario rim-look` now covers all three at native resolution, with the bar's rendered width
 proving each capture drew the style it asked for, asserts the 180° light and the black band its thresholds ride on at
-the start, and reads five columns across the bar instead of one, so a rim that survives only over the band fails there.
+the start, and reads every column along the bar instead of a handful, so a rim that survives only over the band, or
+that fades anywhere along it, fails there. It also asserts the assumption the band reading rests on: that the middle of
+the bar is the band, with black beneath the rim.
 Checked in Chromium; OBS's CEF was not exercised.

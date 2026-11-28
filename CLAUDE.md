@@ -593,8 +593,8 @@ live. `MatchArchiveTests` pins the archive call: a finished match is
   the port with a window — it must be left alone and named with the advice; hiding its window and pressing Retry
   then closes it and takes the port) and `rim-look` (the bar's 1px rim as pixels at 50%, 100% and 200% overall scale
   and at a 12° lean: the bar's rendered width proves the capture drew the style under test, and the rows it reads over
-  five columns across the bar say whether the rim is a whole line, a thinner one, or missing over a fill while the band
-  still has it, after asserting the two defaults those numbers
+  every column along the bar's flat top says whether the rim is a whole line, a thinner one, or missing over a fill while
+  the band still has it, after asserting the two defaults those numbers
   are arithmetic on: Light Angle at 180°, where one edge carries the rim's whole 0.25 and so draws 64 of 255 over black,
   and a black centre band, which is what the rim is read over — a changed default then fails as the default rather than
   as a strange pixel count). `rim-look` is the only scenario that needs a
