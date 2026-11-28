@@ -304,6 +304,18 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The icon conversions say their reason once
+
+- Reviewing the previous change: `FlagIconFile.Mime` was public while only its own class read it (the test pins the
+  literal, which is the contract), and why an unnameable file is refused — the profile keeps only `image/*`, so an
+  `application/octet-stream` icon draws all evening and is gone after the next launch — was said in three places inside
+  `EndCapIconFile` and once more in its test. It is said once now, at the refusal it explains, with `MimeFor` and the
+  test commenting on what they do rather than repeating the reasoning. No behaviour changed: the two classes are one
+  conversion each — the file the operator picked, and the flag the bundle shipped — and that split stays.
+- `UAT.md` SET-2 gains the refused-file step: a `.webp` typed into **Choose Icon...** raises **Icon not used**, and
+  dismissing it leaves the circle as it was, because a refused file is never written to the side. 0.52.7 — 197 Core +
+  47 Overlay + 233 Controller, 0 warnings.
+
 ### 2026-11-28 — An unnameable icon file is refused, and the flag route is testable too
 
 - `EndCapIconFile` carried any extension it did not recognise as `application/octet-stream`, and the profile reads icons

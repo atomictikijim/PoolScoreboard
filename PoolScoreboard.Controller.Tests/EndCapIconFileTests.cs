@@ -56,8 +56,7 @@ public sealed class EndCapIconFileTests
     [Fact]
     public void ATypeNoneOfThemNamesIsRefusedRatherThanStoredWhereItCannotBeReadBack()
     {
-        // The profile keeps only image/* data URIs, so a file carried as application/octet-stream would draw all
-        // evening and be gone after the next launch. Refusing says so at the moment of the pick instead.
+        // Refused rather than carried: a type the profile cannot read back draws all evening and then vanishes.
         var dataUri = EndCapIconFile.TryCreate("capture.webp", Image, out var refusal);
 
         Assert.Null(dataUri);

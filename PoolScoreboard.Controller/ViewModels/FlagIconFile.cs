@@ -10,8 +10,7 @@ namespace PoolScoreboard.Controller.ViewModels;
 /// </summary>
 public static class FlagIconFile
 {
-    /// <summary>What the bundled flags are; there is no per-file mapping to get wrong here.</summary>
-    public const string Mime = "image/svg+xml";
+    private const string Mime = "image/svg+xml";
 
     /// <summary>
     /// The data URI for the SVG at <paramref name="packUri"/>, read through <paramref name="open"/> — the app hands it

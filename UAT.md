@@ -621,6 +621,8 @@ names and reset it, if the list is empty), and an image file to use as an end-ca
 2. Open each side's picker in turn and look at the list it offers, then at the name each side is showing.
 3. Press **Delete** beside HOME's picker, then **Choose Icon...** under AWAY and pick the image.
 4. Press **Clear** under AWAY's circle.
+5. Press **Choose Icon...** under HOME, type the path of a `.webp` — or any file the picker's list does not offer —
+   into the file name box, and press Open.
 
 *Expected:* step 1 changes only the side whose picker was used — the four fields across that row take the saved
 player's name, team, Race To and icon, and the other side keeps what it had — and step 2 offers the same roster in both
@@ -629,6 +631,10 @@ each. Step 3's Delete drops the entry HOME had picked out of the roster itself: 
 picker goes blank while the names it filled stay in their boxes, and AWAY's pick is untouched. AWAY's **Choose Icon...**
 puts the image in AWAY's circle and leaves HOME's as it was. Step 4 empties AWAY's circle alone. No label in the left
 margin repeats HOME or AWAY beside a field name, and neither end-cap row carries a second set of buttons.
+Step 5 raises one warning headed **Icon not used** — *That file cannot be used: choose a PNG, JPEG, GIF or BMP image.* —
+and dismissing it leaves HOME's circle exactly as it was, icon and all: a refused file is never written to the side, so
+nothing else on the screen moves either. Choosing a file of 2 MB or more is the same, with *Please choose an image
+smaller than 1.5 MB.*
 
 ### OL-0 — The look is a screen of its own
 

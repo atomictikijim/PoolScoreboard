@@ -43,9 +43,8 @@ public static class EndCapIconFile
     }
 
     /// <summary>
-    /// The types the picker's filter offers, by extension. Case is ignored because a Windows filename carries whatever
-    /// the camera or the browser wrote; anything else answers null, because this app never decodes the image — it can
-    /// only carry it under a type it knows, and one it guesses wrong is artwork the overlay cannot use.
+    /// The types the picker's filter offers, by extension, in either case — a Windows filename carries whatever the
+    /// camera or the browser wrote. Anything else answers null, and the refusal below says why.
     /// </summary>
     private static string? MimeFor(string fileName) =>
         Path.GetExtension(fileName).ToLowerInvariant() switch
