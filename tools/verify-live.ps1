@@ -25,11 +25,15 @@
                      to close that window; hiding the window and pressing Retry must then close the
                      leftover and take the port back.
 
+      rim-look       the bar's 1px rim as pixels, at 50%, 100% and 200% overall scale and at a 12 degree
+                     lean: the bar's width proves the capture drew the style under test, and the rows
+                     above the band show the rim is still there rather than thinned out by the scale.
+
     The operator's %APPDATA%\PoolScoreboard is backed up first and restored afterwards, every process
     this script started is stopped, and the pre-guard worktree is removed.
 
 .PARAMETER Scenario
-    all (default), or one of the four names above.
+    all (default), or one of the five names above.
 
 .PARAMETER SecondPort
     Port the port-change scenario moves to. Defaults to 7 above -Port, so the two can never be confused.
@@ -50,7 +54,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('all', 'port-change', 'crash-resume', 'banner-retry', 'leftover')]
+    [ValidateSet('all', 'port-change', 'crash-resume', 'banner-retry', 'leftover', 'rim-look')]
     [string]$Scenario = 'all',
 
     [string]$Exe,
@@ -66,6 +70,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
 Add-Type @"
 using System;
 using System.Runtime.InteropServices;
@@ -451,6 +456,290 @@ function Stop-AllStarted {
     Wait-PortFree 15 | Out-Null
 }
 
+function Set-StyleSlider([int]$TargetPid, [double]$Maximum, [double]$Value) {
+    $window = Get-ControllerWindow $TargetPid
+    if (-not $window) { return $false }
+
+    $byType = [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+        [System.Windows.Automation.ControlType]::Slider)
+    foreach ($slider in $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $byType)) {
+        $range = $slider.GetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern)
+        if ($range.Current.Maximum -eq $Maximum) {
+            $range.SetValue($Value)
+            return $true
+        }
+    }
+    return $false
+}
+
+function Wait-StyleValue([string]$Property, [int]$Expected, [int]$TimeoutSeconds = 15) {
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    while ((Get-Date) -lt $deadline) {
+        $state = Wait-State 5
+        if ($state -and ($state.style.$Property -eq $Expected)) { return $state }
+        Start-Sleep -Milliseconds 250
+    }
+    return $null
+}
+
+# The bar's rim is a drawing, not a measurement: a transform never changes layout, so every number the overlay
+# reports is identical whether the rim was painted or clipped away. The only honest check rasterises the page and
+# reads the rows back. That needs a browser with a debugging port, because the CLI's --screenshot fires as soon as
+# the page loads - before its event stream has delivered the frame that carries the style under test - while
+# --virtual-time-budget never expires at all while that stream is open.
+function Get-BrowserExe {
+    $candidates = @(
+        (Join-Path ${env:ProgramFiles} 'Microsoft\Edge\Application\msedge.exe'),
+        (Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'),
+        (Join-Path $env:LOCALAPPDATA 'Microsoft\Edge\Application\msedge.exe'))
+    foreach ($candidate in $candidates) {
+        if ($candidate -and (Test-Path $candidate)) { return $candidate }
+    }
+    return $null
+}
+
+# One protocol message back, whole: a screenshot arrives split over several frames, and a half-read answer would be
+# read as a different call's. A frame that never arrives throws rather than hanging the run.
+function Receive-CdpFrame($Session) {
+    $buffer = New-Object byte[] 262144
+    $segment = [ArraySegment[byte]]::new($buffer)
+    $builder = [Text.StringBuilder]::new()
+    $complete = $false
+    while (-not $complete) {
+        $source = [Threading.CancellationTokenSource]::new(15000)
+        try {
+            $result = $Session.Socket.ReceiveAsync($segment, $source.Token).Result
+        } finally {
+            $source.Dispose()
+        }
+        if ($result.MessageType -eq [System.Net.WebSockets.WebSocketMessageType]::Close) { return $null }
+        $builder.Append([Text.Encoding]::UTF8.GetString($buffer, 0, $result.Count)) | Out-Null
+        $complete = $result.EndOfMessage
+    }
+    return ($builder.ToString() | ConvertFrom-Json)
+}
+
+function Invoke-Cdp {
+    param($Session, [string]$Method, $Parameters = @{})
+
+    $Session.Id++
+    $message = @{ id = $Session.Id; method = $Method; params = $Parameters } | ConvertTo-Json -Depth 10 -Compress
+    $bytes = [Text.Encoding]::UTF8.GetBytes($message)
+    $Session.Socket.SendAsync(
+        [ArraySegment[byte]]::new($bytes),
+        [System.Net.WebSockets.WebSocketMessageType]::Text, $true,
+        [Threading.CancellationToken]::None).Wait(10000) | Out-Null
+
+    $deadline = (Get-Date).AddSeconds(30)
+    while ((Get-Date) -lt $deadline) {
+        $frame = Receive-CdpFrame $Session
+        if (-not $frame) { continue }
+        if (-not ($frame.PSObject.Properties.Name -contains 'id')) { continue }   # an event, not an answer
+        if ($frame.id -eq $Session.Id) { return $frame }
+    }
+    throw "the browser never answered $Method"
+}
+
+# A browser of its own, headless and on a throwaway profile, so a capture can neither touch the operator's browser nor
+# be affected by it. One device pixel per CSS pixel, so a row of the file is a row of what the page drew.
+function Start-HeadlessBrowser {
+    param([string]$Browser, [int]$Width, [int]$Height)
+
+    $profile = Join-Path ([IO.Path]::GetTempPath()) ("pool-rim-$([guid]::NewGuid().ToString('n'))")
+    $process = Start-Process -FilePath $Browser -PassThru -WindowStyle Hidden -ArgumentList @(
+        '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check',
+        '--remote-debugging-port=0', "--user-data-dir=$profile", 'about:blank')
+    $script:Started.Add($process) | Out-Null
+    $script:TempScripts.Add($profile) | Out-Null
+
+    $portFile = Join-Path $profile 'DevToolsActivePort'
+    $deadline = (Get-Date).AddSeconds(25)
+    while ((Get-Date) -lt $deadline -and -not (Test-Path $portFile)) { Start-Sleep -Milliseconds 200 }
+    if (-not (Test-Path $portFile)) { throw "the headless browser never opened a debugging port ($profile)" }
+
+    $port = [int](Get-Content $portFile)[0]
+    $target = Invoke-RestMethod -Method Put -Uri "http://127.0.0.1:$port/json/new?about:blank" -TimeoutSec 10
+    $socket = [System.Net.WebSockets.ClientWebSocket]::new()
+    $socket.ConnectAsync([Uri]$target.webSocketDebuggerUrl, [Threading.CancellationToken]::None).Wait(10000) | Out-Null
+
+    $session = [pscustomobject]@{ Process = $process; Socket = $socket; Id = 0 }
+    Invoke-Cdp $session 'Page.enable' @{} | Out-Null
+    Invoke-Cdp $session 'Page.bringToFront' @{} | Out-Null
+    Invoke-Cdp $session 'Emulation.setDeviceMetricsOverride' @{
+        width = $Width; height = $Height; deviceScaleFactor = 1; mobile = $false } | Out-Null
+    return $session
+}
+
+function Stop-HeadlessBrowser($Session) {
+    if (-not $Session) { return }
+    try { $Session.Socket.Dispose() } catch { }
+    Stop-ProcessQuietly $Session.Process
+}
+
+# Waits until the page itself says it has drawn the style under test, from the two variables it sets when a frame
+# arrives: --ui-scale is the scale it settled on, --skew the lean. Returns $null once both match, otherwise what the
+# page was still showing, so a capture of the wrong style is reported as the stale draw it is rather than as a rim.
+function Wait-PageStyle {
+    param($Session, [double]$Scale, [int]$Skew, [int]$TimeoutSeconds = 20)
+
+    $expression = "JSON.stringify({ scale: parseFloat(getComputedStyle(document.documentElement)" +
+        ".getPropertyValue('--ui-scale')), skew: getComputedStyle(document.documentElement)" +
+        ".getPropertyValue('--skew').trim() })"
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    $seen = 'nothing at all'
+    while ((Get-Date) -lt $deadline) {
+        $answer = Invoke-Cdp $Session 'Runtime.evaluate' @{ expression = $expression; returnByValue = $true }
+        $raw = $answer.result.result.value
+        if ($raw) {
+            $seen = $raw
+            $page = $raw | ConvertFrom-Json
+            if ([Math]::Abs([double]$page.scale - $Scale) -lt 0.001 -and $page.skew -eq "${Skew}deg") {
+                return $null
+            }
+        }
+        Start-Sleep -Milliseconds 250
+    }
+    return $seen
+}
+
+function Save-PageShot {
+    param($Session, [string]$Path)
+
+    $answer = Invoke-Cdp $Session 'Page.captureScreenshot' @{ format = 'png' }
+    if (-not $answer.result.data) { throw 'the browser returned no screenshot' }
+    [IO.File]::WriteAllBytes($Path, [Convert]::FromBase64String($answer.result.data))
+    $script:TempScripts.Add($Path) | Out-Null
+    return $Path
+}
+
+# Down one column: the first row darker than the page is the bar's top edge, which is where the rim is drawn, and the
+# two rows under it are the band. The rim's own brightness is read over the black band so it is the line alone.
+function Get-RimProfile {
+    param([string]$Path, [int]$Column)
+
+    $bitmap = [System.Drawing.Bitmap]::FromFile((Resolve-Path $Path).Path)
+    try {
+        $edge = -1
+        for ($y = 0; $y -lt $bitmap.Height; $y++) {
+            $pixel = $bitmap.GetPixel($Column, $y)
+            if ($pixel.R -lt 150 -and $pixel.G -lt 150 -and $pixel.B -lt 150) { $edge = $y; break }
+        }
+        if ($edge -lt 0) { throw "no bar edge in column $Column of $Path" }
+
+        $rows = @()
+        for ($i = 0; $i -le 2; $i++) {
+            $pixel = $bitmap.GetPixel($Column, [Math]::Min($bitmap.Height - 1, $edge + $i))
+            $rows += [int]$pixel.R
+        }
+        return [pscustomobject]@{ Height = $bitmap.Height; Edge = $edge; Rim = $rows[0]; Below = $rows }
+    } finally {
+        $bitmap.Dispose()
+    }
+}
+
+# The bar's widest row under its top edge, which is its full width: a capture taken before the style arrived draws the
+# default scale, and this is what catches it.
+function Get-BarWidth {
+    param([string]$Path, [int]$FromRow, [int]$Rows = 220)
+
+    $bitmap = [System.Drawing.Bitmap]::FromFile((Resolve-Path $Path).Path)
+    try {
+        $widest = 0
+        for ($row = $FromRow; $row -lt [Math]::Min($bitmap.Height, $FromRow + $Rows); $row++) {
+            $first = -1; $last = -1
+            for ($x = 0; $x -lt $bitmap.Width; $x++) {
+                $pixel = $bitmap.GetPixel($x, $row)
+                if ($pixel.R -lt 150 -and $pixel.G -lt 150 -and $pixel.B -lt 150) {
+                    if ($first -lt 0) { $first = $x }
+                    $last = $x
+                }
+            }
+            if (($last - $first + 1) -gt $widest) { $widest = $last - $first + 1 }
+        }
+        return $widest
+    } finally {
+        $bitmap.Dispose()
+    }
+}
+
+# One capture of the page as the style asks for it, with the two numbers read back out of it.
+function Show-Rim {
+    param([string]$Browser, [string]$Url, [int]$Width, [int]$Height, [int]$Scale, [int]$Skew, [string]$Tag)
+
+    $session = Start-HeadlessBrowser $Browser $Width $Height
+    try {
+        Invoke-Cdp $session 'Page.navigate' @{ url = $Url } | Out-Null
+        $stale = Wait-PageStyle $session ($Scale / 100) $Skew
+        if ($stale) { Write-Host "  ..  ${Tag}: the page was still showing $stale" }
+        Assert-That ($null -eq $stale) "the page drew ${Scale}% and ${Skew}deg"
+
+        $png = Save-PageShot $session (Join-Path ([IO.Path]::GetTempPath()) "pool-rim-$Tag.png")
+        $profile = Get-RimProfile $png ([int]($Width / 2))
+        $width = Get-BarWidth $png $profile.Edge
+        Write-Host "  ..  ${Tag}: bar $width px wide, top row $($profile.Rim) of 255, next rows $($profile.Below -join '/')"
+        return [pscustomobject]@{ Width = $width; Rim = $profile.Rim; Below = $profile.Below }
+    } finally {
+        Stop-HeadlessBrowser $session
+    }
+}
+
+function Invoke-RimLook {
+    Write-Step 'rim-look'
+
+    $browser = Get-BrowserExe
+    if (-not $browser) {
+        throw 'no Edge on this machine, and the rim is only observable as painted pixels'
+    }
+
+    $controller = Start-Controller $Exe
+    Wait-ControllerWindow $controller.Id | Out-Null
+    Assert-That ($null -ne (Wait-State)) 'the overlay serves'
+    $url = "$BaseUrl/overlay/scoreboard"
+
+    Assert-That (Set-StyleSlider $controller.Id 200 100) 'the scale slider took 100%'
+    Assert-That (Set-StyleSlider $controller.Id 12 0) 'the skew slider took 0'
+    Assert-That ($null -ne (Wait-StyleValue 'overallScale' 100)) 'the overlay reports 100%'
+    Assert-That ($null -ne (Wait-StyleValue 'skewAngleDegrees' 0)) 'the overlay reports no lean'
+
+    # The bar's width is what proves a capture is of the style asked for rather than the default it would draw before
+    # the stream's first frame: it is read once upright, then every other scale has to be that width times its factor.
+    $upright = Show-Rim $browser $url 780 420 100 0 'upright'
+    Assert-That ($upright.Width -gt 500 -and $upright.Width -lt 760) "the bar drew at its own width ($($upright.Width) px)"
+    Assert-That ($upright.Rim -ge 45) "the rim is a bright line on the bar's top row ($($upright.Rim) of 255)"
+    Assert-That ($upright.Below[2] -le 10) "the band under it is black, so that line is the rim alone ($($upright.Below[2]))"
+
+    Assert-That (Set-StyleSlider $controller.Id 200 50) 'the scale slider took 50%'
+    Assert-That ($null -ne (Wait-StyleValue 'overallScale' 50)) 'the overlay reports 50%'
+    $half = Show-Rim $browser $url 780 420 50 0 'half'
+    $expectedHalf = [int]($upright.Width / 2)
+    Assert-That ([Math]::Abs($half.Width - $expectedHalf) -le 15) "the bar drew at half width ($($half.Width) px, expected $expectedHalf)"
+    Assert-That ($half.Rim -ge 20) "the rim survives the half scale ($($half.Rim) of 255)"
+    Assert-That ($half.Below[2] -le 10) "the band under it is still black ($($half.Below[2]))"
+
+    # 200% needs a source wide enough to hold twice the bar, or the page's own fit rule scales it back down and the
+    # capture would be of what the source could hold rather than of 200%.
+    Assert-That (Set-StyleSlider $controller.Id 200 200) 'the scale slider took 200%'
+    Assert-That ($null -ne (Wait-StyleValue 'overallScale' 200)) 'the overlay reports 200%'
+    $double = Show-Rim $browser $url 1600 600 200 0 'double'
+    $expectedDouble = $upright.Width * 2
+    Assert-That ([Math]::Abs($double.Width - $expectedDouble) -le 10) "the bar drew at double width ($($double.Width) px, expected $expectedDouble)"
+    Assert-That ($double.Rim -ge 45) "the rim is drawn at double scale too ($($double.Rim) of 255)"
+
+    Assert-That (Set-StyleSlider $controller.Id 200 100) 'the scale slider went back to 100%'
+    Assert-That (Set-StyleSlider $controller.Id 12 12) 'the skew slider took 12 degrees'
+    Assert-That ($null -ne (Wait-StyleValue 'skewAngleDegrees' 12)) 'the overlay reports the 12 degree lean'
+    $leaning = Show-Rim $browser $url 780 420 100 12 'leaning'
+    Assert-That ([Math]::Abs($leaning.Width - $upright.Width) -le 10) "the leaning bar is the same width ($($leaning.Width) px)"
+
+    # The lean is a transform on the bar, not on its rim: the same column must read the same rows. This is the check
+    # that would fail if the skew moved the line onto a half pixel.
+    for ($i = 0; $i -lt 3; $i++) {
+        Assert-That ([Math]::Abs($leaning.Below[$i] - $upright.Below[$i]) -le 12) `
+            "row $i under the top edge is unchanged by the lean ($($upright.Below[$i]) upright, $($leaning.Below[$i]) leaning)"
+    }
+}
+
 function Invoke-CrashResume {
     Write-Step 'crash-resume'
     Remove-Item $MatchPath -ErrorAction SilentlyContinue
@@ -645,7 +934,7 @@ if (Test-Path $AppData) {
     Write-Host "  backed up %AppData%\PoolScoreboard"
 }
 
-$scenarios = if ($Scenario -eq 'all') { @('port-change', 'crash-resume', 'banner-retry', 'leftover') } else { @($Scenario) }
+$scenarios = if ($Scenario -eq 'all') { @('port-change', 'crash-resume', 'banner-retry', 'leftover', 'rim-look') } else { @($Scenario) }
 
 try {
     foreach ($name in $scenarios) {
@@ -660,6 +949,7 @@ try {
                 'crash-resume' { Invoke-CrashResume }
                 'banner-retry' { Invoke-BannerRetry }
                 'leftover' { Invoke-Leftover }
+                'rim-look' { Invoke-RimLook }
             }
         } catch {
             Write-Host "  FAIL  ${name}: $($_.Exception.Message)" -ForegroundColor Red
@@ -682,7 +972,7 @@ try {
         if ($removed.ExitCode -ne 0) { Invoke-Native 'git' @('-C', $root, 'worktree', 'prune') | Out-Null }
     }
 
-    foreach ($path in $script:TempScripts) { Remove-Item $path -ErrorAction SilentlyContinue }
+    foreach ($path in $script:TempScripts) { Remove-Item -Recurse -Force $path -ErrorAction SilentlyContinue }
 
     if ($script:AppDataBackup) {
         if (Test-Path $AppData) { Remove-Item -Recurse -Force $AppData }

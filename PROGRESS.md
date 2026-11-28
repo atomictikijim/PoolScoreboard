@@ -304,6 +304,26 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The rim's scale check is a script, not a session
+
+- The rim had only ever been looked at at 100%, and a 1px line under a transform scale is exactly where it could thin
+  out — but nothing about it is measurable from state: a transform never changes layout, so every number the overlay
+  reports is identical whether the rim was painted or clipped away. `tools/verify-live.ps1 -Scenario rim-look` now
+  rasterises the page and reads the rows down a column: 100% (top row 64/255 over the black band), 50% (32/255, one
+  device row at one device pixel per CSS pixel), 200% in a source wide enough to hold the bar (64/255 over its 2 px),
+  and 12° against 0° for equality of those rows.
+- The capture is driven over the DevTools protocol on a throwaway Edge profile, because the CLI's `--screenshot` fires
+  before the stream delivers the frame that carries the style — the pixels it gave were of the *default* scale, 678 px
+  wide where 50% asks for 339 — and `--virtual-time-budget` never expires while that stream is open. Each capture waits
+  on the page's own `--ui-scale` and `--skew`, and the bar's rendered width is asserted against the upright capture, so a
+  stale draw fails loudly rather than being read as a rim.
+- Mutation-proved, then reverted: the rim's `box-shadow` set to `none` — the scenario fails on "the rim is a bright line
+  on the bar's top row (0 of 255)".
+- Recorded as UAT `OL-6`, with the two limits found while doing it: the preview capture caps at 944 px, so the 200%
+  board (1240 px) could only be read downscaled there, and a 604 px source caps even 100% to 89.7% by the bar's 620 px
+  minimum.
+- No version bump — nothing the app ships changed. 196 Core + 45 Overlay + 214 Controller, 0 warnings; `rim-look` passes.
+
 ### 2026-11-28 — One share of rim light, and it runs to the ends
 
 - The rim's alphas were per edge (`0.25 × each weight`), and the weights sum above 1 off an axis, so a diagonal light

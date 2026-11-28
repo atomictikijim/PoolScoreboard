@@ -582,7 +582,7 @@ live. `MatchArchiveTests` pins the archive call: a finished match is
   and is enabled per clone
   with `git config core.hooksPath .githooks`. `master` also has a required `build-and-test` check,
   which GitHub only enforces on merges — the hook is what covers direct pushes.
-- `tools/verify-live.ps1` is what used to be hand-run in `%TEMP%` and vanished with it, so the four things a unit
+- `tools/verify-live.ps1` is what used to be hand-run in `%TEMP%` and vanished with it, so the five things a unit
   test cannot reach are now repeatable: `port-change` (the OVERLAY PORT field moves the overlay to 51241, the choice
   is saved and a relaunch comes back on it, the modal Help window opens and lists the overlay on 51241 and no longer
   on 51234 — `HelpWindowTests` pins the same text in CI without the dialog — and a foreign listener on the
@@ -591,7 +591,13 @@ live. `MatchArchiveTests` pins the archive call: a finished match is
   foreign process holds 51234, the window names it and offers Retry, and freeing the port then pressing Retry brings
   the overlay up and clears the banner) and `leftover` (a Controller built from the pre-guard commit `1acddbd` keeps
   the port with a window — it must be left alone and named with the advice; hiding its window and pressing Retry
-  then closes it and takes the port). Run `dotnet build` first, then
+  then closes it and takes the port) and `rim-look` (the bar's 1px rim as pixels at 50%, 100% and 200% overall scale
+  and at a 12° lean: the bar's rendered width proves the capture drew the style under test, and the rows it reads over
+  the black band say whether the rim is still a line or has thinned away). `rim-look` is the only scenario that needs a
+  browser — it drives a headless Edge over the DevTools protocol on a throwaway profile and waits on the page's own
+  `--ui-scale` and `--skew` before capturing, because a capture taken at load draws the *default* style: the CLI's
+  `--screenshot` fires exactly then, and `--virtual-time-budget` never expires while the page's event stream is open,
+  so a stale capture is caught by the bar's width rather than trusted. Run `dotnet build` first, then
   `powershell -NoProfile -ExecutionPolicy Bypass -File tools\verify-live.ps1 [-Scenario <name>]`. It backs up and
   restores `%APPDATA%\PoolScoreboard`, stops only the processes it started, needs the port free to begin (`-Port`,
   51234, and `-SecondPort`, 7 above it, for `port-change`), removes its git worktree, and exits non-zero naming the

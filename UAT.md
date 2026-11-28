@@ -611,3 +611,29 @@ doubles it at 100%, with each side's own colour still the base of its ramp — t
 and stops there rather than wrapping bright. Step 3 greys out both sliders — dimmed, not merely unclickable — and the
 bar goes flat; ticking the finish again brings back the angle and depth that were set, not 180° and 50%.
 
+### OL-6 \u2014 The rim survives the board's own scale
+
+*Precondition:* the overlay open in a browser window, Overall Scale at 100, Skew at 0 and Light Angle at 180\u00b0, on a
+theme dark enough that the bar's band is black under the top edge.
+
+1. Look along the bar's top edge (magnified if you can), then drag Overall Scale to 50% and look again.
+2. Drag Overall Scale to 200% and look at the same edge, in a source wide enough to hold the bar.
+3. Back at 100%, drag Skew to 12\u00b0 and look at the edge where it crosses the band.
+
+*Expected:* one bright hairline along the top, above the fills and above the band. At 50% it is thinner but still
+there \u2014 a grey row rather than a white one \u2014 and never absent at any point along the bar. At 200% it is thicker.
+Step 3 leaves it exactly as it was upright: the lean turns the bar, not its rim, so the line neither fades nor lands on
+a half pixel, and where the shooter's ring runs along the edge the rim brightens the ring's top row.
+
+*Result (0.50.4):* passes on the current build, read as pixel rows down columns through the bar rather than by eye.
+Upright, the top row reads 64/255 over the black band and 118 over the home fill above its 91 (read on a 604 px
+source, which the page's own fit rule caps to 89.7%). At 50% the same column reads 50/255 in one device row over the
+band and lifts the fill's top row from `70,79,94` to `108,114,127` at a 1.5625 device pixel ratio (32/255 at 1:1,
+which is what the script below captures) \u2014 thinner, not gone. At 12\u00b0, and at the same
+scale, four probe columns (band, home fill, either side of the seam, away fill) are pixel-identical to the 0\u00b0 capture,
+so the lean neither thins nor moves the line; over the shooter's ring it brightens the ring's top row to
+`104,224,255`. Two limits worth knowing: the preview capture caps at 944 px wide, so the 200% board (1240 px) could
+only be read downscaled \u2014 it showed a thicker, unbroken rim, but not at native resolution; and at a 604 px source
+even 100% is capped to 89.7% by the bar's 620 px minimum, so a narrow source never shows the scale that was asked for.
+`tools\verify-live.ps1 -Scenario rim-look` now covers all three at native resolution, with the bar's rendered width
+proving each capture drew the style it asked for. Checked in Chromium; OBS's CEF was not exercised.
