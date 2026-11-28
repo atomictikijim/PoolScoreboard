@@ -1,12 +1,10 @@
 ﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Win32;
 using PoolScoreboard.Controller.Persistence;
 using PoolScoreboard.Core;
 using PoolScoreboard.Core.Enums;
@@ -954,82 +952,6 @@ public partial class GameViewModel : ObservableObject
     private void AssignAwayStripes() => _gameManager.AssignBallGroup(isHome: false, BallGroup.Stripes);
 
     [RelayCommand]
-    private void PickHomeIcon() => PickIcon(HomePlayer);
-
-    [RelayCommand]
-    private void PickAwayIcon() => PickIcon(AwayPlayer);
-
-    [RelayCommand]
-    private void ClearHomeIcon()
-    {
-        if (HomePlayer != null)
-            HomePlayer.EndCapIconDataUri = null;
-    }
-
-    [RelayCommand]
-    private void ClearAwayIcon()
-    {
-        if (AwayPlayer != null)
-            AwayPlayer.EndCapIconDataUri = null;
-    }
-
-    [RelayCommand]
-    private void PickHomeFlag() => PickFlag(HomePlayer);
-
-    [RelayCommand]
-    private void PickAwayFlag() => PickFlag(AwayPlayer);
-
-    private void PickFlag(PlayerViewModel? player)
-    {
-        if (player == null)
-            return;
-
-        var picker = new FlagPickerWindow { Owner = _owner };
-        if (picker.ShowDialog() != true || picker.SelectedEntry == null)
-            return;
-
-        var resourceStream = Application.GetResourceStream(picker.SelectedEntry.PackUri)
-            ?? throw new InvalidOperationException($"Bundled flag resource not found: {picker.SelectedEntry.PackUri}");
-
-        using var stream = resourceStream.Stream;
-        using var memory = new MemoryStream();
-        stream.CopyTo(memory);
-        player.EndCapIconDataUri = $"data:image/svg+xml;base64,{Convert.ToBase64String(memory.ToArray())}";
-    }
-
-    private static void PickIcon(PlayerViewModel? player)
-    {
-        if (player == null)
-            return;
-
-        var dialog = new OpenFileDialog
-        {
-            Title = "Choose End-Cap Icon (Team Logo / Flag)",
-            Filter = "Image files (*.png;*.jpg;*.jpeg;*.gif;*.bmp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp"
-        };
-        if (dialog.ShowDialog() != true)
-            return;
-
-        var bytes = File.ReadAllBytes(dialog.FileName);
-        if (bytes.Length > 1_500_000)
-        {
-            MessageBox.Show("Please choose an image smaller than 1.5 MB.", "Icon too large",
-                MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        var mime = Path.GetExtension(dialog.FileName).ToLowerInvariant() switch
-        {
-            ".png" => "image/png",
-            ".jpg" or ".jpeg" => "image/jpeg",
-            ".gif" => "image/gif",
-            ".bmp" => "image/bmp",
-            _ => "application/octet-stream"
-        };
-        player.EndCapIconDataUri = $"data:{mime};base64,{Convert.ToBase64String(bytes)}";
-    }
-
-    [RelayCommand]
     private void TogglePocketed(BallItemViewModel? ball)
     {
         if (ball == null)
@@ -1353,8 +1275,8 @@ public partial class GameViewModel : ObservableObject
 
     private void SetupPlayers(GameState restored)
     {
-        HomePlayer = new PlayerViewModel(_gameManager, isHome: true, restored.Player1, _persist, _rosterStore.LoadIcon);
-        AwayPlayer = new PlayerViewModel(_gameManager, isHome: false, restored.Player2, _persist, _rosterStore.LoadIcon);
+        HomePlayer = new PlayerViewModel(_gameManager, isHome: true, restored.Player1, _persist, _rosterStore.LoadIcon, _owner);
+        AwayPlayer = new PlayerViewModel(_gameManager, isHome: false, restored.Player2, _persist, _rosterStore.LoadIcon, _owner);
 
         // Only for the Race-To mirror: the fields themselves already reach state (and the overlay)
         // through SetPlayerDetails, so pushing the match preview on every keystroke would just

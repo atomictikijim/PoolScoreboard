@@ -176,7 +176,11 @@ dotnet clean
   than star-sized columns, so a field is the same width at any window size and maximising adds empty space instead of
   stretching every box. The players' fields are one table rather than two forms: a row per field (Saved Player, Team
   Name, Player Name, Race To, End-Cap Icon) with HOME's field and AWAY's side by side under those two headings, so each
-  label is written once and the pair is read across a row.
+  label is written once and the pair is read across a row. The two cells that are more than one control — the
+  saved-player picker with its Delete, and the end-cap icon with its three buttons — are one `DataTemplate` each, shown
+  twice with the side handed to them as `Content`; the icon's own commands live on `PlayerViewModel`, because that is the
+  side the cell is bound to. Tab follows the markup — HOME's cell then AWAY's, row by row down the fields — so the
+  keyboard order is the reading order; `SetupTableTests` pins both that order and the shared cells.
 - The look's own rules: roundness and skew are not independent — a lean squares the bar's own ends,
   so the Roundness slider is greyed out (and dimmed) while the Skew slider is off zero — its value is kept, because it
   still rounds the score badges, the end caps and the clock, and it is what those ends return to at zero. Light Angle

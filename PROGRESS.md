@@ -304,6 +304,31 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The player table's shared cells are written once, and Tab follows the row
+
+- The grouped table still spelled out both sides' pickers and both sides' end-cap editors, so the roster picker
+  (combo and its Delete), the icon and the three icon buttons each existed twice — identical but for `HomePlayer.` or
+  `AwayPlayer.` and a per-side command name. They are two `DataTemplate`s in the window's resources now,
+  `SavedPlayerCellTemplate` and `EndCapCellTemplate`, and the table hands each the side it shows
+  (`Content="{Binding HomePlayer}"`), so a change to one side's cell is a change to both and the pair cannot drift
+  apart. The roster list and its Delete come off the window's view model (`RelativeSource AncestorType=Window`) —
+  the roster belongs to the screen — while the pick itself comes off the side.
+- The end-cap icon's three commands moved to `PlayerViewModel` (`PickIcon`, `PickFlag`, `ClearIcon`), where the icon
+  itself already lived: a cell bound to a side cannot ask the screen which side it is. That deleted `GameViewModel`'s
+  six per-side commands (`PickHomeIcon` … `ClearAwayIcon`) and both static picker helpers, and the players are
+  constructed with the window they belong to so `PickFlag` can still own its dialog. `System.IO` and `Microsoft.Win32`
+  left with them.
+- The five row labels each repeated `VerticalAlignment="Center"`, `ValueTextBlockStyle` and the 10px bottom margin;
+  they are one `SetupFieldLabelStyle` now, and only the End-Cap row's top-aligned label overrides it.
+- The tab order was already right and is pinned now. WPF walks Tab in declaration order, the table declares HOME's
+  cell then AWAY's, and the rows are declared in field order — so Tab crosses each row and runs down the form the way
+  the eye does, rather than taking one whole side before the other. `SetupTableTests` reads the table out of
+  `MainWindow.xaml` and asserts that sequence (headings first, then Saved Player, Team Name, Player Name, Race To,
+  End-Cap Icon) and that each shared cell is one template taken twice with one copy of its markup.
+- Mutation-proved, then reverted: the end-cap row declared AWAY first fails the sequence at `(5,4), (5,2)`; a second
+  `Content="Choose Icon..."` fails 1 vs 2; a third end-cap cell fails its template count 2 vs 3. 0.52.3 — 197 Core +
+  47 Overlay + 219 Controller, 0 warnings.
+
 ### 2026-11-28 — HOME and AWAY are one table, not two forms
 
 - The two players' fields were two stacks side by side, which wrote every label twice and made "is my Player Name
