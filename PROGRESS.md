@@ -97,6 +97,9 @@ loses. What the earlier list finished is in the Change Log, not repeated here.
 4. **The overlay should show who still has an extension.** The operator's header has a chip per player; the stream has
    nothing, because the payload carries no extension field. One DTO field and one page element make the once-per-rack
    rule legible to the people the rule is for.
+   *Done 2026-11-28: an `EXT` tag under each player's name on the score bar, bright in that side's accent while that
+   player still has the rack's one extension and greyed in place once it is called — carried as
+   `shotClockExtensionUsed` on each player in the payload, and hidden outside a rack.*
 5. **A smoke check of the published build in the release job.** The job builds, tests and zips, but has never launched
    the packaged single-file exe: a packaging-only failure would ship to whoever downloaded it. Start it with a temp
    `%AppData%`, poll the state endpoint for a 200, kill it. Not the headless-UIA idea that was rejected — it drives no
@@ -300,6 +303,31 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - Keyboard shortcut keys (Q/P/A/Space/N) are a first pass, not confirmed with the developer.
 
 ## Change Log
+
+### 2026-11-28 — The stream says who still has an extension
+
+- A small `EXT` tag under each player's name on the score bar, in that side's accent colour, greyed in place once
+  that player has called their extension. The once-per-rack rule was legible only on the operator's header — a chip
+  per player — while the people the rule is for watched the stream and saw nothing.
+- Carried as `shotClockExtensionUsed` on each player in the payload, mapped from the state's two flags, so a new
+  rack (which hands both back) or a Stream Deck call reads the same way a button press does. A spent tag follows
+  the ball tracker's rule for a pocketed ball: kept on screen and greyed rather than removed, so a viewer who
+  tunes in mid-rack can tell an extension already taken from one never offered.
+- Shown only while a rack is being played: at setup there is nothing to spend one in, and once there is a winner
+  the rack is over.
+- Mutation-proved, then reverted, four ways: the mapper dropping the flag, the mapper swapping the two sides, the
+  page reading the other side's flag, and the markup losing one tag. The first two fail the payload test, the last
+  two the new source guard — which reads the two `classList.toggle('used', …)` lines out of `scoreboard.js` and
+  both ids out of the page's markup, because the payload guard only proves that the paths the page asks for
+  resolve, so a page wired to the wrong player would otherwise pass.
+- 0.46.0 -> 0.47.0. 186 Core + 39 Overlay + 211 Controller, 0 warnings. Checked live in Chromium against the
+  running app: both tags lit in the accent colour on a fresh rack, the shooter's fading to 0.5 opacity with a
+  neutral outline after the extension route while the other stayed lit — with the header's `Test 1: used` /
+  `Test 2: 1 left` agreeing — both lit again after a new rack, both gone the moment a winner appeared, and both
+  gone at setup after a reset.
+- Not this change, but found by the check: starting a match from the prefilled setup screen rewrote both roster
+  entries without the icons they had saved, so the `roster.json` from before the run was put back and the app
+  relaunched. Left as it was rather than fixed here.
 
 ### 2026-11-28 — The clock can be held, not only stopped
 

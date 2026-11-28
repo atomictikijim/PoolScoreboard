@@ -72,6 +72,13 @@ public class PlayerDto
     /// image only when the operator actually picks a new one.
     /// </summary>
     public string? EndCapIconUrl { get; init; }
+
+    /// <summary>
+    /// True once this player has called their one shot-clock extension this rack. The page keeps a tag on that
+    /// player's side greyed in place while it is spent, so the once-per-rack rule is legible to the viewers it is
+    /// for and not only to the operator's header.
+    /// </summary>
+    public bool ShotClockExtensionUsed { get; init; }
 }
 
 public class ColorThemeDto

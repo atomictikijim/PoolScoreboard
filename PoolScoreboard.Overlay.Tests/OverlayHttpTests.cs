@@ -88,6 +88,22 @@ public sealed class OverlayHttpTests : IAsyncLifetime
     }
 
     [Fact]
+    public void EachExtensionTagFollowsItsOwnSidePlayer()
+    {
+        var markup = AssetText("scoreboard.html");
+        var script = AssetText("scoreboard.js");
+
+        // Both tags have to exist and each has to be wired to its own player's flag. The payload guard above
+        // only checks that the paths the page asks for resolve in the JSON, so a page reading the other side's
+        // flag — or a markup change that lost a tag — would leave one player's extension lit after they called
+        // it, or throw on the missing element, and nothing else here would notice.
+        Assert.Contains("id=\"homeExtension\"", markup);
+        Assert.Contains("id=\"awayExtension\"", markup);
+        Assert.Matches(@"homeExtension\.classList\.toggle\('used', state\.home\.shotClockExtensionUsed", script);
+        Assert.Matches(@"awayExtension\.classList\.toggle\('used', state\.away\.shotClockExtensionUsed", script);
+    }
+
+    [Fact]
     public async Task TheCueBallPayloadCarriesEveryPathTheCueBallPageReads()
     {
         var payload = await GetJson("/overlay/api/cueball/state");
@@ -236,6 +252,31 @@ public sealed class OverlayHttpTests : IAsyncLifetime
         Assert.Equal(
             GameState.DefaultShotClockExtensionSeconds,
             (ShotClockDeadline(await GetJson(ScoreboardState)) - restarted).TotalSeconds);
+    }
+
+    [Fact]
+    public async Task TheExtensionTagSaysWhichSideHasAlreadyCalledTheirs()
+    {
+        var fresh = await GetJson(ScoreboardState);
+        Assert.False(fresh.GetProperty("home").GetProperty("shotClockExtensionUsed").GetBoolean());
+        Assert.False(fresh.GetProperty("away").GetProperty("shotClockExtensionUsed").GetBoolean());
+
+        (await _client.GetAsync("/api/control/shotclock/start")).EnsureSuccessStatusCode();
+        (await _client.GetAsync("/api/control/shotclock/extension")).EnsureSuccessStatusCode();
+
+        var called = await GetJson(ScoreboardState);
+
+        // The tag exists to say which player can still take one, so a flag that never reached the payload — or
+        // reached the other side — is the whole feature being wrong rather than a cosmetic miss.
+        Assert.True(called.GetProperty("home").GetProperty("shotClockExtensionUsed").GetBoolean());
+        Assert.False(called.GetProperty("away").GetProperty("shotClockExtensionUsed").GetBoolean());
+
+        (await _client.GetAsync("/api/control/rack/new")).EnsureSuccessStatusCode();
+
+        // A new rack hands both of them one back, and the tags have to follow the same rule Core applies.
+        var rack = await GetJson(ScoreboardState);
+        Assert.False(rack.GetProperty("home").GetProperty("shotClockExtensionUsed").GetBoolean());
+        Assert.False(rack.GetProperty("away").GetProperty("shotClockExtensionUsed").GetBoolean());
     }
 
     [Fact]
@@ -568,7 +609,14 @@ public sealed class OverlayHttpTests : IAsyncLifetime
     }
 
     /// <summary>The <c>state.…</c> paths a page reads, from the asset this assembly embeds and serves.</summary>
-    private static string[] PathsReadBy(string asset)
+    private static string[] PathsReadBy(string asset) =>
+        StatePath.Matches(AssetText(asset))
+            .Select(match => match.Groups[1].Value)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+    /// <summary>An asset's own text, from the bytes this assembly embeds and serves.</summary>
+    private static string AssetText(string asset)
     {
         var assembly = typeof(OverlayHost).Assembly;
         var resource = assembly.GetManifestResourceNames()
@@ -577,10 +625,7 @@ public sealed class OverlayHttpTests : IAsyncLifetime
         using var stream = assembly.GetManifestResourceStream(resource)!;
         using var reader = new StreamReader(stream);
 
-        return StatePath.Matches(reader.ReadToEnd())
-            .Select(match => match.Groups[1].Value)
-            .Distinct(StringComparer.Ordinal)
-            .ToArray();
+        return reader.ReadToEnd();
     }
 
     private static bool TryResolve(JsonElement element, string path)

@@ -45,6 +45,8 @@
   const shotClock = document.getElementById('shotClock');
   const shotClockValue = document.getElementById('shotClockValue');
   const shotClockLineFill = document.getElementById('shotClockLineFill');
+  const homeExtension = document.getElementById('homeExtension');
+  const awayExtension = document.getElementById('awayExtension');
 
   let hasRenderedOnce = false;
 
@@ -269,6 +271,14 @@
     const showWinner = scoreBarVisible && hasWinner && state.visibility.winnerBannerVisible;
     const skipAnimation = !hasRenderedOnce;
 
+    // The extension is once per player per rack: a tag under each name, greyed in place once that player has
+    // called theirs rather than removed, so a viewer who tunes in mid-rack can tell a spent extension from one
+    // never offered. Shown only while a rack is being played — at setup there is no rack to spend one in, and
+    // after the win the rack is over.
+    const showExtensions = state.isGameActive && !hasWinner;
+    homeExtension.classList.toggle('used', state.home.shotClockExtensionUsed === true);
+    awayExtension.classList.toggle('used', state.away.shotClockExtensionUsed === true);
+
     // A clock with no deadline is not a clock showing zero: a new rack and a reset both send null, and the
     // element disappears with them rather than sitting at 0:00 for the rest of the match.
     shotClockEndsAtMs = state.shotClockEndsAt ? Date.parse(state.shotClockEndsAt) : null;
@@ -302,6 +312,8 @@
     setElementVisible(scorePill, scoreBarVisible, skipAnimation);
     setElementVisible(ballTracker, showBallTracker, skipAnimation);
     setElementVisible(winnerBanner, showWinner, skipAnimation);
+    setElementVisible(homeExtension, showExtensions, skipAnimation);
+    setElementVisible(awayExtension, showExtensions, skipAnimation);
     setElementVisible(shotClock, clockArmed || clockPaused || shotClockEndsAtMs !== null, skipAnimation);
 
     renderBalls(state);

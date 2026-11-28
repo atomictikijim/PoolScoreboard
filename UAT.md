@@ -405,6 +405,21 @@ leaves no clock on screen and no PAUSE button beside it. Step 6 shows the dimmed
 button greyed out, because there is nothing to freeze. Step 7 holds and releases the clock from the global chord,
 exactly as `H` does, and the button's own state agrees.
 
+### SC-20 — The overlay says who still has an extension
+
+*Precondition:* a match running, the overlay open in a browser beside the Controller's live view.
+
+1. After the break, look at the overlay's score bar and the Controller's live view.
+2. Start the clock, then press CALL EXTENSION (or `E`).
+3. Press `N` (new rack) and look at the overlay again.
+4. Score out the match, then press RESET MATCH.
+
+*Expected:* step 1 shows a small `EXT` tag under each player's name, outlined in that side's accent colour,
+matching a `1 left` chip for each player in the header. Step 2 greys the shooter's tag in place — neutral outline,
+half faded — while the other player's stays lit, and the header chip reads `used`. Step 3 lights both tags again,
+because a new rack hands each player one back. Step 4 hides both tags: nothing is left to spend once the match is
+over, and at setup there is no rack to spend it in, while the score bar itself stays on screen.
+
 ## Setup presets
 
 The **SETUP PRESET** row at the top of Match Setup saves the screen's setup under a name and puts it back with one

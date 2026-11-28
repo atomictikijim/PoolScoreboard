@@ -313,7 +313,11 @@ on the port the overlay was really served on rather than the default or a value 
   can never disagree about when time is nearly up. An expired shot fills the whole track red rather than leaving it
   empty, because a drained line and a clock nobody started look identical. `shotClockArmed` draws a clock that is
   waiting at its full length without counting — the state a new rack leaves behind — dimmed so it cannot be
-  mistaken for a running one. `staleCueEnabled` is the opt-in mark for a dead stream: with it on, `scoreboard.js`
+  mistaken for a running one. Each side of the bar also carries that player's shot-clock extension: an `EXT` tag
+  in the side's accent while they still have the one the rack gave them, greyed in place once they have called
+  it (kept on screen rather than removed, the way a pocketed ball stays on the tracker), and hidden outside a
+  rack — at setup and after the winner — where there is nothing to spend. `staleCueEnabled` is the opt-in mark
+  for a dead stream: with it on, `scoreboard.js`
   waits four seconds after the `EventSource` errors — `source.onopen` and any frame cancel the wait, so a reconnect
   is never marked — and then dims the board, drains its colour and shows a `SIGNAL LOST` badge until a frame
   arrives. It is a timer on the *error*, not a watchdog on frames, because the host sends one frame per change rather
@@ -398,9 +402,9 @@ alignment, not a pixel match).
   The clock itself is not part of `match.json`, so a resumed match shows no clock — a countdown from a previous
   session would be a lie. It stops and hides with a reset, a won match or the clear route, while a new rack leaves it
   waiting at the full length for a manual start; a pause holds one shot's remaining time without stopping anything
-  else, and ends with that shot. The operator's screen says who has an extension left, and greys the button out
-  once the player at the table has spent theirs, but the overlay carries nothing about extensions, so a viewer
-  cannot see it either. A call with no clock running is still ignored rather than refused: the button stays live
+  else, and ends with that shot. The operator's screen and the overlay both say who has an extension left — a chip
+  per player on the header, an `EXT` tag on each side of the score bar — and CALL EXTENSION greys out once the
+  player at the table has spent theirs. A call with no clock running is still ignored rather than refused: the button stays live
   while the clock is waiting or hidden, and only a spent extension greys it. The clock is either numbers or the line, never both, and the line
   carries no numerals at all — which is the point of it across a room, but means an operator who wants the exact
   time on screen has to leave the display on `Time`.
@@ -497,7 +501,11 @@ property names the page sends and reads, a player's icon comes back as its own b
 with while an unknown player 404s, and each stream's first `data:` frame — the only picture an `EventSource` page ever
 gets — carries the same paths that page reads (a payload that resolves on `/state` and not in the frame is still a
 blank overlay), and a control call has to push a second frame on the stream that is already open, because that is the
-only thing that updates OBS between page loads. Two things that test had to work around: a full
+only thing that updates OBS between page loads. Two guards keep the extension tags honest: the payload test
+proves both per-player flags reach the page and that a new rack clears them, and a source guard reads the two
+`classList.toggle('used', …)` lines and both tag ids back out, because the path guard only proves the paths the
+page asks for resolve — a page wired to the other player's flag would pass it. Two things that test had to work
+around: a full
 `pack://` URI is only parsed once WPF has registered the scheme, so the theme dictionary is loaded by its relative
 `/Assembly;component/` form; and a window's bindings resolve only once its tree is loaded, so the test shows the
 window at (-20000, -20000) rather than merely constructing it. `MatchStateStoreTests` pins what a save leaves behind: the

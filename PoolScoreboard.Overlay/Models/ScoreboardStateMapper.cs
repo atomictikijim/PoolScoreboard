@@ -9,8 +9,8 @@ public static class ScoreboardStateMapper
     {
         GameType = state.GameType.ToString(),
         RaceToMode = state.RaceToMode.ToString(),
-        Home = ToPlayerDto(state.Player1, state.Player1Score),
-        Away = ToPlayerDto(state.Player2, state.Player2Score),
+        Home = ToPlayerDto(state.Player1, state.Player1Score, state.HomeShotClockExtensionUsed),
+        Away = ToPlayerDto(state.Player2, state.Player2Score, state.AwayShotClockExtensionUsed),
         HomeIsCurrentShooter = ReferenceEquals(state.CurrentShooter, state.Player1),
         IsGameActive = state.IsGameActive,
         WinnerName = state.Winner?.Name,
@@ -50,13 +50,14 @@ public static class ScoreboardStateMapper
         StaleCueEnabled = state.StaleCueEnabled
     };
 
-    private static PlayerDto ToPlayerDto(Player player, int score) => new()
+    private static PlayerDto ToPlayerDto(Player player, int score, bool extensionUsed) => new()
     {
         Name = player.Name,
         TeamName = player.TeamName,
         Score = score,
         RaceToTarget = player.RaceToTarget,
         BallGroup = player.BallGroup.ToString(),
+        ShotClockExtensionUsed = extensionUsed,
         EndCapIconUrl = string.IsNullOrEmpty(player.EndCapIcon)
             ? null
             : $"/overlay/api/players/{player.Id}/icon?v={player.EndCapIconVersion}"

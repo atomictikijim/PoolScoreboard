@@ -398,6 +398,35 @@ html, body {
   background: var(--accent-away);
 }
 
+/* The extension a player still has this rack: a small outlined tag under their name, in that side's accent,
+   greyed in place once the call is made — the same "spent, still shown" rule the ball tracker uses, so a
+   viewer who tunes in mid-rack can tell an extension already taken from one never offered. The page hides it
+   outside a rack, where there is nothing for it to say. */
+.extension-tag {
+  margin-top: 5px;
+  padding: 1px 7px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  line-height: 1.3;
+}
+
+.side-home .extension-tag {
+  color: var(--accent-home);
+}
+
+.side-away .extension-tag {
+  color: var(--accent-away);
+}
+
+.extension-tag.used {
+  color: rgba(240, 240, 240, 0.75);
+  border-color: rgba(240, 240, 240, 0.4);
+  opacity: 0.5;
+}
+
 .ball-tracker {
   margin-top: 16px;
   display: flex;
