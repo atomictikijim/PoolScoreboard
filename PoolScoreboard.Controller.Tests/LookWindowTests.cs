@@ -112,28 +112,32 @@ public sealed class LookWindowTests
         TimeSpan.FromSeconds(20));
 
     [Fact]
-    public void EveryColourRowIsInsideTheWindowOrReachableByScrolling()
+    public void EveryColourRowIsInsideThePanelThatScrollsIt()
     {
-        var measured = MeasureReach();
+        var column = MeasureColumnReach();
 
-        // A view that never laid out would let every row "fit": the first row collapsed and the column still inside it.
-        Assert.True(
-            measured.ViewportHeight > 200,
-            $"the column's visible part is {measured.ViewportHeight} tall, so the window never laid out");
+        // A row past the end of the panel comes first, because a column with no scroller at all would otherwise be
+        // described as a window that never laid out.
 
-        // The three group headings went in above rows that were already near the bottom of a 760-tall window, so what
-        // the eleven colour rows need is proof they can be reached at all — whether the column fits in the view as it
-        // opens or the scroller has to move it up.
+        // Every row inside the panel that scrolls it, in that panel's own coordinates, which scrolling does not move.
+        // The scroller's range is exactly that panel's height, so a row inside it is on screen while the column fits
+        // the view — 536 of it seen through 570 today — and one drag away once it does not; a row past its end is the
+        // case the three headings could have caused, reachable by no drag at all.
         Assert.True(
-            measured.Unreachable.Length == 0,
-            $"in a {Math.Round(measured.ViewportHeight)} tall view of {Math.Round(measured.ExtentHeight)}, with the column ending at {Math.Round(measured.ColumnBottom)}: {string.Join("; ", measured.Unreachable)}");
+            column.Problems.Length == 0,
+            $"in a {Math.Round(column.ViewportHeight)} tall view of a {Math.Round(column.ExtentHeight)} tall panel: {string.Join("; ", column.Problems)}");
+
+        // With every row inside its panel, a view that never laid out would still pass the check above: the first row
+        // collapsed and the column inside it.
+        Assert.True(
+            column.ViewportHeight > 200,
+            $"the column's visible part is {column.ViewportHeight} tall, so the window never laid out");
     }
 
     /// <summary>
-    /// Each of the column's rows as an operator would reach it: the row's box brought to the top of the visible part,
-    /// or as close as the content allows, and measured again there.
+    /// Where each colour row's box sits inside the panel that scrolls it, and whether there is still such a panel.
     /// </summary>
-    private static ReachMeasure MeasureReach() => InWindow(window =>
+    private static ReachMeasure MeasureColumnReach() => InWindow(window =>
         {
             var labels = TextBlocks(window)
                 .Where(block => LookColumn.InDrawnOrder.Contains(block.Text))
@@ -141,42 +145,20 @@ public sealed class LookWindowTests
 
             // Found from a row rather than by type: every TextBox in the column has a ScrollViewer of its own inside
             // its template, so the first one in the tree is not the one that moves the column.
-            var scroller = Ancestors(labels[0]).OfType<ScrollViewer>().First();
-            var content = (FrameworkElement)scroller.Content;
+            var scroller = Ancestors(labels[0]).OfType<ScrollViewer>().FirstOrDefault();
+            if (scroller is null || scroller.Content is not FrameworkElement content)
+                return new ReachMeasure(0, 0, new[] { "the colour column is no longer inside a scroll viewer" });
 
-            var unreachable = new List<string>();
-            var lowest = 0.0;
+            var problems = labels
+                .Select(label => (label.Text, Box: (FrameworkElement)RowOf(label)))
+                .Select(row => (row.Text, Bottom: row.Box.TransformToAncestor(content)
+                    .TransformBounds(new Rect(new Point(0, 0), row.Box.RenderSize)).Bottom))
+                .Where(row => row.Bottom > scroller.ExtentHeight + 0.5)
+                .Select(row =>
+                    $"{row.Text} ends {Math.Round(row.Bottom)} down a {Math.Round(scroller.ExtentHeight)} tall panel")
+                .ToArray();
 
-            foreach (var label in labels)
-            {
-                var row = (FrameworkElement)RowOf(label);
-                var inContent = row.TransformToAncestor(content)
-                    .TransformBounds(new Rect(new Point(0, 0), row.RenderSize));
-                lowest = Math.Max(lowest, inContent.Bottom);
-
-                // Cut off rather than scrolled to: the panel would have to be as tall as the column for the end of it
-                // to be reachable, which is what a column that outgrew its scroller in a fixed-height box looks like.
-                if (inContent.Bottom > scroller.ExtentHeight + 0.5)
-                {
-                    unreachable.Add(
-                        $"{label.Text} ends {Math.Round(inContent.Bottom)} down a {Math.Round(scroller.ExtentHeight)} tall panel");
-                    continue;
-                }
-
-                scroller.ScrollToVerticalOffset(Math.Min(inContent.Top, scroller.ScrollableHeight));
-                window.UpdateLayout();
-
-                var inView = row.TransformToAncestor(scroller)
-                    .TransformBounds(new Rect(new Point(0, 0), row.RenderSize));
-
-                if (inView.Top < -0.5 || inView.Bottom > scroller.ViewportHeight + 0.5)
-                {
-                    unreachable.Add(
-                        $"{label.Text} sits {Math.Round(inView.Top)}..{Math.Round(inView.Bottom)} of a {Math.Round(scroller.ViewportHeight)} tall view");
-                }
-            }
-
-            return new ReachMeasure(scroller.ViewportHeight, scroller.ExtentHeight, lowest, unreachable.ToArray());
+            return new ReachMeasure(scroller.ViewportHeight, scroller.ExtentHeight, problems);
         });
 
     /// <summary>The colour column's own child the text sits in: a row's box, or a heading's ContentControl.</summary>
@@ -219,9 +201,5 @@ public sealed class LookWindowTests
 
     private sealed record Entry(string Text, double Top, double FontSize, FontWeight FontWeight);
 
-    private sealed record ReachMeasure(
-        double ViewportHeight,
-        double ExtentHeight,
-        double ColumnBottom,
-        string[] Unreachable);
+    private sealed record ReachMeasure(double ViewportHeight, double ExtentHeight, string[] Problems);
 }

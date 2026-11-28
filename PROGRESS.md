@@ -304,6 +304,23 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The reach check only keeps what can fail
+
+- Reviewing it with fresh eyes: after scrolling a row to `min(top, ScrollableHeight)`, "its bottom is below the view"
+  cannot happen for a row whose bottom is inside the panel — the scroll range is exactly `extent − viewport`, so the
+  arithmetic guarantees the row lands on screen. It never fired in either mutation because it cannot, and it was blind
+  to clipping besides: `TransformToAncestor` reports coordinates through a `ClipToBounds` parent, so a clipped row would
+  have passed. Both the per-row loop and the scroll-to-the-end measurement are gone.
+- What is left is what a mutation can move: every row's box inside the panel that scrolls it (a row past its end is one
+  the operator cannot reach, the case the three headings could have caused), and the column still being inside a
+  `ScrollViewer` at all. Proved, then reverted: a 500-tall window passes; the same window with
+  `VerticalScrollBarVisibility="Disabled"` fails naming Away Accent onward, Centre Text at 536 down a 310-tall panel;
+  and swapping the `ScrollViewer` for a plain `Border` fails with "the colour column is no longer inside a scroll viewer".
+  That last mutation also caught the missing-scroller case being reported as "a 0 tall view … the window never laid
+  out", which is why the panel problems are asserted before the viewport sanity check.
+- `ReachMeasure` lost its `ColumnBottom` — only the message used it — and the per-row scroll loop took its verbosity with
+  it. 0.52.15 — 197 Core + 47 Overlay + 241 Controller, 0 warnings.
+
 ### 2026-11-28 — Every colour row is on the window or a scroll away
 
 - The three group headings were added above rows that were already near the bottom of the look window, and nothing
