@@ -304,6 +304,22 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The header check measured at the lines that clip
+
+- Re-read the header check. Its vertical assertion compared the text's bottom with the panel's top, which is 16px of
+  margin below the header's row: that let a row 13px short pass while clipping a line of text, and the panel's top
+  also conflated "clipped" with "drawn over the column" in one number.
+- The header's own StackPanel cannot show the clip either — it grows to whatever its text needs, so measuring the text
+  against it passes a short row (the first attempt at this \"tight\" rule failed its own mutation). What clips is the
+  `RowDefinition` the header is laid out in, so the check now reads `Grid.GetRow`/`ActualHeight` and asks three
+  questions at three different lines: the text inside the window's width, the header's 63px inside its row, and the
+  header's bottom above the panel's top (99, HOME at 122). The `HeaderMeasure` record is the width plus a problems
+  list, the shape `WidthMeasure` already uses.
+- Proved each rule at its own line, reverted and cmp-checked after each: a 40px row fails twice (\"the header is 63 tall
+  in a 40 tall row\" and \"ends 83 down, past the 76 where the panel … starts\"); a 50px row fails only on the clip, which
+  the previous boundary passed; `NoWrap` runs to 830 of 526; `Grid.Row=\"1\"` ends 652 down against a panel at 36.
+  0.52.21 — 197 Core + 47 Overlay + 243 Controller, 0 warnings.
+
 ### 2026-11-28 — The header that only wraps when narrow
 
 - The header was the one part of the window nothing measured. It is a StackPanel in the window's Auto row, and at the
