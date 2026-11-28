@@ -345,7 +345,10 @@ on the port the overlay was really served on rather than the default or a value 
   `--seam` — half the bar's height times the angle's tangent — is the one number the clips, the ring and that line read,
   and at 0° it is 0, so the upright bar runs the same geometry rather than a second one; nothing branches on a class for
   this, and the bar's ends take `--end-scale` (the operator's roundness, or 0 while a lean is set) while the badges,
-  caps and clock keep `--radius-scale`. The side fills' three-stop gradient takes its direction from
+  caps and clock keep `--radius-scale`. A half's outer corner takes that end shape only while the caps are hidden,
+  because the ring curves to its own element's radius: with a cap on the end the half stops at the cap's straight side,
+  34px inside the bar, so rounding there bowed the ring's 3px stroke inward over the fill and left the cap's black
+  between the stroke and the bar's edge. The side fills' three-stop gradient takes its direction from
   `gradientAngleDegrees` (`--gradient-angle`, one direction for both halves, because one light falls across the bar) and
   its spread from `gradientDepthPercent` (0-100, where 50 is ±18 and −22 on each side's own colour — the look the bar
   shipped with); a flat finish is that spread at 0, so one gradient rule draws both and no class has to be kept in step
@@ -594,7 +597,13 @@ live. `MatchArchiveTests` pins the archive call: a finished match is
   then closes it and takes the port) and `rim-look` (the bar's 1px rim as pixels at 50%, 100% and 200% overall scale
   and at a 12° lean: the bar's rendered width proves the capture drew the style under test, and the rows it reads over
   every column along the bar's flat top says whether the rim is a whole line, a thinner one, or missing over a fill while
-  the band still has it, after asserting the two defaults those numbers
+  the band still has it; the columns where the shooting half's ring itself lies under the rim — its own stroke, turning at
+  a cap's straight side — are counted and left out of that lift, because 25% white over a saturated accent is not what a
+  fill gives and the row beneath them is the accent, not a surface to measure against; the count of them is asserted to
+  be small but not zero, so the exemption is exercised rather than dead and a mis-identified accent cannot swallow the
+  bar and leave the reading about nothing — the corner itself is the stylesheet's own guard, not this scenario, since a
+  ring bowed inward still puts a stroke or two under the rim on its way round, after asserting the two defaults those
+  numbers
   are arithmetic on: Light Angle at 180°, where one edge carries the rim's whole 0.25 and so draws 64 of 255 over black,
   and a black centre band, which is what the rim is read over — a changed default then fails as the default rather than
   as a strange pixel count). `rim-look` is the only scenario that needs a

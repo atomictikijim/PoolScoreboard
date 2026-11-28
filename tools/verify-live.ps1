@@ -667,11 +667,24 @@ function Get-RimColumn($Bitmap, [int]$Column) {
         $base = [Math]::Min($base, (Get-Luminance $Bitmap.GetPixel($Column, $y)))
     }
 
+    # The shooting half's ring runs to the bar's top edge, so where the ring turns — at a cap's straight side — the
+    # stroke itself lies under the rim rather than a fill. 25% white over a saturated accent is not the lift a dark fill
+    # gives, and the darkest row below is the accent itself, so those columns are marked and left out of the lift. Read
+    # well below the ring's band — 3px at 100%, 6px at 200% — or the band, which runs the length of the half, would be
+    # mistaken for the stroke.
+    $under = @(
+        foreach ($y in @(($edge + 10), ($edge + 14))) {
+            if ($y -lt $Bitmap.Height) { $Bitmap.GetPixel($Column, $y) }
+        }
+    )
+    $accent = @($under | Where-Object { $_.B -gt 150 -and $_.G -gt 120 -and $_.R -lt 120 })
+
     return [pscustomobject]@{
         X = $Column
         Edge = $edge
         Rim = [int](Get-Luminance $Bitmap.GetPixel($Column, [Math]::Min($Bitmap.Height - 1, $edge)))
         Base = [int]$base
+        OnRing = ($under.Count -eq 2 -and $accent.Count -eq 2)
     }
 }
 
@@ -703,7 +716,12 @@ function Show-Rim {
             # The weakest column is reported with its x: it is always a place where the rim is over something other than a
             # flat fill or the band - an end cap's flag, or the edge where the band meets a half - so its lift is the
             # smallest on the bar. A line that is missing reads 0 wherever it is missing.
-            $worst = $flat | Sort-Object { $_.Rim - $_.Base } | Select-Object -First 1
+            # The columns the ring itself runs under the rim are not judged for lift (see Get-RimColumn); they are
+            # counted, so the weakest reading is still one of the columns it can be about, and the count is reported.
+            $judged = @($flat | Where-Object { -not $_.OnRing })
+            $exempt = $flat.Count - $judged.Count
+            if ($judged.Count -eq 0) { throw "${Tag}: the ring covers every column's top, so no rim is left to read" }
+            $worst = $judged | Sort-Object { $_.Rim - $_.Base } | Select-Object -First 1
             $weakest = $worst.Rim - $worst.Base
 
             # The middle column is taken as the band, which is the one place the rim can be read as a number: over black
@@ -715,9 +733,9 @@ function Show-Rim {
             Assert-That ([Math]::Abs($band.X - $middle) -le 2) "${Tag}: the middle of the bar is the band (x=$($band.X) of a bar centred on $middle), so its rim is the line's own brightness"
             Assert-That ($band.Base -le 10) "${Tag}: the band is black under that rim ($($band.Base) of 255)"
 
-            Write-Host ("  ..  {0}: bar {1} px wide, {2} columns on its flat top, band at x={3} reads {4} of 255, weakest lift {5} at x={6}" -f
-                $Tag, $span.Width, $flat.Count, $band.X, $band.Rim, $weakest, $worst.X)
-            return [pscustomobject]@{ Width = $span.Width; Flat = $flat; Band = $band; Weakest = $weakest }
+            Write-Host ("  ..  {0}: bar {1} px wide, {2} columns on its flat top ({3} of them under the ring), band at x={4} reads {5} of 255, weakest lift {6} at x={7}" -f
+                $Tag, $span.Width, $flat.Count, $exempt, $band.X, $band.Rim, $weakest, $worst.X)
+            return [pscustomobject]@{ Width = $span.Width; Flat = $flat; Band = $band; Weakest = $weakest; Exempt = $exempt }
         } finally {
             $bitmap.Dispose()
         }
@@ -754,6 +772,13 @@ function Invoke-RimLook {
     Assert-That ($upright.Flat.Count -ge $upright.Width * 0.8) "the flat top is nearly the whole bar, so reading it reads the bar ($($upright.Flat.Count) of $($upright.Width) columns)"
     Assert-That ($upright.Band.Rim -ge 45) "the rim is a bright line over the band ($($upright.Band.Rim) of 255)"
     Assert-That ($upright.Weakest -ge 15) "the rim runs along every column of the bar, ends and fills included (weakest lift $($upright.Weakest) of 255)"
+
+    # The columns the lift leaves out have to be the ring's, and only a few of them: at least one proves the exemption is
+    # exercised rather than dead code — the shooting half's ring does reach the bar's top — and the bound keeps a
+    # mis-identified accent from swallowing the bar, where the reading would then be about nothing. The corner itself is
+    # pinned by the sheet's own guard (`TheShootersRingIsSquareWhereTheCapIsTheEndOfTheBar`), not here: a ring bowed
+    # inward over the fill still puts a short stroke under the rim on its way round, which is a column or two.
+    Assert-That ($upright.Exempt -ge 1 -and $upright.Exempt -le 10) "the ring lies under the rim at $($upright.Exempt) columns of the bar's top, which is why the lift leaves them out"
 
     Set-Style $controller.Id 50 0 | Out-Null
     $half = Show-Rim $browser $url 780 420 50 0 'half'

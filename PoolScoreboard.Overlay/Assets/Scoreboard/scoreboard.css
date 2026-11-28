@@ -107,14 +107,23 @@ html, body {
    `--seam` is half the bar's height times tan of the angle, so the seam crosses the layout boundary at mid height;
    `--seam-pad` is the same number without its sign, for the parts that reach past a box either way. At 0deg both are
    0 and this polygon is the plain rectangle, so the upright bar runs the same geometry as the leaning one.
-   The radius is `--end-scale` rather than `--radius-scale`: a lean squares the bar's ends while the badges, caps and
-   clock keep the operator's roundness, and the ring below only curves to its own element's radius, so a side's outer
-   corner has to be the bar's own. */
+   A side's outer corner is the bar's own only when the caps are hidden, and that is where the radius below is set: with
+   a cap on the end the side stops at the cap's straight edge, and rounding there bowed the ring inward over the fill. */
 .side-home {
   justify-content: flex-start;
+  /* Square here, and rounded only while the cap is hidden (below): with a cap showing, this edge is the cap's straight
+     side rather than the bar's end, and a corner rounded on it curved the shooter's ring away from the fill it sits on,
+     leaving the cap's black between the curve and the bar's edge. */
+  border-radius: 0;
+  clip-path: polygon(0 0, calc(100% - var(--seam, 0px)) 0, calc(100% + var(--seam, 0px)) 100%, 0 100%);
+}
+
+/* With the caps hidden this edge is the bar's own end, so it takes that end's corner — `--end-scale` rather than
+   `--radius-scale`, because a lean squares the bar's ends while the badges, caps and clock keep the operator's
+   roundness. The ring curves to its own element's radius, so it follows from here. */
+.caps-hidden .side-home {
   /* Only the bar's outer corners, in the shorthand's top-left/top-right/bottom-right/bottom-left order. */
   border-radius: calc(42px * var(--end-scale, 1)) 0 0 calc(42px * var(--end-scale, 1));
-  clip-path: polygon(0 0, calc(100% - var(--seam, 0px)) 0, calc(100% + var(--seam, 0px)) 100%, 0 100%);
 }
 
 .side-home::after {
@@ -125,8 +134,12 @@ html, body {
 /* The mirror of the above: same seam, outer edge on the right. */
 .side-away {
   justify-content: flex-end;
-  border-radius: 0 calc(42px * var(--end-scale, 1)) calc(42px * var(--end-scale, 1)) 0;
+  border-radius: 0;
   clip-path: polygon(calc(0% - var(--seam, 0px)) 0, 100% 0, 100% 100%, var(--seam, 0px) 100%);
+}
+
+.caps-hidden .side-away {
+  border-radius: 0 calc(42px * var(--end-scale, 1)) calc(42px * var(--end-scale, 1)) 0;
 }
 
 .side-away::after {

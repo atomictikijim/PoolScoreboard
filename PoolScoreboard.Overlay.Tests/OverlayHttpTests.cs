@@ -236,6 +236,33 @@ public sealed class OverlayHttpTests : IAsyncLifetime
     }
 
     [Fact]
+    public void TheShootersRingIsSquareWhereTheCapIsTheEndOfTheBar()
+    {
+        var css = AssetText("scoreboard.css");
+        var script = AssetText("scoreboard.js");
+
+        // The ring curves to its own element's radius, so a side rounded on its outer edge drew that corner 34px inside
+        // the bar — at the cap's straight side rather than the bar's end. The stroke bowed away from the fill and the
+        // cap's black showed between the two. With the caps hidden the side does reach the bar's end, so that is the one
+        // case that rounds; the plain rules are square.
+        // Anchored to the line start, or `.caps-hidden .side-home {` would satisfy the plain rule's pattern too.
+        Assert.Matches(@"(?ms)^\.side-home \{[^}]*border-radius: 0;", css);
+        Assert.Matches(@"(?ms)^\.side-away \{[^}]*border-radius: 0;", css);
+        Assert.DoesNotMatch(@"(?ms)^\.side-home \{[^}]*border-radius: calc\(", css);
+        Assert.DoesNotMatch(@"(?ms)^\.side-away \{[^}]*border-radius: calc\(", css);
+
+        Assert.Matches(
+            @"(?s)\.caps-hidden \.side-home \{[^}]*border-radius: calc\(42px \* var\(--end-scale, 1\)\) 0 0 calc\(42px \* var\(--end-scale, 1\)\);",
+            css);
+        Assert.Matches(
+            @"(?s)\.caps-hidden \.side-away \{[^}]*border-radius: 0 calc\(42px \* var\(--end-scale, 1\)\) calc\(42px \* var\(--end-scale, 1\)\) 0;",
+            css);
+
+        // And the class those rules hang on is the page's own cap switch, or the corner would round with the caps on.
+        Assert.Contains("classList.toggle('caps-hidden'", script);
+    }
+
+    [Fact]
     public void TheSeamIsCutRatherThanTransformedSoTheShooterRingStaysOnTheBar()
     {
         var markup = AssetText("scoreboard.html");

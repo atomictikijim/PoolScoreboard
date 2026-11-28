@@ -304,6 +304,41 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The shooter's ring stops square where a cap is the end of the bar
+
+- With an end cap showing, the shooting half's glow bowed away from the fill instead of holding its edge. Each side
+  carried the bar's own rounding — `calc(42px * var(--end-scale, 1)) 0 0 calc(...)` on `.side-home`, mirrored on
+  `.side-away` — but with a cap on the end the side stops at the cap's straight side 34px inside the bar, not at the
+  bar's end. The ring (`.side.active::before`) curves to `border-radius: inherit`, so it drew that 42px corner there.
+  Read from the page's pixels at 100%, upright, caps `Dot`: the accent's top row held the bar's top edge (row 28, one
+  device pixel per CSS pixel) along the half and then climbed to 35-37 by x=676, while the bar's own edge there was at
+  ~29 — the stroke 6-8px inside the bar, with the cap's black between them and the ring.
+- The corners now live on `.caps-hidden .side-home` / `.caps-hidden .side-away`, the page's own cap switch, and the
+  plain rules are `border-radius: 0`. With the caps hidden the half does reach the bar's end, so that is the one case
+  that rounds (and it still takes `--end-scale`, so a lean squares it). Re-read after the change: caps `Dot`, the accent
+  holds row 28 to x=694 — the cap's inner edge of a bar ending at 728 — and stops square; caps `Hidden` is unchanged
+  (28 → 43 near the end, then gone, following the capsule). Both sides' computed radii read 0 at caps `Dot` and 0/42
+  with them hidden; the 12° lean already read 0 and still does. `UAT.md` OL-3 has the step and the numbers.
+- Guard: `TheShootersRingIsSquareWhereTheCapIsTheEndOfTheBar` — the plain side rules carry `border-radius: 0`, the
+  `calc(42px * var(--end-scale, 1))` end shape exists only under `.caps-hidden`, and that class is the page's cap
+  switch. Mutation-proved, then reverted: putting the radius back on `.side-home` alone fails it, which is the state
+  the pixel read above came from.
+- `rim-look` failed on the new corner: the ring's 3px stroke now reaches the bar's top row at the cap's edge, so the
+  three columns there have the accent under the rim instead of a fill, and their lift read -9 to -17 (25% white over a
+  saturated accent is not the lift a dark fill gives, and the darkest row below is the accent). `Get-RimColumn` marks a
+  column whose rows 10 and 14 below the top edge are both the accent — deep enough that the ring's 3px band, which runs
+  the length of the half, is not mistaken for the stroke — and `Show-Rim` leaves those columns out of the lift, counts
+  them, and reports the count (6 upright, 3 at 50%, 7 at 200%, 5 leaning). Mutation-proved, then reverted: `.pill::after`
+  capped to `inset: 0 40%` still fails — "weakest lift 0 of 255" at x=340, a fill column — so the exemption does not
+  blind the check to a missing rim.
+- The scenario no longer distinguishes the two corners: with the rounding put back on both sides, `rim-look` passes
+  (4 columns exempt, weakest lift 28), because a bowed ring still puts a stroke or two under the rim on its way round.
+  The corner is pinned by the sheet guard above, which does fail on that mutation. The assertion that replaced the old
+  accidental failure says only what it measures: the ring lies under the rim at 1-10 columns, so the exemption is not
+  dead code and a mis-identified accent cannot leave the reading vacuous.
+- 0.50.5. 196 Core + 46 Overlay + 214 Controller, 0 warnings; `rim-look` green (all five scenarios last ran green
+  together). Checked in headless Edge (Chromium); OBS's CEF was not exercised.
+
 ### 2026-11-28 — Every column of the rim, and the band named where it is read
 
 - `rim-look` sampled five fixed fractions of the bar, so a gap between two of them was invisible to it. It now reads

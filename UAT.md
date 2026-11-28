@@ -553,9 +553,13 @@ back. Step 2 rounds the ends again by itself, with the seam upright and the slid
 3. Set Shooter Indicator to `Both` and look at the triangle where it meets the glow line, at 12° and then at 0°.
 4. Toggle the shooter to the other player and repeat that look — 0° first, then 12° — at the triangle on the other
    side of the band.
+5. With the caps showing (`End Caps` = `Dot`) and Skew at 0, look at the ring's outer corner where the half meets the
+   cap; then set `End Caps` to `Hidden` and look at the same corner again.
 
-*Expected:* upright, the ring is 3px of that side's accent right round the shooting half, following the bar's rounded
-ends. Leaning, it still closes round the whole half: its outer end is square where the bar's end is square, its top and
+*Expected:* upright, the ring is 3px of that side's accent right round the shooting half — following the rounded end
+where the half is the bar's end (caps `Hidden`), and stopping square at the cap's straight edge where it is not (caps
+`Dot`), with no curve bowing inward over the fill and no black of the cap left between the stroke and that edge.
+Leaning, it still closes round the whole half: its outer end is square where the bar's end is square, its top and
 bottom run to the seam, and the seam edge is a single 3px line lying along the slant — no cut corner, no wedge of black
 between the ring and the bar's end, and no gap where the ring meets the seam. The gradient halves meet on the same
 slant, with no wedge of bar colour in either outer corner. Step 2 does the same mirrored, and the ring never appears on
@@ -577,6 +581,14 @@ triangle's base lies along the line with no gap at either angle, the tip points 
 shooting, and the line covers the seam (a pixel row through the bar reads fill, line, band — no black between the fill
 and the line). The home side was stood in on the overlay page rather than reached by starting a match, since no match
 was running. Checked in Chromium; OBS's CEF was not exercised.
+
+*Result (0.50.5):* step 5 was read from the page's pixels in headless Edge at 100% (one device pixel per CSS pixel), not
+by hand. Caps `Dot`: the ring's top stroke held the bar's top row along the half and then ran square to the cap's inner
+edge — x=694 of a bar ending at 728 — where before the fix it climbed to the cap's corner and left the cap's black in
+the gap between the stroke and the bar's edge. Caps `Hidden`: unchanged, still following the capsule's curve down to the
+bar's end (row 28 → 43, then gone). Both sides read 0 radius at caps `Dot`, and the lean still reads 0. Steps 1-4 were
+not re-read by hand this time — the ring's corner is what changed, and the two sides' radii were read directly.
+OBS's CEF was not exercised.
 
 ### OL-5 — The centre band takes its own colours
 
