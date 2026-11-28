@@ -140,22 +140,15 @@ public partial class PlayerViewModel : ObservableObject
             return;
 
         var bytes = File.ReadAllBytes(dialog.FileName);
-        if (bytes.Length > 1_500_000)
+        var dataUri = EndCapIconFile.TryCreate(dialog.FileName, bytes, out var refusal);
+        if (dataUri is null)
         {
-            MessageBox.Show("Please choose an image smaller than 1.5 MB.", "Icon too large",
+            MessageBox.Show(refusal, "Icon too large",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
-        var mime = Path.GetExtension(dialog.FileName).ToLowerInvariant() switch
-        {
-            ".png" => "image/png",
-            ".jpg" or ".jpeg" => "image/jpeg",
-            ".gif" => "image/gif",
-            ".bmp" => "image/bmp",
-            _ => "application/octet-stream"
-        };
-        EndCapIconDataUri = $"data:{mime};base64,{Convert.ToBase64String(bytes)}";
+        EndCapIconDataUri = dataUri;
     }
 
     [RelayCommand]

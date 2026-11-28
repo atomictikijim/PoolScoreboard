@@ -323,6 +323,10 @@ on the port the overlay was really served on rather than the default or a value 
 - `Persistence/PlayerRosterStore` does the same for `roster.json` and one icon file per saved player.
   `GameViewModel` remembers both sides when a match starts and when the window closes, and each side's
   "Saved Player" dropdown fills name, team, Race-To and icon from a roster entry.
+  The file the operator picks becomes that icon through `ViewModels/EndCapIconFile` — the mime type read from the
+  extension, the 1.5 MB cap, the data URI handed to `EndCapIconData.ToDataUri` — kept out of the open-file dialog so
+  `EndCapIconFileTests` can pin the rule without a window; the view model keeps only the dialog, the message box and
+  the assignment.
 - Dark theme with operator-customizable accent color, consistent with the overlay's theme.
 
 ### PoolScoreboard.Overlay (ASP.NET Core, hosted in-process by Controller)

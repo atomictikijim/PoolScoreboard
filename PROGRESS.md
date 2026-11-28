@@ -304,6 +304,23 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The icon file's rule is out of the dialog
+
+- `PickIcon` held the whole rule inline — read the bytes, refuse over 1.5 MB, map the extension to a mime type, build
+  the data URI — behind an `OpenFileDialog`, so none of it could be run without clicking through a dialog. It is
+  `ViewModels/EndCapIconFile` now: `TryCreate(fileName, bytes, out refusal)` answers the data URI or the reason, using
+  the `EndCapIconData.ToDataUri` the rest of the app already parses icons back through rather than a second copy of the
+  `data:…;base64,` format. The view model keeps only what needs a window — the dialog, the message box, and setting the
+  side's icon.
+- `EndCapIconFileTests` covers it: each extension the picker's filter offers in either case, with every accepted uri
+  read back through `EndCapIconData.TryParse` (so a type that would be dropped by the next launch fails here), a file
+  of exactly 1,500,000 bytes accepted and one byte more refused with the operator's message, and an extension none of
+  them names carried as `application/octet-stream` — which is what the filter normally prevents, and is why that arm is
+  pinned rather than assumed.
+- Mutation-proved, then reverted: the cap made `>=` fails the 1,500,000-byte case; dropping `ToLowerInvariant()` fails
+  `LOGO.PNG`; dropping `.jpeg` from the JPEG arm fails that row. 0.52.5 — 197 Core + 47 Overlay + 231 Controller, 0
+  warnings.
+
 ### 2026-11-28 — The side's own fields are covered by tests
 
 - `PlayerViewModel` had no tests of its own, so the two behaviours the shared cells now put their weight on — picking a
