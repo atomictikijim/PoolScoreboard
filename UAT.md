@@ -661,15 +661,17 @@ Light Angle at 180°, Light Depth at 50%, and Home Light and Away Light at `#fff
 
 1. Note the lit top of each half and the hairline along the bar's top edge, then set Home Light to a strong warm colour
    such as `#ffb066` and Away Light to a cool one such as `#66b0ff`.
-2. Look at the place where the two halves meet, upright and then at 12° of skew.
-3. Drag Light Angle to 90°, then back to 180°.
-4. Set Light Depth to 0%, then back to 50%.
+2. Look along the whole top edge, then give the two players very different name lengths (for example `Al` and
+   `Alexandra`) and look along it again.
+3. Set both lights to the same colour, such as `#ffb066`, and look at the hairline again.
+4. Drag Light Angle to 90°, then back to 180°, and set Light Depth to 0% and back to 50%.
 
 *Expected:* at `#ffffff` the bar is exactly what it was before the setting existed — a neutral lift at the lit end and a
-white hairline along the edge it faces. Step 1 warms the home half's lit end and its stretch of the hairline while the
-away half turns cool, each in its own colour: a warm top edge over a warm-lit fill on one side, a cool one on the other,
-not a warm fill under a white line, and neither half's own fill colour moves anywhere but that end. Step 2 hands over
-where the two fills do — the colour change follows the seam rather than running straight across the band, and stays on
-the seam at 12°. Step 3 carries both colours round with the direction — at 90° the lifts and the hairlines are on the
-left — so colour and direction cannot come apart. Step 4 removes the lifts and leaves the hairline as it was, because the
-light's strength for the rim is not the gradient's depth.
+white hairline along the edge it faces. Step 1 warms the home half's lit end and cools the away half's, each in its own
+colour: a warm lit fill on one side, a cool one on the other, and neither half's own fill colour moves anywhere but that
+end. The hairline is *one* colour the whole way along — the two lights mixed — so there is no place where it changes over
+one half's side of the band, and step 2 leaves it exactly as it was: the fills' own lights stop where the fills stop, at
+the two edges of the band, but the line above them does not change colour anywhere, whatever the names do to the
+layout. Step 3 turns the hairline amber, since a bar lit by one colour everywhere should have a hairline of it. Step 4
+carries both fills round with the direction — at 90° the lifts are on the left — and then removes them, leaving the
+hairline as it was, because the light's strength for the rim is not the gradient's depth.

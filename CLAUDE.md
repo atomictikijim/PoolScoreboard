@@ -91,7 +91,8 @@ dotnet clean
   halves, plus a background and a text colour for the centre band between them (the Race-To segment). The band belongs
   to neither half, so it has a pair of its own, defaulting to the bar's black and white. Its light is a colour per half —
   `HomeLight` and `AwayLight`, white by default — because the halves are lit separately: that colour is what each half's
-  fill is lifted by at its lit end, and what that half's stretch of the 1px rim is drawn in.
+  fill is lifted by at its lit end. The bar's 1px rim is one line with one colour, the two lights mixed, since the band
+  under it belongs to neither half (see the overlay below).
 - `GameState.MatchId` — which match this is. Assigned when a match starts, carried into `ResumableMatch` so a
   relaunch restores the same one, and stored on each history record, which is what keeps a finished match from
   being filed twice. Empty at setup.
@@ -358,8 +359,11 @@ on the port the overlay was really served on rather than the default or a value 
   neutral lift the bar shipped with, and what an untouched theme still draws — while a tinted light warms or cools that
   end only. A flat finish is
   that spread at 0, so one gradient rule draws both and no class has to be kept in step with the flag. The bar's 1px
-  rim light takes that same angle, in each half's own light and one layer per half cut on the seam so a fill lifted by
-  amber is not under a hairline lifted by cyan (`--rim-home` and `--rim-away`: the edges the ramp's bright end faces — the
+  rim light takes that same angle, and the two halves' lights mixed rather than one of them (`--rim`: one hairline cannot
+  be two colours, and the band between the fills is the bar itself — home's fill ends at the band's left edge and away's
+  begins at its right, so the fills never meet and a split between them would be a position across the bar's middle, not
+  a boundary; the mix is white while both lights are white and the shared colour when a venue tints both). The edges the
+  ramp's bright end faces are — the
   top
   at 180°, the left at 90°, two edges sharing the rim's one 0.25 between axes, so a diagonal light is not brighter than
   a square-on one), because a rim fixed to the top over fills lit from the side lights the bar from two directions at

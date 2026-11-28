@@ -304,6 +304,27 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The rim is one hairline in the two lights mixed
+
+- The two-layer rim changed colour at `50%` of the bar, which is a position a bar does not have: the halves are laid out
+  `flex: 1 1 auto` from a 220px minimum, so uneven names give one side more of the width and the band — the seam —
+  slides off the middle. Colours changed over whichever part of the band happened to straddle the centre.
+- Measuring the band's centre would have been one way to follow the seam. The geometry says there is no seam to follow:
+  home's fill ends at the band's left edge and away's begins at its right, so the fills never meet, and the bar between
+  them belongs to neither half. So the rim is one layer and one colour again — `.pill::after` with `--rim`, no clip —
+  and that colour is the two lights mixed (`rimLight`, the mean of the two channels, in `applyTheme`): white while both
+  are white, which is the bar exactly as it shipped; the shared colour when a venue tints both halves; neither half's
+  colour when the two differ. The fills keep a light each, and each stops where its fill does.
+- Read from the page's pixels at 100%, depth 50. White/white is unchanged: hairline `(64,64,64)` on both sides of the
+  middle, lit ends `(68,77,92)` and `(67,76,91)`. Home `#ffb066` with away `#66b0ff` mixes to `(178,176,178)` over black,
+  and the hairline reads `(45,44,45)` at both sides of the middle *and* at every column of the band (305..473, its centre
+  389 against the bar's 390) — the same number across the whole width where the split used to be. Being one translucent
+  colour it composites, rather than changes, over what it sits on: `(98,93,96)` over the home fill's lit stop
+  `(68,64,67)` and `(45,203,236)` over the shooter's cyan ring, both 0.25 of the mix plus 0.75 of the pixel beneath.
+- Mutation-proved, then reverted: taking one half's light instead of the mix fails the colour guard
+  (`Math.round((lightHome.r + lightAway.r) / 2)`), and a `.pill::before` block fails the one-layer guard. Both green again
+  after the revert. 0.51.2 — 197 Core + 47 Overlay + 215 Controller, 0 warnings.
+
 ### 2026-11-28 — Each half's light has its own colour
 
 - The light's colour was one setting for the bar; it is a pair now — `ColorTheme.HomeLight`/`AwayLight`, both `#ffffff`,

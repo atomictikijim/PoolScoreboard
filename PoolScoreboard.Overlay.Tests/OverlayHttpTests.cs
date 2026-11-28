@@ -196,16 +196,15 @@ public sealed class OverlayHttpTests : IAsyncLifetime
         // Above the fills, not beneath them: an inset shadow on the pill paints under its children, so the halves' fills
         // covered the rim and only the centre band's slice of it ever showed — the light turned while the edge the eye
         // could see stayed where it was.
-        // One layer per half, because each half is lit by its own light, and each layer cut on the seam so the
-        // hand-over follows a leaning bar rather than running straight across it.
-        Assert.Matches(@"(?s)\.pill::after \{[^}]*z-index: 2[^}]*var\(--rim-home, inset 0 1px 0", css);
-        Assert.Matches(@"(?s)\.pill::before \{[^}]*var\(--rim-away, inset 0 1px 0", css);
-        Assert.Matches(@"(?s)\.pill::after \{[^}]*clip-path: polygon\(0 0, calc\(50% - var\(--seam", css);
-        Assert.Matches(@"(?s)\.pill::before \{[^}]*clip-path: polygon\(calc\(50% - var\(--seam", css);
+        // One hairline, so one colour. The fills have a light each, but home's fill ends at the band's left edge and
+        // away's begins at its right, so the fills never meet: a rim split between them would change colour over the
+        // bar's middle, which is a position rather than a boundary. It takes the two lights mixed instead.
+        Assert.Matches(@"(?s)\.pill::after \{[^}]*z-index: 2[^}]*var\(--rim, inset 0 1px 0", css);
+        Assert.DoesNotMatch(@"\.pill::before", css);
         Assert.DoesNotMatch(@"(?s)\.pill \{[^}]*var\(--rim", css);
-        Assert.Contains("setProperty('--rim-home', rimFor(lightHome))", script);
-        Assert.Contains("setProperty('--rim-away', rimFor(lightAway))", script);
-        Assert.Contains("rgba(${light.r}, ${light.g}, ${light.b}", script);
+        Assert.Contains("setProperty('--rim'", script);
+        Assert.Contains("rgba(${rimLight.r}, ${rimLight.g}, ${rimLight.b}", script);
+        Assert.Contains("Math.round((lightHome.r + lightAway.r) / 2)", script);
         foreach (var edge in new[] { "inset 0 1px 0", "inset 0 -1px 0", "inset 1px 0 0", "inset -1px 0 0" })
             Assert.Contains(edge, script);
 
@@ -238,8 +237,7 @@ public sealed class OverlayHttpTests : IAsyncLifetime
         Assert.Equal("#ffb066", colors.GetProperty("homeLight").GetString());
         Assert.Equal("#66b0ff", colors.GetProperty("awayLight").GetString());
 
-        // The page reads both and hands each to its own half: a fill lit amber under a hairline lit cyan would be two
-        // lights on one half, which is the fault the rim work was about in the first place, in colour.
+        // The page reads both and hands each to its own half's fill.
         Assert.Contains("parseHex(colors.homeLight)", script);
         Assert.Contains("parseHex(colors.awayLight)", script);
 

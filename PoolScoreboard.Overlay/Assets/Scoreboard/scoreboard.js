@@ -153,13 +153,17 @@
     // One 0.25 shared out between those edges rather than 0.25 apiece: the weights sum above 1 off an axis, so giving
     // each its full share made a diagonal light brighter than a square-on one. Square on, one edge still gets it all.
     const lit = edges.reduce((total, [weight]) => total + weight, 0);
-    // Each half's stretch of it is that half's own light (see the sheet, where the two layers are cut on the seam): one
-    // arithmetic for both, so the halves cannot disagree about which edges are lit, only about the colour they are lit in.
-    const rimFor = (light) => edges
-      .map(([weight, shadow]) => `${shadow} rgba(${light.r}, ${light.g}, ${light.b}, ${(0.25 * weight / lit).toFixed(3)})`)
-      .join(', ');
-    root.style.setProperty('--rim-home', rimFor(lightHome));
-    root.style.setProperty('--rim-away', rimFor(lightAway));
+    // One hairline along one bar, so one colour: the two lights mixed (see the sheet for why it is not per half). White
+    // while both are white, which is the neutral lift the bar shipped with; the shared colour when a venue tints both;
+    // neither half's colour when the two differ, which is what the band underneath belongs to as well.
+    const rimLight = {
+      r: Math.round((lightHome.r + lightAway.r) / 2),
+      g: Math.round((lightHome.g + lightAway.g) / 2),
+      b: Math.round((lightHome.b + lightAway.b) / 2)
+    };
+    root.style.setProperty('--rim', edges
+      .map(([weight, shadow]) => `${shadow} rgba(${rimLight.r}, ${rimLight.g}, ${rimLight.b}, ${(0.25 * weight / lit).toFixed(3)})`)
+      .join(', '));
     root.style.setProperty('--accent-home', colors.homeAccent);
     root.style.setProperty('--accent-away', colors.awayAccent);
     root.style.setProperty('--text-home', colors.homeText);
