@@ -128,32 +128,35 @@ public sealed class LookWindowTests
         TimeSpan.FromSeconds(20));
 
     [Fact]
-    public void EveryColourRowIsInsideThePanelThatScrollsIt()
+    public void EveryColourRowIsInsideThePanelThatScrollsItAtEitherWidth()
     {
-        var column = MeasureColumnReach();
+        var measured = MeasureColumnReach();
 
-        // A row past the end of the panel comes first, because a column with no scroller at all would otherwise be
-        // described as a window that never laid out.
+        foreach (var column in measured)
+        {
+            // Every row inside the panel that scrolls it, in that panel's own coordinates, which scrolling does not
+            // move. The scroller's range is exactly that panel's height, so a row inside it is on screen while the
+            // column fits the view and one drag away once it does not; a row past its end is the case the three
+            // headings could have caused, reachable by no drag at all. Asserted before the lay-out check below,
+            // because a column with no scroller at all would otherwise be described as a window that never laid out.
+            Assert.True(
+                column.Problems.Length == 0,
+                $"{column.Where}: in a {Math.Round(column.ViewportHeight)} tall view of a {Math.Round(column.ExtentHeight)} tall panel: {string.Join("; ", column.Problems)}");
 
-        // Every row inside the panel that scrolls it, in that panel's own coordinates, which scrolling does not move.
-        // The scroller's range is exactly that panel's height, so a row inside it is on screen while the column fits
-        // the view — 536 of it seen through 570 today — and one drag away once it does not; a row past its end is the
-        // case the three headings could have caused, reachable by no drag at all.
-        Assert.True(
-            column.Problems.Length == 0,
-            $"in a {Math.Round(column.ViewportHeight)} tall view of a {Math.Round(column.ExtentHeight)} tall panel: {string.Join("; ", column.Problems)}");
-
-        // With every row inside its panel, a view that never laid out would still pass the check above: the first row
-        // collapsed and the column inside it.
-        Assert.True(
-            column.ViewportHeight > 200,
-            $"the column's visible part is {column.ViewportHeight} tall, so the window never laid out");
+            // With every row inside its panel, a view that never laid out would still pass the check above: the first
+            // row collapsed and the column inside it.
+            Assert.True(
+                column.ViewportHeight > 200,
+                $"{column.Where}: the column's visible part is {column.ViewportHeight} tall, so the window never laid out");
+        }
     }
 
     /// <summary>
-    /// Where each colour row's box sits inside the panel that scrolls it, and whether there is still such a panel.
+    /// Where each colour row's box sits inside the panel that scrolls it, and whether there is still such a panel —
+    /// measured twice, because the axes meet: narrowing to the minimum wraps the header, which shortens the view the
+    /// column has to fit in without making the column any shorter.
     /// </summary>
-    private static ReachMeasure MeasureColumnReach() => InWindow(window =>
+    private static ReachMeasure[] MeasureColumnReach() => InWindow(window =>
         {
             var labels = TextBlocks(window)
                 .Where(block => LookColumn.InDrawnOrder.Contains(block.Text))
@@ -163,18 +166,30 @@ public sealed class LookWindowTests
             // its template, so the first one in the tree is not the one that moves the column.
             var scroller = Ancestors(labels[0]).OfType<ScrollViewer>().FirstOrDefault();
             if (scroller is null || scroller.Content is not FrameworkElement content)
-                return new ReachMeasure(0, 0, new[] { "the colour column is no longer inside a scroll viewer" });
+                return new[] { new ReachMeasure("the window", 0, 0, new[] { "the colour column is no longer inside a scroll viewer" }) };
 
-            var problems = labels
-                .Select(label => (label.Text, Box: (FrameworkElement)RowOf(label)))
-                .Select(row => (row.Text, Bottom: row.Box.TransformToAncestor(content)
-                    .TransformBounds(new Rect(new Point(0, 0), row.Box.RenderSize)).Bottom))
-                .Where(row => row.Bottom > scroller.ExtentHeight + 0.5)
-                .Select(row =>
-                    $"{row.Text} ends {Math.Round(row.Bottom)} down a {Math.Round(scroller.ExtentHeight)} tall panel")
-                .ToArray();
+            ReachMeasure At(string where)
+            {
+                var problems = labels
+                    .Select(label => (label.Text, Box: (FrameworkElement)RowOf(label)))
+                    .Select(row => (row.Text, Bottom: row.Box.TransformToAncestor(content)
+                        .TransformBounds(new Rect(new Point(0, 0), row.Box.RenderSize)).Bottom))
+                    .Where(row => row.Bottom > scroller.ExtentHeight + 0.5)
+                    .Select(row =>
+                        $"{row.Text} ends {Math.Round(row.Bottom)} down a {Math.Round(scroller.ExtentHeight)} tall panel")
+                    .ToArray();
 
-            return new ReachMeasure(scroller.ViewportHeight, scroller.ExtentHeight, problems);
+                return new ReachMeasure(where, scroller.ViewportHeight, scroller.ExtentHeight, problems);
+            }
+
+            var asOpened = At("as it opens");
+            if (window.MinWidth <= 0)
+                return new[] { asOpened };
+
+            window.Width = window.MinWidth;
+            window.UpdateLayout();
+
+            return new[] { asOpened, At($"at its {window.MinWidth:0} wide minimum") };
         });
 
     /// <summary>The colour column's own child the text sits in: a row's box, or a heading's ContentControl.</summary>
@@ -295,7 +310,7 @@ public sealed class LookWindowTests
 
     private sealed record Entry(string Text, double Top, double FontSize, FontWeight FontWeight);
 
-    private sealed record ReachMeasure(double ViewportHeight, double ExtentHeight, string[] Problems);
+    private sealed record ReachMeasure(string Where, double ViewportHeight, double ExtentHeight, string[] Problems);
 
     private sealed record WidthMeasure(double Minimum, string[] Problems);
 }

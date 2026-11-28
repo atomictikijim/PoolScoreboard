@@ -304,6 +304,19 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The two axes measured together
+
+- The reach check only ran at the window as it opens (1000 wide), while the minimum-width check only looked sideways.
+  Narrowing to 560 wraps the header by one line, which shortens the scroll viewer without shortening the colour column,
+  so the vertical and horizontal limits meet there and neither test saw them together.
+- `MeasureColumnReach` now measures twice inside one window — as opened, then resized to `MinWidth` — and the fact
+  asserts both, naming which width each result came from. Numbers at the shipped window: column ends 536; the view is
+  570 tall as it opens and 554 at the 560 minimum, so it still fits (18px spare) and nothing new has to scroll.
+- Proved that the second measurement is the narrow window's and not a repeat: at height 735 with the vertical scrollbar
+  disabled, the 545-tall view at 1000 wide still holds the 536-tall column, while the header's wrap at 560 leaves 529
+  and the run fails with "at its 560 wide minimum: in a 529 tall view of a 529 tall panel: Centre Text ends 536 …".
+  Reverted afterwards. 0.52.18 — 197 Core + 47 Overlay + 242 Controller, 0 warnings.
+
 ### 2026-11-28 — Both columns hold their width at the minimum
 
 - The minimum-width check covered only the colour column, though the style column's rows are fixed-width too: 90px
