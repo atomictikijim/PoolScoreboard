@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -21,6 +22,9 @@ public sealed class LookWindowTests
     /// The smallest a control can be drawn and still be used: seven hex characters, or a drag across a slider's range.
     /// </summary>
     private const double UsableWidth = 60;
+
+    /// <summary>A colour as the profile stores it, and so the longest value a hex box has to show.</summary>
+    private const string LongestHexValue = "#ffffff";
 
     /// <summary>
     /// The two columns and their rows, named by the labels the screen gives them: the colour column's eleven, and the
@@ -324,6 +328,84 @@ public sealed class LookWindowTests
             measured.Problems.Length == 0,
             $"at the {measured.Minimum} wide minimum: {string.Join("; ", measured.Problems)}");
     }
+
+    /// <summary>
+    /// The text inside the cells, which the width check above cannot see: it measures rows and the controls laid out in
+    /// them, and a label is neither. A fixed cell plus a <see cref="TextBlock" /> that lays its whole line out whatever
+    /// it is given is a row that fits its column with a label clipped, or painted over the 8px gap and the hex box
+    /// beside it — and the hex box's 60px floor is a floor on the box, not on the seven characters it has to show.
+    /// </summary>
+    [Fact]
+    public void TheRowLabelsAndHexValuesFitTheirCellsAtTheMinimumWidth()
+    {
+        var measured = InWindow(window =>
+        {
+            window.Width = window.MinWidth;
+            window.UpdateLayout();
+
+            var labels = TextBlocks(window).ToArray();
+            var problems = new List<string>();
+
+            // Both columns, because both give their labels a fixed cell: 120px of a colour row, 90px of a style one.
+            foreach (var rowLabel in Columns.SelectMany(column => column.Rows))
+            {
+                var label = labels.First(block => block.Text == rowLabel);
+                var row = (Grid)RowOf(label);
+                var cell = row.ColumnDefinitions[Grid.GetColumn(label)].ActualWidth;
+
+                if (TextWidth(label) > cell + 0.5)
+                {
+                    problems.Add(
+                        $"{rowLabel}: the label needs {Math.Round(TextWidth(label))} of its {Math.Round(cell)} wide cell");
+                }
+
+                // The colour rows' hex boxes, measured against what the box itself leaves the text: a border and
+                // padding that grow eat the characters without the box's own width changing. The value measured is
+                // a full colour rather than the bound one, because the window is built here with no view model and
+                // every box is empty — what a hex box has to show is the seven characters the profile stores.
+                foreach (var box in row.Children.OfType<TextBox>())
+                {
+                    var area = ContentWidth(box);
+                    var text = TextWidth(LongestHexValue, box);
+
+                    if (text > area + 0.5)
+                        problems.Add($"{rowLabel}: {LongestHexValue} needs {Math.Round(text)} of the {Math.Round(area)} its hex box leaves it");
+                }
+            }
+
+            return new WidthMeasure(window.MinWidth, problems.ToArray());
+        });
+
+        Assert.True(
+            measured.Problems.Length == 0,
+            $"at the {measured.Minimum:0} wide minimum: {string.Join("; ", measured.Problems)}");
+    }
+
+    /// <summary>How much room a label's text needs, unwrapped and untrimmed.</summary>
+    private static double TextWidth(TextBlock block) => TextWidth(
+        block.Text, block.FontFamily, block.FontStyle, block.FontWeight, block.FontStretch, block.FontSize, block);
+
+    /// <summary>How much room a value needs in a text box, at the font that box draws it in.</summary>
+    private static double TextWidth(string text, TextBox box) => TextWidth(
+        text, box.FontFamily, box.FontStyle, box.FontWeight, box.FontStretch, box.FontSize, box);
+
+    private static double TextWidth(
+        string text, FontFamily family, FontStyle style, FontWeight weight, FontStretch stretch, double size, Visual dpiFrom) =>
+        new FormattedText(
+            text,
+            CultureInfo.CurrentCulture,
+            FlowDirection.LeftToRight,
+            new Typeface(family, style, weight, stretch),
+            size,
+            Brushes.Black,
+            VisualTreeHelper.GetDpi(dpiFrom).PixelsPerDip).WidthIncludingTrailingWhitespace;
+
+    /// <summary>The room a text box leaves its text, inside its border and its padding: the content host is the width
+    /// of the box inside the border, and the padding is taken out of the host's own content rather than its size.</summary>
+    private static double ContentWidth(TextBox box) =>
+        box.Template.FindName("PART_ContentHost", box) is Control host
+            ? host.ActualWidth - host.Padding.Left - host.Padding.Right
+            : 0;
 
     /// <summary>Which part of a row a control is, for the test's message.</summary>
     private static string PartOf(FrameworkElement element) => element switch

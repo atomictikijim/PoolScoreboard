@@ -304,6 +304,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The text inside the cells, not just the boxes
+
+- The width check measures rows and the controls laid out in them, so the labels were the one element in every row
+  nothing had ever measured — 14px text in a fixed 120px cell (90px in the style rows), with no wrapping or trimming.
+- `TheRowLabelsAndHexValuesFitTheirCellsAtTheMinimumWidth` measures both columns at 560: the label against the cell of
+  the column it sits in (`Grid.GetColumn`, so a label that moves is measured where it is), and each hex box against the
+  room it leaves its text. Numbers: the colour labels need 61-119 of 120, the tightest being Centre Background at 119,
+  so they fit with 1px to spare; the style labels need 71-73 of 90; a seven-character `#ffffff` needs 30 of the 59 the
+  box leaves inside its border and padding (box 77 at this width). Text is measured with `FormattedText` at each
+  control's font, because a TextBlock lays out its whole line and so reports what it needs rather than what it has.
+- Two things the first draft got wrong, both caught before the guard was trusted: the hex boxes are empty in a test
+  window (no view model), so measuring the bound text was a vacuous 0/75 — it measures a sample colour now; and the
+  content host's width excludes only the border, the padding being taken out of the host's own content, so the area was
+  16px too generous and a padding mutation passed.
+- Proved three ways, reverted and cmp-checked: the colour label cell at 100 fails (115, 111, 119), the style cell at 70
+  fails (71, 73), and the hex box's padding at 40 a side fails (30 of the -5 left). 0.52.22 — 197 Core + 47 Overlay +
+  244 Controller, 0 warnings.
+
 ### 2026-11-28 — The header check measured at the lines that clip
 
 - Re-read the header check. Its vertical assertion compared the text's bottom with the panel's top, which is 16px of
