@@ -304,6 +304,22 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — The header that only wraps when narrow
+
+- The header was the one part of the window nothing measured. It is a StackPanel in the window's Auto row, and at the
+  560 minimum its description takes a second line, so the tallest the header ever gets is a size only the narrow window
+  asks for — and nothing would have noticed that row being given a height of its own, or the description being set not
+  to wrap.
+- `LookWindowTests.TheHeaderWrapsAboveTheFirstGroupAtTheMinimumWidth` sets the window to that minimum and reads the real
+  header: its box is exactly the window's 526px of content wide, ends 83 down, with the panel that scrolls the column at
+  99 and HOME at 122. Two assertions — the box inside the content's edge, and its bottom above the panel's top. The
+  second is against the panel rather than against HOME because a header row a line short clips the wrapped text inside
+  itself yet still ends that clipped text above HOME, which is how the first draft of the check passed a clipped header.
+- Proved both ways. A fixed 40px header row fails with "at 560 wide the header ends 83 down, past the 76 where the panel
+  above HOME (100) starts, so the wrapped lines are clipped or drawn over the column"; `TextWrapping="NoWrap"` fails
+  with "the header runs to 830 of 526 … so it is clipped rather than wrapped". Reverted after each and cmp-checked.
+  0.52.20 — 197 Core + 47 Overlay + 243 Controller, 0 warnings.
+
 ### 2026-11-28 — The narrow measurement is not optional
 
 - Dropped the `MinWidth <= 0` early return from `MeasureColumnReach`: no mutation exercised it, and a window whose

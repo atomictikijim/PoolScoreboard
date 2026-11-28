@@ -80,6 +80,53 @@ public sealed class LookWindowTests
     }
 
     /// <summary>
+    /// At the minimum width the description under LOOK runs out of room on one line and wraps, which makes the header
+    /// taller — and nothing else on the window notices, because the row above the column is sized to whatever the
+    /// header needs. What has to hold is that the wrapped header still finishes above the column's first group: a header
+    /// row given a fixed height clips the last line or paints it across HOME, and a description that stops wrapping runs
+    /// past the window's right edge, where the column's scroller — which never goes sideways — cannot reach it.
+    /// </summary>
+    [Fact]
+    public void TheHeaderWrapsAboveTheFirstGroupAtTheMinimumWidth()
+    {
+        var measured = InWindow(window =>
+        {
+            window.Width = window.MinWidth;
+            window.UpdateLayout();
+
+            var description = TextBlocks(window)
+                .First(block => block.Text.StartsWith("How the score bar looks", StringComparison.Ordinal));
+            var group = (FrameworkElement)RowOf(
+                TextBlocks(window).First(block => block.Text == LookColumn.Headings[0]));
+            var panel = Ancestors(group).OfType<ScrollViewer>().First();
+
+            // The window's own content area: the header's StackPanel sits in the window's outer Grid, whose margin is
+            // what an unwrapped line has to stay inside of.
+            var content = (FrameworkElement)VisualTreeHelper.GetParent(
+                VisualTreeHelper.GetParent(description)!)!;
+
+            return new HeaderMeasure(
+                window.MinWidth,
+                Bounds(description, window),
+                Bounds(content, window).Right,
+                Bounds(group, window).Top,
+                Bounds(panel, window).Top);
+        });
+
+        Assert.True(
+            measured.Header.Right <= measured.ContentRight + 0.5,
+            $"at {measured.Width} wide the header runs to {Math.Round(measured.Header.Right)} of {Math.Round(measured.ContentRight)}, ends at {Math.Round(measured.Header.Bottom)} with {LookColumn.Headings[0]} at {Math.Round(measured.GroupTop)} below a panel starting at {Math.Round(measured.PanelTop)}, so it is clipped rather than wrapped");
+
+        // The header's row is Auto, so a taller header pushes the panel down rather than being given less room than it
+        // needs. Measured against the panel's top rather than against HOME: a header row a line too short clips the
+        // wrapped text inside itself, and a row 39px short still ends that clipped text above HOME — the panel's top is
+        // the line past which the header is drawn over the column rather than above it.
+        Assert.True(
+            measured.Header.Bottom <= measured.PanelTop,
+            $"at {measured.Width} wide the header ends {Math.Round(measured.Header.Bottom)} down, past the {Math.Round(measured.PanelTop)} where the panel above {LookColumn.Headings[0]} ({Math.Round(measured.GroupTop)}) starts, so the wrapped lines are clipped or drawn over the column");
+    }
+
+    /// <summary>
     /// The colour column in the order the window draws it, with the top of each label relative to the window and the
     /// font it ended up with.
     /// </summary>
@@ -311,4 +358,6 @@ public sealed class LookWindowTests
     private sealed record ReachMeasure(string Where, double ViewportHeight, double ExtentHeight, string[] Problems);
 
     private sealed record WidthMeasure(double Minimum, string[] Problems);
+
+    private sealed record HeaderMeasure(double Width, Rect Header, double ContentRight, double GroupTop, double PanelTop);
 }
