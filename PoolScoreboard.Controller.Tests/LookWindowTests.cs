@@ -17,6 +17,22 @@ namespace PoolScoreboard.Controller.Tests;
 /// </summary>
 public sealed class LookWindowTests
 {
+    /// <summary>
+    /// The smallest a control can be drawn and still be used: seven hex characters, or a drag across a slider's range.
+    /// </summary>
+    private const double UsableWidth = 60;
+
+    /// <summary>
+    /// The two columns and their rows, named by the labels the screen gives them: the colour column's eleven, and the
+    /// style column's five slider rows — the check box and the two pickers beneath them stretch with the column and
+    /// have no fixed part to lose.
+    /// </summary>
+    private static readonly (string Heading, string[] Rows)[] Columns =
+    [
+        (LookColumn.SectionHeading, LookColumn.Labels),
+        ("SCOREBOARD STYLE", ["Roundness", "Skew", "Scale", "Light Angle", "Light Depth"]),
+    ];
+
     [Fact]
     public void TheColourColumnReadsAsTheThreeGroupsWithTheSameGapAtBothSeams()
     {
@@ -175,87 +191,82 @@ public sealed class LookWindowTests
         Math.Round(((FrameworkElement)element).TransformToAncestor(window).Transform(new Point(0, 0)).Y, 1);
 
     [Fact]
-    public void EveryColourRowFitsTheWindowsWidthAtItsMinimum()
+    public void BothColumnsFitTheWindowsWidthAtItsMinimum()
     {
         var measured = InWindow(window =>
         {
-            // Without a minimum the window can be dragged narrower than a row's label, gaps and swatch already need,
-            // and the scroller never goes sideways, so a clipped swatch is gone rather than a drag away.
+            // Without a minimum the window can be dragged narrower than a row's fixed parts already need, and the
+            // scroller never goes sideways, so a clipped swatch or slider is gone rather than a drag away.
             if (window.MinWidth <= 0)
-                return new WidthMeasure(0, 0, new[] { "the look window has no minimum width" });
+                return new WidthMeasure(0, new[] { "the look window has no minimum width" });
 
             window.Width = window.MinWidth;
             window.UpdateLayout();
 
-            var labels = TextBlocks(window)
-                .Where(block => LookColumn.InDrawnOrder.Contains(block.Text))
-                .ToArray();
-            var scroller = Ancestors(labels[0]).OfType<ScrollViewer>().First();
-            var content = (FrameworkElement)scroller.Content;
-
-            // The colour column itself, which is what a row has to fit: the window is wide enough for the row's fixed
-            // parts long before the column is, and a grid does not clip its children, so a narrow column paints them
-            // over the spacer and the style column rather than losing them.
-            var colourColumn = (FrameworkElement)VisualTreeHelper.GetParent(RowOf(labels[0]))!;
-            var columnBounds = colourColumn.TransformToAncestor(content)
-                .TransformBounds(new Rect(new Point(0, 0), colourColumn.RenderSize));
-
+            var labels = TextBlocks(window).ToArray();
             var problems = new List<string>();
-            foreach (var label in labels)
+
+            // Both columns, because neither scrolls sideways. Rows and the controls laid out in them are what can be
+            // clipped — a row is a label, two gaps and a control, so the control is the part that goes first — while
+            // the check box and the two pickers below the sliders stretch with the column and cannot be.
+            foreach (var (heading, rowLabels) in Columns)
             {
-                var row = (FrameworkElement)RowOf(label);
+                // The column is the heading's own parent, and it is what a row has to fit: the window is wide enough
+                // for a row's fixed parts long before the column is, and a grid paints an overflowing row over the
+                // spacer rather than clipping it, so only the column's edge tells the truth.
+                var column = (FrameworkElement)VisualTreeHelper.GetParent(
+                    labels.First(block => block.Text == heading))!;
+                var columnBounds = Bounds(column, window);
 
-                // The row's box first, then the hex box and swatch inside it: only the innermost of them shows which
-                // of the three is the one that does not fit.
-                foreach (var element in new FrameworkElement[] { row }
-                             .Concat(Descendants(row).OfType<TextBox>())
-                             .Concat(Descendants(row).OfType<Button>()))
+                foreach (var rowLabel in rowLabels)
                 {
-                    var bounds = element.TransformToAncestor(content)
-                        .TransformBounds(new Rect(new Point(0, 0), element.RenderSize));
+                    var row = (FrameworkElement)RowOf(labels.First(block => block.Text == rowLabel));
 
-                    if (bounds.Left < columnBounds.Left - 0.5 || bounds.Right > columnBounds.Right + 0.5)
+                    // The row's own box, then the controls in it: only the innermost of them shows which of them is
+                    // the one that does not fit, while the row's label is what the wider controls beside it push past
+                    // the edge and so has nothing of its own to report.
+                    foreach (var element in new[] { row }.Concat(
+                                 ((Panel)row).Children.OfType<FrameworkElement>()
+                                     .Where(child => child is TextBox or Slider or Button)))
                     {
-                        problems.Add(
-                            $"{label.Text}'s {PartOf(element)} runs to {Math.Round(bounds.Right)} of a {Math.Round(columnBounds.Right)} wide column");
-                    }
+                        var bounds = Bounds(element, window);
 
-                    // Fit is not enough on its own: a hex box squeezed to nothing is not clipped, and cannot be read
-                    // or pasted into either. Seven characters and the style's 16px of padding need roughly this.
-                    if (element is TextBox && element.ActualWidth < 60)
-                    {
-                        problems.Add($"{label.Text}'s hex box is only {Math.Round(element.ActualWidth)} wide");
+                        if (bounds.Left < columnBounds.Left - 0.5 || bounds.Right > columnBounds.Right + 0.5)
+                        {
+                            problems.Add(
+                                $"{rowLabel}: {PartOf(element)} runs to {Math.Round(bounds.Right)} of a {Math.Round(columnBounds.Right)} wide {heading} column");
+                        }
+
+                        // Fitting is not enough on its own: a hex box squeezed to nothing is not clipped, and cannot
+                        // be read or pasted into either, and a slider a few pixels wide cannot be dragged.
+                        if (element is TextBox or Slider && element.ActualWidth < UsableWidth)
+                        {
+                            problems.Add($"{rowLabel}: {PartOf(element)} is only {Math.Round(element.ActualWidth)} wide");
+                        }
                     }
                 }
             }
 
-            return new WidthMeasure(window.MinWidth, columnBounds.Width, problems.ToArray());
+            return new WidthMeasure(window.MinWidth, problems.ToArray());
         });
 
         Assert.True(
             measured.Problems.Length == 0,
-            $"at the {measured.Minimum} wide minimum, a column {Math.Round(measured.ColumnWidth)} wide: {string.Join("; ", measured.Problems)}");
+            $"at the {measured.Minimum} wide minimum: {string.Join("; ", measured.Problems)}");
     }
 
+    /// <summary>Which part of a row a control is, for the test's message.</summary>
     private static string PartOf(FrameworkElement element) => element switch
     {
+        Grid => "row",
         TextBox => "hex box",
+        Slider => "slider",
         Button => "swatch",
-        _ => "row",
+        _ => "control",
     };
 
-    /// <summary>Every visual descendant of <paramref name="root"/>, templates' contents included.</summary>
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
-    {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
-        {
-            var child = VisualTreeHelper.GetChild(root, index);
-            yield return child;
-
-            foreach (var nested in Descendants(child))
-                yield return nested;
-        }
-    }
+    private static Rect Bounds(FrameworkElement element, Visual ancestor) =>
+        element.TransformToAncestor(ancestor).TransformBounds(new Rect(new Point(0, 0), element.RenderSize));
 
     /// <summary>The element's visual ancestors, nearest first.</summary>
     private static IEnumerable<DependencyObject> Ancestors(DependencyObject element)
@@ -286,5 +297,5 @@ public sealed class LookWindowTests
 
     private sealed record ReachMeasure(double ViewportHeight, double ExtentHeight, string[] Problems);
 
-    private sealed record WidthMeasure(double Minimum, double ColumnWidth, string[] Problems);
+    private sealed record WidthMeasure(double Minimum, string[] Problems);
 }

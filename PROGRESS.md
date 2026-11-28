@@ -304,6 +304,22 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — Both columns hold their width at the minimum
+
+- The minimum-width check covered only the colour column, though the style column's rows are fixed-width too: 90px
+  label + 8 + slider + 8 + 36px readout, so its slider is the part that goes first, exactly as the hex box is on the
+  left. `LookWindowTests.BothColumnsFitTheWindowsWidthAtItsMinimum` now measures both, row by row, against each
+  column's own edge and holds the hex boxes and sliders to 60px.
+- A first version walked every visual descendant of each column. It failed at the shipped 560 because the two style
+  pickers' templates each contain a hidden `PART_EditableTextBox`, reported as a 6px "hex box", and at 300 it printed
+  a hundred lines of template fragments. It is the rows that matter, so the measurement is each row's box plus the
+  controls laid out directly in it, named by the row's own label.
+- Proved, then reverted: at 440 every hex box reports 8 wide and all five sliders 26 wide; at 300 both columns overrun
+  ("Home Background: swatch runs to 180 of a 118 wide COLOR THEME column"; "Roundness: row runs to 292 of a 249 wide
+  SCOREBOARD STYLE column"); with no `MinWidth` it still reports that first. The `Descendants` walk, a `Describe`
+  helper and the second geometry field on the record went with the rewrite. 0.52.17 — 197 Core + 47 Overlay + 242
+  Controller, 0 warnings.
+
 ### 2026-11-28 — The colour column's second axis
 
 - Measured the rows across widths on the real window: the two colour/style columns are equal stars, and a colour row

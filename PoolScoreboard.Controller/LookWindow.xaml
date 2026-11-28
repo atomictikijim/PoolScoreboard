@@ -1,7 +1,8 @@
-<!-- Two equal star columns, so the window's minimum width is what each of them gets: 560 leaves a column 237 wide,
-     and a colour row's 120px label, two 8px gaps and 24px swatch leave 77px of hex box inside that. Below about 440
-     the column falls under the 160px those fixed parts need and the swatch is clipped, and the scroller never goes
-     sideways, so a clipped swatch could not be reached at all. -->
+<!-- Two equal star columns, so the minimum width is what each of them gets: 560 leaves a column 237 wide, which is
+     77px of hex box beside a colour row's 120px label, gaps and 24px swatch, and 95px of slider beside a style row's
+     90px label, gaps and 36px readout. Narrower and the boxes and sliders shrink to nothing, then the columns fall
+     under the 160 and 142px their fixed parts already take and paint over each other — and the scroller never goes
+     sideways, so a swatch past the edge could not be reached at all. -->
 <Window x:Class="PoolScoreboard.Controller.LookWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
