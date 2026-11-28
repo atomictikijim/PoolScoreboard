@@ -304,6 +304,21 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-28 — Every colour row is on the window or a scroll away
+
+- The three group headings were added above rows that were already near the bottom of the look window, and nothing
+  checked what the added height did to the centre pair. `LookWindowTests.EveryColourRowIsInsideTheWindowOrReachableByScrolling`
+  now does: each of the eleven rows and three headings is brought to the top of the scroll viewer's view in turn, and
+  fails either if the row cannot be shown there or if the column ends past the panel's extent, which is a column cut
+  off rather than scrolled.
+- Measured at the shipped 760-tall window: the column ends at 536 in a 544-tall panel, seen through a 570-tall view —
+  it fits with room to spare, so the centre pair was not pushed out. Both paths were still proved by mutation, then
+  reverted: a 500-tall window passes, the rows scrolling into view as an operator would reach them; the same window
+  with `VerticalScrollBarVisibility` set to `Disabled` fails with "Away Accent ends 331 down a 310 tall panel; …;
+  Centre Text ends 536 down a 310 tall panel".
+- The two window facts share one `InWindow` helper for building, showing and closing the window, so the reach check
+  does not carry a second copy of that setup. 0.52.14 — 197 Core + 47 Overlay + 241 Controller, 0 warnings.
+
 ### 2026-11-28 — One description of the colour column, and one place that proves its order
 
 - Reviewing the last change: `LookScreenTests.EachSidesColoursSitTogetherOnTheLookWindow` read the labels' positions

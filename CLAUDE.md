@@ -179,7 +179,7 @@ dotnet clean
   name by three `ContentControl`s — the setup table's shared cells in miniature. `LookScreenTests` keeps the naming
   honest (every theming label on that window, none back on `MainWindow.xaml`, one definition of the heading style, and
   the window handed `this`), while `LookWindowTests` builds the real window and reads its layout: the column in order,
-  both seams the same 50px against a 44px row pitch, and the group headings at 11px semibold under a 12px COLOR THEME.
+  both seams the same 50px against a 44px row pitch, the group headings at 11px semibold under a 12px COLOR THEME, and all eleven rows reachable — each row brought to the top of the scroll viewer's view in turn, and reported if the column is cut off rather than scrolled to. That last one is because the three headings are rows the column did not have before, and nothing else would have noticed the centre pair slipping below the fold: they fit a 760-tall window today, 536 of column in a 544 panel seen through a 570 view.
   Order is the window test's to prove alone — a second check that read the labels' positions out of the markup passed
   while the window laid the column out wrongly, which is why it no longer exists. Both read the column from one
   `LookColumn` list in the tests, so a row added to the screen is added in one place. The app's converters live in

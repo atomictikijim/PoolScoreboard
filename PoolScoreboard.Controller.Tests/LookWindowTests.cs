@@ -64,10 +64,27 @@ public sealed class LookWindowTests
     }
 
     /// <summary>
-    /// Shows the window well off the visible desktop and hands back the colour column in the order the window draws
-    /// it, with the top of each label relative to the window and the font it ended up with.
+    /// The colour column in the order the window draws it, with the top of each label relative to the window and the
+    /// font it ended up with.
     /// </summary>
-    private static Entry[] ReadColumn() => WpfTestThread.InvokeWithin(
+    private static Entry[] ReadColumn() => InWindow(window =>
+        // Measured by the row's own box rather than by the text inside it: a heading's 11px line is shorter than a
+        // row's 14px one, so their tops would differ by more than the space between them.
+        TextBlocks(window)
+            .Where(block => LookColumn.InDrawnOrder.Contains(block.Text))
+            .Select(block => new Entry(
+                block.Text,
+                TopOf(RowOf(block), window),
+                block.FontSize,
+                block.FontWeight))
+            .OrderBy(entry => entry.Top)
+            .ToArray());
+
+    /// <summary>
+    /// Builds the window well off the visible desktop, shows it so its tree loads and its templates run, and hands it
+    /// to <paramref name="read"/> a layout later.
+    /// </summary>
+    private static T InWindow<T>(Func<LookWindow, T> read) => WpfTestThread.InvokeWithin(
         () =>
         {
             var window = new LookWindow
@@ -85,18 +102,7 @@ public sealed class LookWindowTests
                 // window has a handle, and the labels are bindings until then.
                 window.Show();
                 window.UpdateLayout();
-
-                // Measured by the row's own box rather than by the text inside it: a heading's 11px line is shorter
-                // than a row's 14px one, so their tops would differ by more than the space between them.
-                return TextBlocks(window)
-                    .Where(block => LookColumn.InDrawnOrder.Contains(block.Text))
-                    .Select(block => new Entry(
-                        block.Text,
-                        TopOf(RowOf(block), window),
-                        block.FontSize,
-                        block.FontWeight))
-                    .OrderBy(entry => entry.Top)
-                    .ToArray();
+                return read(window);
             }
             finally
             {
@@ -104,6 +110,74 @@ public sealed class LookWindowTests
             }
         },
         TimeSpan.FromSeconds(20));
+
+    [Fact]
+    public void EveryColourRowIsInsideTheWindowOrReachableByScrolling()
+    {
+        var measured = MeasureReach();
+
+        // A view that never laid out would let every row "fit": the first row collapsed and the column still inside it.
+        Assert.True(
+            measured.ViewportHeight > 200,
+            $"the column's visible part is {measured.ViewportHeight} tall, so the window never laid out");
+
+        // The three group headings went in above rows that were already near the bottom of a 760-tall window, so what
+        // the eleven colour rows need is proof they can be reached at all — whether the column fits in the view as it
+        // opens or the scroller has to move it up.
+        Assert.True(
+            measured.Unreachable.Length == 0,
+            $"in a {Math.Round(measured.ViewportHeight)} tall view of {Math.Round(measured.ExtentHeight)}, with the column ending at {Math.Round(measured.ColumnBottom)}: {string.Join("; ", measured.Unreachable)}");
+    }
+
+    /// <summary>
+    /// Each of the column's rows as an operator would reach it: the row's box brought to the top of the visible part,
+    /// or as close as the content allows, and measured again there.
+    /// </summary>
+    private static ReachMeasure MeasureReach() => InWindow(window =>
+        {
+            var labels = TextBlocks(window)
+                .Where(block => LookColumn.InDrawnOrder.Contains(block.Text))
+                .ToArray();
+
+            // Found from a row rather than by type: every TextBox in the column has a ScrollViewer of its own inside
+            // its template, so the first one in the tree is not the one that moves the column.
+            var scroller = Ancestors(labels[0]).OfType<ScrollViewer>().First();
+            var content = (FrameworkElement)scroller.Content;
+
+            var unreachable = new List<string>();
+            var lowest = 0.0;
+
+            foreach (var label in labels)
+            {
+                var row = (FrameworkElement)RowOf(label);
+                var inContent = row.TransformToAncestor(content)
+                    .TransformBounds(new Rect(new Point(0, 0), row.RenderSize));
+                lowest = Math.Max(lowest, inContent.Bottom);
+
+                // Cut off rather than scrolled to: the panel would have to be as tall as the column for the end of it
+                // to be reachable, which is what a column that outgrew its scroller in a fixed-height box looks like.
+                if (inContent.Bottom > scroller.ExtentHeight + 0.5)
+                {
+                    unreachable.Add(
+                        $"{label.Text} ends {Math.Round(inContent.Bottom)} down a {Math.Round(scroller.ExtentHeight)} tall panel");
+                    continue;
+                }
+
+                scroller.ScrollToVerticalOffset(Math.Min(inContent.Top, scroller.ScrollableHeight));
+                window.UpdateLayout();
+
+                var inView = row.TransformToAncestor(scroller)
+                    .TransformBounds(new Rect(new Point(0, 0), row.RenderSize));
+
+                if (inView.Top < -0.5 || inView.Bottom > scroller.ViewportHeight + 0.5)
+                {
+                    unreachable.Add(
+                        $"{label.Text} sits {Math.Round(inView.Top)}..{Math.Round(inView.Bottom)} of a {Math.Round(scroller.ViewportHeight)} tall view");
+                }
+            }
+
+            return new ReachMeasure(scroller.ViewportHeight, scroller.ExtentHeight, lowest, unreachable.ToArray());
+        });
 
     /// <summary>The colour column's own child the text sits in: a row's box, or a heading's ContentControl.</summary>
     private static DependencyObject RowOf(TextBlock block)
@@ -117,6 +191,17 @@ public sealed class LookWindowTests
 
     private static double TopOf(DependencyObject element, Window window) =>
         Math.Round(((FrameworkElement)element).TransformToAncestor(window).Transform(new Point(0, 0)).Y, 1);
+
+    /// <summary>The element's visual ancestors, nearest first.</summary>
+    private static IEnumerable<DependencyObject> Ancestors(DependencyObject element)
+    {
+        for (var parent = VisualTreeHelper.GetParent(element);
+             parent is not null;
+             parent = VisualTreeHelper.GetParent(parent))
+        {
+            yield return parent;
+        }
+    }
 
     /// <summary>Every TextBlock the window has drawn, its templates' contents included.</summary>
     private static IEnumerable<TextBlock> TextBlocks(DependencyObject root)
@@ -133,4 +218,10 @@ public sealed class LookWindowTests
     }
 
     private sealed record Entry(string Text, double Top, double FontSize, FontWeight FontWeight);
+
+    private sealed record ReachMeasure(
+        double ViewportHeight,
+        double ExtentHeight,
+        double ColumnBottom,
+        string[] Unreachable);
 }
