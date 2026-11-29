@@ -304,6 +304,22 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The floor's six rows, asserted at last
+
+- The renderer's floor shot takes its height from `window.MinHeight` instead of a restated 540, so moving the floor
+  moves the picture with it; no height number is left in `LookWindowShots`.
+- New fact `TheFloorShowsSixWholeColourRowsAndTheStyleColumnsLastControl`, covering the claim the docs made and
+  nothing checked: from the top at the floor, six whole colour rows — counted as the rows that carry a hex box, so
+  the headings are not rows — the seventh not starting inside the view, so the fold is in the gap rather than
+  through a row, and the style column's lowest control (found, not named) inside it.
+- Proved four ways, each reverted and cmp-checked: a 480 floor fails both halves ("holds 4 whole colour rows";
+  "last control ends 312 down the 274 tall view"), colour rows stretched 10px leave five whole, the last picker
+  pushed 60px down ends 368 down a 334-tall view, and a 560 floor starts the seventh row (Away Text) 339 down a
+  354-tall view — 545 was tried first and passed, its view ending half a pixel before that row begins, which is
+  how tight the fold is at 540: the sixth row ends at 331, the view at 334, the seventh starts at 339.
+- 0.52.34 — 197 Core + 47 Overlay + 248 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The floor moves to 540
 
 - Compared the floor at 420, 480 and 540 in pictures: 420 shows four whole rows and cuts the End-Cap picker off

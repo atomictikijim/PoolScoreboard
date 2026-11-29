@@ -11,7 +11,7 @@ namespace PoolScoreboard.Controller.Tests;
 /// <summary>
 /// The one place the LOOK window is looked at rather than measured: it builds the real window bound to a real
 /// <see cref="GameViewModel" /> — through the same <see cref="LookWindowSurface" /> the layout guards use — and draws it
-/// at its default width, at the 560 minimum, at that minimum shortened to its 540 height floor, and at that minimum
+/// at its default width, at the 560 minimum, at that minimum shortened to its own `MinHeight`, and at that minimum
 /// with a lean and a larger scale, leaving four PNGs behind.
 /// <para>
 /// A picture of an unbound window is worse than none: every box, swatch and readout is empty, so it looks like a screen
@@ -42,15 +42,17 @@ public sealed class LookWindowShots
         var colours = ColoursInRowOrder(viewModel);
 
         // The floor is the shortest the window can be dragged, where the panel shows six of its eleven rows at a time:
-        // the one picture that can show the scroll the other three do without.
+        // the one picture that can show the scroll the other three do without. Its height is the window's own
+        // MinHeight rather than a number here, so moving the floor moves the picture with it instead of leaving a
+        // picture of a size the window no longer allows.
         var shots = new[]
             {
-                (Width: 1000, Height: (int?)null, File: "look-1000.png"),
-                (Width: 560, Height: (int?)null, File: "look-560.png"),
-                (Width: 560, Height: (int?)540, File: "look-560-floor.png"),
+                (Width: 1000, AtFloor: false, File: "look-1000.png"),
+                (Width: 560, AtFloor: false, File: "look-560.png"),
+                (Width: 560, AtFloor: true, File: "look-560-floor.png"),
             }
             .Select(shot => InWindow(
-                window => Render(window, shot.Width, shot.Height, Path.Combine(folder, shot.File)),
+                window => Render(window, shot.Width, shot.AtFloor, Path.Combine(folder, shot.File)),
                 window => window.DataContext = viewModel))
             .ToList();
 
@@ -60,7 +62,7 @@ public sealed class LookWindowShots
         viewModel.SkewAngleDegrees = -12;
         viewModel.OverallScale = 175;
         shots.Add(InWindow(
-            window => Render(window, 560, null, Path.Combine(folder, "look-560-lean.png")),
+            window => Render(window, 560, atFloor: false, Path.Combine(folder, "look-560-lean.png")),
             window => window.DataContext = viewModel));
 
         foreach (var shot in shots)
@@ -101,15 +103,15 @@ public sealed class LookWindowShots
     ];
 
     /// <summary>
-    /// Draws the shown window at <paramref name="width" /> and, when one is given, <paramref name="height" />, and reads
-    /// back the colours it is showing.
+    /// Draws the shown window at <paramref name="width" /> — shortened to its own minimum when
+    /// <paramref name="atFloor" />, so the floor is never a number restated here — and reads back the colours it shows.
     /// </summary>
-    private static Shot Render(LookWindow window, int width, int? height, string path)
+    private static Shot Render(LookWindow window, int width, bool atFloor, string path)
     {
         // Set after the window is shown, so the 560 picture is that window resized rather than a different one.
         window.Width = width;
-        if (height is { } tall)
-            window.Height = tall;
+        if (atFloor)
+            window.Height = window.MinHeight;
 
         window.UpdateLayout();
 
