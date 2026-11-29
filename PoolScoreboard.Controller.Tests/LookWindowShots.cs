@@ -26,16 +26,30 @@ namespace PoolScoreboard.Controller.Tests;
 /// </summary>
 public sealed class LookWindowShots
 {
-    /// <summary>The theme the picture is drawn with, in the order the colour column lists its boxes.</summary>
-    private static readonly string[] HexValuesInRowOrder =
+    /// <summary>
+    /// The colours the picture must show, in the order the colour column lists its boxes: read from the view model
+    /// rather than restated, so a theme changed on purpose is drawn and expected together instead of failing the
+    /// render for the wrong reason.
+    /// </summary>
+    private static string[] ColoursInRowOrder(GameViewModel viewModel) =>
     [
-        "#1a2332", "#00d4ff", "#f0f0f0", "#ffffff",
-        "#1a2332", "#00d4ff", "#f0f0f0", "#ffffff",
-        "#000000", "#ffffff",
+        viewModel.HomeBackgroundColor, viewModel.HomeAccentColor, viewModel.HomeTextColor, viewModel.HomeLightColor,
+        viewModel.AwayBackgroundColor, viewModel.AwayAccentColor, viewModel.AwayTextColor, viewModel.AwayLightColor,
+        viewModel.CenterBackgroundColor, viewModel.CenterTextColor,
     ];
 
-    /// <summary>What the five style readouts say at a fresh start, which is what the slider values are bound to.</summary>
-    private static readonly string[] Readouts = ["100", "0°", "100%", "180°", "50%"];
+    /// <summary>
+    /// What the five style readouts must say: the numbers are the properties the sliders are bound to, the suffixes
+    /// the formats the markup gives them, so a new default is expected as it is drawn.
+    /// </summary>
+    private static string[] ReadoutsOf(GameViewModel viewModel) =>
+    [
+        $"{viewModel.CornerRoundness}",
+        $"{viewModel.SkewAngleDegrees}°",
+        $"{viewModel.OverallScale}%",
+        $"{viewModel.GradientAngleDegrees}°",
+        $"{viewModel.GradientDepthPercent}%",
+    ];
 
     [Fact]
     public void TheWindowRendersItsBoundLookAtItsDefaultWidthAndAtTheMinimum()
@@ -60,6 +74,9 @@ public sealed class LookWindowShots
             clock: null,
             new SetupPresetStore(root));
 
+        var expectedColours = ColoursInRowOrder(viewModel);
+        var expectedReadouts = ReadoutsOf(viewModel);
+
         var shots = new[] { (Width: 1000, File: "look-1000.png"), (Width: 560, File: "look-560.png") }
             .Select(shot => WpfTestThread.InvokeWithin(
                 () => Render(viewModel, shot.Width, Path.Combine(folder, shot.File)),
@@ -68,19 +85,18 @@ public sealed class LookWindowShots
 
         foreach (var shot in shots)
         {
-            Assert.True(File.Exists(shot.Path), $"{shot.Path} was not written");
-            Assert.True(new FileInfo(shot.Path).Length > 0, $"{shot.Path} is empty");
+            Assert.True(new FileInfo(shot.Path) is { Exists: true, Length: > 0 }, $"{shot.Path} was not written");
 
             // The window the picture was taken of was bound, so the boxes and readouts are the ones an operator sees:
             // a window with no view model draws the same layout in the same place and shows nothing in either.
             Assert.True(
-                shot.HexValues.Length == HexValuesInRowOrder.Length,
-                $"{Path.GetFileName(shot.Path)} shows {shot.HexValues.Length} hex boxes of {HexValuesInRowOrder.Length}, so the window it drew was not bound to the view model");
+                shot.HexValues.Length == expectedColours.Length,
+                $"{Path.GetFileName(shot.Path)} shows {shot.HexValues.Length} hex boxes of {expectedColours.Length}, so the window it drew was not bound to the view model");
 
-            for (var index = 0; index < HexValuesInRowOrder.Length; index++)
-                Assert.Equal(HexValuesInRowOrder[index], shot.HexValues[index]);
+            for (var index = 0; index < expectedColours.Length; index++)
+                Assert.Equal(expectedColours[index], shot.HexValues[index]);
 
-            foreach (var readout in Readouts)
+            foreach (var readout in expectedReadouts)
                 Assert.Contains(readout, shot.Texts);
         }
 
@@ -115,10 +131,15 @@ public sealed class LookWindowShots
             var content = (FrameworkElement)window.Content;
             var dpi = VisualTreeHelper.GetDpi(content);
 
-            // The 20px margin the grid sits inside is shown around it rather than kept as a visual offset: rendering
-            // the element itself draws its content 20px in and cuts the same amount off the far side.
-            const double Margin = 20;
-            var page = new Rect(0, 0, content.ActualWidth + (2 * Margin), content.ActualHeight + (2 * Margin));
+            // The margin the grid sits inside is drawn around it rather than kept as a visual offset: rendering the
+            // element itself draws its content that far in and cuts the same amount off the far side. Read from the
+            // grid, so a margin changed in the markup moves the frame with it.
+            var margin = content.Margin;
+            var page = new Rect(
+                0,
+                0,
+                content.ActualWidth + margin.Left + margin.Right,
+                content.ActualHeight + margin.Top + margin.Bottom);
             var bitmap = new RenderTargetBitmap(
                 (int)Math.Ceiling(page.Width * dpi.DpiScaleX),
                 (int)Math.Ceiling(page.Height * dpi.DpiScaleY),
@@ -134,7 +155,9 @@ public sealed class LookWindowShots
                 // A VisualBrush maps the grid's own content bounds, so the brush carries no offset of its own; the
                 // rect it fills is exactly its size, so nothing is stretched either.
                 open.DrawRectangle(
-                    new VisualBrush(content), null, new Rect(Margin, Margin, content.ActualWidth, content.ActualHeight));
+                    new VisualBrush(content),
+                    null,
+                    new Rect(margin.Left, margin.Top, content.ActualWidth, content.ActualHeight));
             }
 
             bitmap.Render(drawing);

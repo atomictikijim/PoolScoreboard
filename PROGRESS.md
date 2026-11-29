@@ -304,6 +304,22 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The render's expectations come from the view model
+
+- `LookWindowShots` restated the theme's ten colours and the five readout strings as its own constants, so changing a
+  colour default on purpose — a legitimate theme change — failed the render on a hex value rather than on anything
+  being wrong. Both are read off the same `GameViewModel` the window binds to now: the colours in the column's row
+  order, the readouts from roundness, skew, scale, angle and depth with the suffixes the markup gives them. The guard
+  still catches what it exists for, because an unbound window shows none of them.
+- Proved both directions, each reverted and cmp-checked: with the theme set to `#123456` the render passes, and the
+  same run against a restated `#1a2332` fails `Expected: "#1a2332" Actual: "#123456"` — exactly the wrong reason this
+  change removes; dropping `DataContext = viewModel` still fails `look-1000.png shows 0 hex boxes of 10`.
+- Read again with fresh eyes and cut: the render's 20px frame was a constant of its own — the number behind the first
+  cropped pair — and now comes from the grid's own margin, so a margin changed in the markup moves the frame with it;
+  and the two file assertions are one (`new FileInfo(path) is { Exists: true, Length: > 0 }`). 0.52.25 — 197 Core +
+  47 Overlay + 245 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The look gets a picture, with a real view model behind it
 
 - First renders of `LookWindow` were of an unbound window: every hex box, swatch and readout empty, which looks like a
