@@ -271,8 +271,15 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   nothing at any width. The facts are one line each — `TheMatchRowsKeepAReadableNameInANarrowWindow`,
   `TheRecordTableKeepsAReadableNameInANarrowWindow`, `TheSetupFormStaysInsideANarrowWindow` and
   `TheNarrowPageIsWideEnoughToReadAndFitsItsLongestWord` — and all but the setup form measure a width worth reading, 100
-  points for a name (fifteen characters at 13px) or 340 for a line of the page, rather than what a narrow window clips:
-  the setup form keeps the containment claim because its table is fixed 1022 across and cannot be squeezed at any
+  points for a name (fifteen characters at 13px) or 340 for a line of the page, rather than what a narrow window clips —
+  and each of the two tables asks a second question a width cannot answer: `WindowSurface.Ellipsised` reads the seeded
+  name's own text against the cell it was given, because a column wide enough to read and a name still on screen are
+  different claims once the cell trims. Records seeds the eighteen-character name (121.3 against the 123.6 its floor
+  gives) and History the sixteen-character one its floor shows whole (108.4 of 109.8); the away name there ellipsises on
+  purpose, its 101.8 being the 8 points WON BY was not asked for. Both drifts that once passed every fact now fail:
+  the counts back at 52 leave the name 116 and it ends in an ellipsis, and the score at 90 leaves the home name 101.8,
+  over the 100 and still too narrow for sixteen characters. Those are the changes the pictures used to be the only
+  witness to. The setup form keeps the containment claim because its table is fixed 1022 across and cannot be squeezed at any
   width, so there is nothing to read there that a floor could improve. Two of those tables — History's and Records' —
   declare their columns twice, across the header and inside the template every row is built from, and a header over the
   wrong column is the one fault of a width change a picture cannot show: it still looks like a table. `WindowSurface.ColumnsOutOfLine`
@@ -288,7 +295,8 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   rows" while Records' stays green, each reverted and cmp-checked. Help's fact also asks the word rule on its own,
   `WindowSurface.OverlongWords`, which `Clipped` runs on the blocks it has already collected: one walk of the tree and
   one `TextBlocksIn` filter feed both, so a fact and the sweep cannot disagree about which words are too long, and the
-  word rule and its explanation are written once. They run over two shared helpers: `AtItsNarrowest` sets the width from `MinWidth` and
+  word rule and its explanation are written once. `Ellipsised` is the same shape for the opposite fault: `TextWidth`
+  against the cell's own width, one message naming both numbers and the name that no longer fits. They run over two shared helpers: `AtItsNarrowest` sets the width from `MinWidth` and
   refuses a window without one, and `Clipped` reports what a narrow window cuts — a control drawn past the content's
   edge, a line wider than the window, and a word too long for the box it wraps in, which paints past that box without
   widening it, while text that trims on purpose (a long name in a table cell) is left alone. `WindowFloorTests` stays a height guard on purpose: a

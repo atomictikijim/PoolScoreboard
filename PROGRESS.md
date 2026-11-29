@@ -304,6 +304,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — A name on screen, not just a column wide enough
+
+- The narrow facts asked for 100 points and nothing more, so a width change could take eight points off a name column
+  and pass every check while the name lost a character to the ellipsis. `WindowSurface.Ellipsised` reads the cell's own
+  text width against the width the column gives it, and both narrow facts now ask it of the name their seed shows.
+- Seeded names sized to the floors rather than to convenience: Records keeps "Alexandra Longname", 121.3 points in the
+  123.6 its floor gives; History keeps "Bartholomew Long", 108.4 of 109.8, which is the longest name its floor shows
+  whole and the one UAT already asks an operator to read. History's away name still ellipsises by design — its 101.8 is
+  the 8 points WON BY has no slack to give.
+- Records' fact returned early on the ellipsis-free path; it builds a list now, so all three of its claims report
+  together.
+- Proved by stealing exactly what used to pass, each reverted cmp-clean and rebuilt: the counts back at 52 (both grids)
+  fails only with "'Alexandra Longname' needs 121 points and its column gives 116, so it ends in an ellipsis" — the
+  column is still 115.6, over the 100 the fact asks for; History's score at 90 (both grids) fails only with
+  "'Bartholomew Long' needs 108 points and its column gives 107" — still 101.8, over the 100. Committed passes both.
+- 0.52.60 — 197 Core + 47 Overlay + 262 Controller, 0 warnings.
+
+
 ### 2026-11-29 — One walk for the header-and-rows check
 
 - The two column facts were the same ten lines with a different window, list and heading. `ColumnsOutOfLine` now takes

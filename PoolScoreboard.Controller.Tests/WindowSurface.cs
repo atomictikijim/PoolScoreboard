@@ -287,6 +287,20 @@ internal static class WindowSurface
         _ => control.GetType().Name,
     };
 
+    /// <summary>
+    /// Whether a cell is showing its text in full. A cell that trims on purpose ends in an ellipsis once its text needs
+    /// more room than the column gives — the one loss a readable column can suffer without any box moving, which is why
+    /// "at least 100 points" is not the same claim as "the name is still on screen".
+    /// </summary>
+    internal static string? Ellipsised(TextBlock cell)
+    {
+        var needed = TextWidth(cell);
+
+        return needed > cell.ActualWidth + 0.5
+            ? $"'{cell.Text}' needs {Math.Round(needed)} points and its column gives {Math.Round(cell.ActualWidth)}, so it ends in an ellipsis"
+            : null;
+    }
+
     /// <summary>The element's box in another element's coordinates.</summary>
     internal static Rect Bounds(FrameworkElement element, Visual ancestor) =>
         element.TransformToAncestor(ancestor).TransformBounds(new Rect(new Point(0, 0), element.RenderSize));

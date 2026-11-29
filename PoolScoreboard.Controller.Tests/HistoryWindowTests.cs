@@ -249,8 +249,9 @@ public sealed class HistoryWindowTests
     /// The window narrowed, which nothing had checked, and then narrowed further than containment asks: a window wide
     /// enough to paint every column inside its edge still gave the names 30 points — four characters — because the row's
     /// three stars split what its fixed columns leave. What is asked here is that a name can be read: 100 points, about
-    /// fifteen characters at 13px, and that both names have clear space beside them: the home name 6 points before the
-    /// score, the away name 6 before the winner's. The row's columns are flush, so a name that fills its cell would
+    /// fifteen characters at 13px, that the seeded sixteen-character name is still there whole rather than ending in an
+    /// ellipsis, and that both names have clear space beside them: the home name 6 points before the score, the away name
+    /// 6 before the winner's. The row's columns are flush, so a name that fills its cell would
     /// otherwise meet the next one with nothing between them, which is what the pictures at 660 and 780 showed. Delete
     /// and the WON BY label, the earlier measurements at 331 and 408, are far inside the edge at this floor, which is
     /// why the claim is the name rather than the edge.
@@ -259,7 +260,12 @@ public sealed class HistoryWindowTests
     public void TheMatchRowsKeepAReadableNameInANarrowWindow()
     {
         using var folder = new TempFolder();
-        SeedFolder(folder.Store);
+
+        // The longest name this floor shows whole — sixteen characters, 108.4 of the 109.8 its column gives — rather
+        // than SeedFolder's short ones, because the claim is about a name that fills the column.
+        var archive = new MatchArchive();
+        archive.Matches.Add(Record("Bartholomew Long", "Bartholomew Longer", homeWon: true, At));
+        Assert.True(folder.Store.TrySave(archive));
 
         var problems = WindowSurface.InWindow(
             () => new HistoryWindow(folder.Store),
@@ -277,14 +283,19 @@ public sealed class HistoryWindowTests
                 if (name.ActualWidth < WindowSurface.ReadableNameWidth)
                     return new[] { $"the home name gets {Math.Round(name.ActualWidth)} points, under the {WindowSurface.ReadableNameWidth} a fifteen-character name needs at 13px" };
 
+                var problems = new List<string>();
+
+                // A readable column is not the same as a name on screen: the cell trims, so 100 points can be a name cut
+                // short. This is the fact that fails when a width change steals characters without moving a box.
+                if (WindowSurface.Ellipsised(name) is { } trimmed)
+                    problems.Add(trimmed);
+
                 // Room after both names: column 2 is the score and column 4 the winner, and both are read as boxes, so the
                 // gap is the layout's whatever the row happens to be called.
                 var content = (FrameworkElement)atNarrowest.Content;
                 var score = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 3);
                 var away = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 4);
                 var winner = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 5);
-
-                var problems = new List<string>();
 
                 var nameToScore = WindowSurface.Bounds(score, content).Left - WindowSurface.Bounds(name, content).Right;
                 if (nameToScore < WindowSurface.MinimumGutter)

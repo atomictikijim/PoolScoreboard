@@ -227,8 +227,9 @@ public sealed class RecordsWindowTests
     /// The window narrowed, which nothing had checked, and then narrowed further than the pickers' edge asks: the table's
     /// name column is the star, and the four count columns beside it plus the 330-point head-to-head panel took so much
     /// that at the 420 first set the names had 10 points — one character — with the pickers' 354 still inside the window.
-    /// What is asked here is that a name can be read: 100 points, about fifteen characters at 13px, with the count
-    /// beside it 6 points clear rather than running into it — "Longname 3" reads as one name. The clear space is a
+    /// What is asked here is that a name can be read: 100 points, about fifteen characters at 13px, that the seeded
+    /// eighteen-character name is still whole rather than ending in an ellipsis, and the count beside it 6 points clear
+    /// rather than running into it — "Longname 3" reads as one name. The clear space is a
     /// spacer column between them, so it is measured in the layout and not in the data: a short name in the same cell
     /// has the same 6 points beside it.
     /// </summary>
@@ -255,8 +256,15 @@ public sealed class RecordsWindowTests
                 var name = ((PlayerRecordRow)list.Items[0]).Name;
                 var cell = WindowSurface.TextBlocks(row).First(block => block.Text == name);
 
+                var problems = new List<string>();
+
                 if (cell.ActualWidth < WindowSurface.ReadableNameWidth)
-                    return new[] { $"the name column gets {Math.Round(cell.ActualWidth)} points, under the {WindowSurface.ReadableNameWidth} a fifteen-character name needs at 13px" };
+                    problems.Add($"the name column gets {Math.Round(cell.ActualWidth)} points, under the {WindowSurface.ReadableNameWidth} a fifteen-character name needs at 13px");
+
+                // The column being readable is not the same as the seeded eighteen-character name still being on screen:
+                // the cell trims, so a width change can steal characters without moving a box.
+                if (WindowSurface.Ellipsised(cell) is { } trimmed)
+                    problems.Add(trimmed);
 
                 // And room after it: column 2 of the row is the PLAYED count, and the two boxes must not meet. Both are
                 // read as boxes, so the gap is the layout's whatever the row is called.
@@ -265,9 +273,10 @@ public sealed class RecordsWindowTests
                 var nameRight = WindowSurface.Bounds(cell, content).Right;
                 var countLeft = WindowSurface.Bounds(count, content).Left;
 
-                return countLeft - nameRight < WindowSurface.MinimumGutter
-                    ? new[] { $"the name cell ends {Math.Round(nameRight)} across and the PLAYED cell starts {Math.Round(countLeft)}, so a name that fills it reads as one word with the count" }
-                    : [];
+                if (countLeft - nameRight < WindowSurface.MinimumGutter)
+                    problems.Add($"the name cell ends {Math.Round(nameRight)} across and the PLAYED cell starts {Math.Round(countLeft)}, so a name that fills it reads as one word with the count");
+
+                return problems.ToArray();
             }));
 
         Assert.True(problems.Length == 0, string.Join("; ", problems));
