@@ -244,8 +244,9 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   argument: its name column is the star against four count columns, a 330-point head-to-head panel and the 24 beside it,
   so the name column is the content less 562 — 124 at that floor, the eighteen-character name it is seeded with in full.
   At 420 it was 10 points, one character. The counts were 70 points each until this review, and that is why the floor
-  could not simply move: with 70s the column opened only at 800, above the 820 the window opens at, so the rows were
-  re-laid to 52 (their headers, PLAYED and WIN % included, still fit whole). `HelpWindow` has `MinWidth="660"`: its page sits beside a fixed 190-point nav and the 20
+  could not simply move: with 70s the column is the content less 634, so a 100-point name needs a 788-point window — 32
+  points of the 820's width to narrow — and would have 52 points at 740. At 52 the arithmetic floor is 716 and 740 is
+  24 above it (their headers, PLAYED and WIN % included, still fit whole). `HelpWindow` has `MinWidth="660"`: its page sits beside a fixed 190-point nav and the 20
   beside it, so the page column is the content less 210 — 396 at that floor, about sixty characters of the 13px body
   text. That floor is not where the clipping stops: a floor of 400 (chosen when the question was whether a word was
   painted past its box) leaves the column 136, twenty characters a line — nothing cut, nothing readable — and the fact

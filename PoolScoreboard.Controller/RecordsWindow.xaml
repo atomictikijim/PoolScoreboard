@@ -5,8 +5,9 @@
     Narrow: the table's name column is the star, and the four count columns beside it plus the 330-point head-to-head
     panel and its 24 gap take the rest, so the name column is the content less 562 — 124 at this floor, the
     eighteen-character name in full. At the 420 first set it was 10 points, one character: nothing past the window's edge, and no name on it.
-    The counts are 52 rather than 70 because 70 left the starved column unreachable — the width it needed was 800, above
-    the 820 the window opens at. 740 is 80 under that, with the pickers' 354 and the header labels inside their cells.
+    The counts are 52 rather than 70 because 70 put a 100-point name out at 788 — 32 points of the 820 left to narrow —
+    and would give it 52 at this floor. At 52 the arithmetic floor is 716 and 740 is 24 above it, with the pickers' 354
+    and the header labels inside their cells.
 -->
 <Window x:Class="PoolScoreboard.Controller.RecordsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

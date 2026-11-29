@@ -312,9 +312,11 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - History 420 → 660: 110 points, sixteen characters of "Alexandra Longname". Delete (331) and the WON BY label (408),
   the reasons the 420 was chosen, sit far inside.
 - Records 420 → 740, and its four count columns 70 → 52. The width alone could not be right with 70s: the name column is
-  the content less (4×70 + 330 + 24), so it only opened at 800 — above the 820 the window opens at. At 52 the column is
-  124 at 740, the full eighteen-character name, and the headers PLAYED and WIN % still fit their cells whole (6 of 6 and
-  5 of 5).
+  the content less (4×70 + 330 + 24), so a 100-point name needs a 788-point window — 32 points of the 820's width to
+  narrow — and would have 52 points at 740. At 52 the column is 124 at 740 (arithmetic floor 716, so 24 to spare), the
+  full eighteen-character name, and the headers PLAYED and WIN % still fit their cells whole (6 of 6 and 5 of 5).
+  The 0.52.47 note said 800 and "above the 820": 800 was the sweep point that first showed the name at 112, and the
+  linear model the measurements fit exactly puts the break at 788, which is reachable — 32 points of narrowing.
 - `TheRowsAndSubtitleStayInsideANarrowWindow` → `TheMatchRowsKeepAReadableNameInANarrowWindow` and
   `TheTwoPickersStayInsideANarrowWindow` → `TheRecordTableKeepsAReadableNameInANarrowWindow`: both now find the first
   row and the name cell the row was given, and hold it to 100 points (fifteen characters at 13px), as Help's does for
