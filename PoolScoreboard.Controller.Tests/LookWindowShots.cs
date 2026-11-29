@@ -1,8 +1,6 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using PoolScoreboard.Controller.ViewModels;
 using static PoolScoreboard.Controller.Tests.LookWindowSurface;
 
@@ -115,43 +113,7 @@ public sealed class LookWindowShots
         window.UpdateLayout();
 
         var content = (FrameworkElement)window.Content;
-        var dpi = VisualTreeHelper.GetDpi(content);
-
-        // The margin the grid sits inside is drawn around it rather than kept as a visual offset: rendering the
-        // element itself draws its content that far in and cuts the same amount off the far side. Read from the grid,
-        // so a margin changed in the markup moves the frame with it.
-        var margin = content.Margin;
-        var page = new Rect(
-            0,
-            0,
-            content.ActualWidth + margin.Left + margin.Right,
-            content.ActualHeight + margin.Top + margin.Bottom);
-        var bitmap = new RenderTargetBitmap(
-            (int)Math.Ceiling(page.Width * dpi.DpiScaleX),
-            (int)Math.Ceiling(page.Height * dpi.DpiScaleY),
-            96 * dpi.DpiScaleX,
-            96 * dpi.DpiScaleY,
-            PixelFormats.Pbgra32);
-
-        var drawing = new DrawingVisual();
-        using (var open = drawing.RenderOpen())
-        {
-            open.DrawRectangle(window.Background, null, page);
-
-            // A VisualBrush maps the grid's own content bounds, so the brush carries no offset of its own; the rect it
-            // fills is exactly its size, so nothing is stretched either.
-            open.DrawRectangle(
-                new VisualBrush(content),
-                null,
-                new Rect(margin.Left, margin.Top, content.ActualWidth, content.ActualHeight));
-        }
-
-        bitmap.Render(drawing);
-
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using (var stream = File.Create(path))
-            encoder.Save(stream);
+        var image = WindowImage.Save(window, path);
 
         // Only the colour boxes: a picker's template carries its own hidden text box, which holds nothing.
         var hexValues = Descendants(content)
@@ -160,7 +122,7 @@ public sealed class LookWindowShots
             .Where(text => text.StartsWith('#'))
             .ToArray();
 
-        return new Shot(path, bitmap.PixelWidth, bitmap.PixelHeight, hexValues);
+        return new Shot(image.Path, image.Width, image.Height, hexValues);
     }
 
     private sealed record Shot(string Path, int PixelWidth, int PixelHeight, string[] HexValues);

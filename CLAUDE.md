@@ -240,13 +240,16 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   three stars, so the two name columns are what a narrow window takes first. At the 420 first set, chosen for Delete's
   276 and the WON BY label's 408, they were 30 points, four characters of a name: nothing outside the edge, and no name
   inside it either. 660 gives them 110, sixteen characters, and puts both of those measurements far inside. The subtitle
-  above the list still wraps rather than being cut at about 457. `RecordsWindow` has `MinWidth="740"` on the same
+  above the list still wraps rather than being cut at about 457. `RecordsWindow` has `MinWidth="750"` on the same
   argument: its name column is the star against four count columns, a 330-point head-to-head panel and the 24 beside it,
-  so the name column is the content less 562 — 124 at that floor, the eighteen-character name it is seeded with in full.
+  so the name column is the content less 562 — 134 at that floor, of which the 8-point margin after each name takes
+  eight, leaving the eighteen-character name it is seeded with in full. The margin is the pictures' doing: at 740 a name
+  that filled its column ran straight into the PLAYED count ("Alexandra Longname 3"), so the floor moved 10 points rather
+  than the name losing eight.
   At 420 it was 10 points, one character. The counts were 70 points each until this review, and that is why the floor
   could not simply move: with 70s the column is the content less 634, so a 100-point name needs a 788-point window — 32
-  points of the 820's width to narrow — and would have 52 points at 740. At 52 the arithmetic floor is 716 and 740 is
-  24 above it (their headers, PLAYED and WIN % included, still fit whole). `HelpWindow` has `MinWidth="660"`: its page sits beside a fixed 190-point nav and the 20
+  points of the 820's width to narrow — and would have 52 points at 750. At 52 the arithmetic floor is 716 and 750 is
+  34 above it (their headers, PLAYED and WIN % included, still fit whole). `HelpWindow` has `MinWidth="660"`: its page sits beside a fixed 190-point nav and the 20
   beside it, so the page column is the content less 210 — 396 at that floor, about sixty characters of the 13px body
   text. That floor is not where the clipping stops: a floor of 400 (chosen when the question was whether a word was
   painted past its box) leaves the column 136, twenty characters a line — nothing cut, nothing readable — and the fact
@@ -416,7 +419,8 @@ on the port the overlay was really served on rather than the default or a value 
   saved — the seeded name in the first row and a name column at least `WindowSurface.ReadableNameWidth`, the table's
   five headers with four 52-point count cells, and no word past its box — with the two pictures then checked to differ
   on the axis they were asked for (the floor narrower, the name column wider at the default), because a render that
-  ignored the requested width would describe one size twice. PNGs go to `%TEMP%\PoolScoreboardecords-shots`, or
+  ignored the requested width would describe one size twice. PNGs go to `%TEMP%\PoolScoreboard
+ecords-shots`, or
   `RECORDS_SHOT_DIR` when set.
 - `Diagnostics/TraceLogFile` appends every `Trace` line to `%AppData%\PoolScoreboard\controller.log`
   (attached first in `OnStartup`, disposed last in `OnExit`), so shutdown warnings can be read after the

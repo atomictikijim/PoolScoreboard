@@ -252,8 +252,17 @@ public sealed class RecordsWindowTests
                 var name = ((PlayerRecordRow)list.Items[0]).Name;
                 var cell = WindowSurface.TextBlocks(row).First(block => block.Text == name);
 
-                return cell.ActualWidth < WindowSurface.ReadableNameWidth
-                    ? new[] { $"the name column gets {Math.Round(cell.ActualWidth)} points, under the {WindowSurface.ReadableNameWidth} a fifteen-character name needs at 13px" }
+                if (cell.ActualWidth < WindowSurface.ReadableNameWidth)
+                    return new[] { $"the name column gets {Math.Round(cell.ActualWidth)} points, under the {WindowSurface.ReadableNameWidth} a fifteen-character name needs at 13px" };
+
+                // And room after it: a name that fills its column runs into the PLAYED count, where "Longname 3" reads as
+                // one name. The gap is the cell's own margin, so this is the fact the pictures found the fault for.
+                var content = (FrameworkElement)atNarrowest.Content;
+                var count = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 1);
+                var gap = WindowSurface.Bounds(count, content).Left - WindowSurface.Bounds(cell, content).Right;
+
+                return gap < 6
+                    ? new[] { $"the name ends {Math.Round(WindowSurface.Bounds(cell, content).Right)} across and the PLAYED count starts {Math.Round(WindowSurface.Bounds(count, content).Left)}, so they read as one word" }
                     : [];
             }));
 

@@ -304,12 +304,37 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — One render, and a gutter before Records' counts
+
+- The PNG render was written twice, once in `LookWindowShots` and again in `RecordsWindowShots`: the RenderTargetBitmap,
+  the grid's margin drawn around it, the VisualBrush, the encoder. It is now `WindowImage.Save`, which returns the path
+  and the pixels it came out at, and both shot tests keep only their readback.
+- The pictures the last entry asked for showed one fault: at 740 a name that exactly filled its column ran flush into
+  the PLAYED count — "Alexandra Longname 3" reading as one name. The row's name cell now carries `Margin="0,3,8,3"`, and
+  the floor moved 740 → 750 rather than the name losing the eight points: the name column is 134 at the floor, 126 of it
+  text, still over the 100 `WindowSurface.ReadableNameWidth` asks and still enough for the seeded eighteen-character
+  name. The count columns stay 52 and the panel gap stays 24.
+- The gap is guarded, not just drawn: `TheRecordTableKeepsAReadableNameInANarrowWindow` now also measures the distance
+  from the name cell's right edge to the PLAYED count and asks for 6 points there, so "Longname 3" fails as the fault it
+  was seen as. Proved by removing the margin — "the name ends 134 across and the PLAYED count starts 134, so they read
+  as one word" — and restored cmp-clean.
+- What the fact does *not* force, and so what the ten points really buy: with the gutter at 740 the fact still passes
+  (115.6 points beats the 100 asked), and the picture would show "Alexandra Longnam…" — the seeded name ellipsised at
+  seventeen characters. 750 is the floor that keeps the eighteen characters the pictures were approved at. Reachability
+  is 70 points of narrowing from 820 rather than 80.
+- Re-rendered and read back: `records-floor-750.png` and `records-default-820.png`, 750 the floor and 820 the width it
+  opens at, the name column 126 and 196 respectively. Both pictures were looked at: the floor's rows now read
+  "Alexandra Longname   3" with the count clear of the name, and 820 is unchanged.
+- 0.52.51 — 197 Core + 47 Overlay + 259 Controller, 0 warnings.
+
+
 ### 2026-11-29 — Records drawn at 740 and 820, and looked at
 
 - Nobody had seen the Records table since its count columns went from 70 to 52, so it gets the LOOK window's treatment:
   `RecordsWindowShots` renders the real window over a seeded throwaway archive (four matches, long names) at the width
   the markup opens at and at its own `MinWidth` — 820 and 740, both read from the window — to
-  `%TEMP%\PoolScoreboardecords-shots`, or `RECORDS_SHOT_DIR` when set.
+  `%TEMP%\PoolScoreboard
+ecords-shots`, or `RECORDS_SHOT_DIR` when set.
 - Each PNG is taken only after the window has been read back: the first row's name cell holds the seeded name and is at
   least `WindowSurface.ReadableNameWidth`, the five headers are the table's own with four 52-point count cells, and no
   word is painted past its box. The two pictures must also differ on the axis asked for: the floor narrower than the
