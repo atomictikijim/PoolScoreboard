@@ -268,8 +268,10 @@ public sealed class RecordsWindowTests
                 if (cell.ActualWidth < WindowSurface.ReadableNameWidth)
                     problems.Add($"the name column gets {Math.Round(cell.ActualWidth)} points, under the {WindowSurface.ReadableNameWidth} a fifteen-character name needs at 13px");
 
-                // The column the comment quotes, so it cannot describe a wider one than the layout has.
-                if (Math.Abs(cell.ActualWidth - NameColumn) > 0.5)
+                // The column the comment quotes, so it cannot describe a wider one than the layout has. Held to three
+                // points, because a star column is what the machine's font metrics leave it: the runner gives 122 where
+                // this machine gives 124, and cutting a declared count column by 8 fails here.
+                if (Math.Abs(cell.ActualWidth - NameColumn) > 3)
                     problems.Add($"the name column is {Math.Round(cell.ActualWidth)}, not the {NameColumn} its comment records");
 
                 // Readable is not the same as on screen: the cell trims, so a width change can steal characters without

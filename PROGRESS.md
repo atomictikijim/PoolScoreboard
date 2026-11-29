@@ -304,6 +304,21 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The pins learn what a font decides
+
+- The first CI run on the pushed history failed three facts the pre-push hook had passed here: the star-column pins
+  read one and two points narrow on the runner — 109 for History's home name, 476 for the WON BY heading and 122 for
+  Records' name column — and `MainWindowShots` drew both pictures 1044 wide, because the runner's desktop is 1024 and
+  the window it opens at cannot be drawn there at all.
+- The three pins now hold their column to three points rather than half of one. What a star column is left is the
+  machine's font metrics, not the markup; a declared width moves it by 8 or more, which is proved by narrowing Records'
+  four count columns from 50 to 44, where the fact fails at 148 against the comment's 124.
+- `MainWindowShots` still takes both pictures and still reads each one back, but skips the two-width comparison when the
+  screen is no wider than the picture it produced: that is the only case where the wider request cannot be drawn, and a
+  desktop that can show it still proves the axis.
+- 0.52.80 — 197 Core + 47 Overlay + 276 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The guard bullets cut to what they add
 
 - The two guard bullets for the new tests had turned into a second copy of the numbers: the timing one restated all

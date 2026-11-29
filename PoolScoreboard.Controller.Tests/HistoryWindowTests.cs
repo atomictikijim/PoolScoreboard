@@ -286,7 +286,10 @@ public sealed class HistoryWindowTests
                 var problems = new List<string>();
 
                 // The column the comment quotes, so it cannot describe a wider one than the layout has.
-                if (Math.Abs(name.ActualWidth - HomeNameColumn) > 0.5)
+                // Three points, not the exact number the comment quotes: a star column is what the machine's font metrics
+                // leave it, so the runner's fonts give 109 where this machine gives 110. A declared width moves the column
+                // by 8 or more, which still fails here.
+                if (Math.Abs(name.ActualWidth - HomeNameColumn) > 3)
                     problems.Add($"the home name column is {Math.Round(name.ActualWidth)}, not the {HomeNameColumn} its comment records");
 
                 // A readable column is not a name on screen: the cell trims, so this is the claim that fails when a change
@@ -321,7 +324,8 @@ public sealed class HistoryWindowTests
 
                 var heading = WindowSurface.TextBlocks(content).First(block => block.Text == "WON BY");
                 var headingLeft = WindowSurface.Bounds(heading, content).Left;
-                if (Math.Abs(headingLeft - WonByHeadingLeft) > 0.5)
+                // The heading starts where the cells before it end, so it carries the same font-metric difference.
+                if (Math.Abs(headingLeft - WonByHeadingLeft) > 3)
                     problems.Add($"the WON BY heading starts {Math.Round(headingLeft)}, not the {WonByHeadingLeft} its comment records");
 
                 // The three cells that trim carry their whole text as a tip: a name the column cannot hold ends in an
