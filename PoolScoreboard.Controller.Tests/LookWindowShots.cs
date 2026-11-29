@@ -11,8 +11,8 @@ namespace PoolScoreboard.Controller.Tests;
 /// <summary>
 /// The one place the LOOK window is looked at rather than measured: it builds the real window bound to a real
 /// <see cref="GameViewModel" /> — through the same <see cref="LookWindowSurface" /> the layout guards use — and draws it
-/// at its default width, at the 560 minimum, and at that minimum with a lean and a larger scale, leaving three PNGs
-/// behind.
+/// at its default width, at the 560 minimum, at that minimum shortened to its 420 height floor, and at that minimum
+/// with a lean and a larger scale, leaving four PNGs behind.
 /// <para>
 /// A picture of an unbound window is worse than none: every box, swatch and readout is empty, so it looks like a screen
 /// with nothing on it rather than a screen nobody filled in. That is what the first renders here were, which is why the
@@ -29,7 +29,7 @@ namespace PoolScoreboard.Controller.Tests;
 public sealed class LookWindowShots
 {
     [Fact]
-    public void TheWindowRendersItsBoundLookAtItsDefaultWidthAndAtTheMinimum()
+    public void TheWindowRendersItsBoundLookAtItsDefaultSizeAndAtItsLimits()
     {
         var folder = Environment.GetEnvironmentVariable("LOOK_SHOT_DIR");
         if (string.IsNullOrWhiteSpace(folder))
@@ -41,9 +41,16 @@ public sealed class LookWindowShots
 
         var colours = ColoursInRowOrder(viewModel);
 
-        var shots = new[] { (Width: 1000, File: "look-1000.png"), (Width: 560, File: "look-560.png") }
+        // The floor is the shortest the window can be dragged, where the panel shows a few of its eleven rows at a
+        // time: the one picture that can show the scroll the other three do without.
+        var shots = new[]
+            {
+                (Width: 1000, Height: (int?)null, File: "look-1000.png"),
+                (Width: 560, Height: (int?)null, File: "look-560.png"),
+                (Width: 560, Height: (int?)420, File: "look-560-floor.png"),
+            }
             .Select(shot => InWindow(
-                window => Render(window, shot.Width, Path.Combine(folder, shot.File)),
+                window => Render(window, shot.Width, shot.Height, Path.Combine(folder, shot.File)),
                 window => window.DataContext = viewModel))
             .ToList();
 
@@ -53,7 +60,7 @@ public sealed class LookWindowShots
         viewModel.SkewAngleDegrees = -12;
         viewModel.OverallScale = 175;
         shots.Add(InWindow(
-            window => Render(window, 560, Path.Combine(folder, "look-560-lean.png")),
+            window => Render(window, 560, null, Path.Combine(folder, "look-560-lean.png")),
             window => window.DataContext = viewModel));
 
         foreach (var shot in shots)
@@ -73,6 +80,12 @@ public sealed class LookWindowShots
         Assert.True(
             shots[0].PixelWidth > shots[1].PixelWidth,
             $"the default-width picture is {shots[0].PixelWidth} wide and the minimum-width one {shots[1].PixelWidth}, so only one width was drawn");
+
+        // And the floor is a different height from the same width, or the height it was asked for was never applied and
+        // the short picture is a lie about a screen nobody shortened.
+        Assert.True(
+            shots[2].PixelHeight < shots[1].PixelHeight,
+            $"the floor picture is {shots[2].PixelHeight} tall and the minimum-width one {shots[1].PixelHeight}, so the height it was asked for was not applied");
     }
 
     /// <summary>
@@ -87,11 +100,17 @@ public sealed class LookWindowShots
         viewModel.CenterBackgroundColor, viewModel.CenterTextColor,
     ];
 
-    /// <summary>Draws the shown window at <paramref name="width" /> and reads back the colours it is showing.</summary>
-    private static Shot Render(LookWindow window, int width, string path)
+    /// <summary>
+    /// Draws the shown window at <paramref name="width" /> and, when one is given, <paramref name="height" />, and reads
+    /// back the colours it is showing.
+    /// </summary>
+    private static Shot Render(LookWindow window, int width, int? height, string path)
     {
         // Set after the window is shown, so the 560 picture is that window resized rather than a different one.
         window.Width = width;
+        if (height is { } tall)
+            window.Height = tall;
+
         window.UpdateLayout();
 
         var content = (FrameworkElement)window.Content;
@@ -140,8 +159,8 @@ public sealed class LookWindowShots
             .Where(text => text.StartsWith('#'))
             .ToArray();
 
-        return new Shot(path, bitmap.PixelWidth, hexValues);
+        return new Shot(path, bitmap.PixelWidth, bitmap.PixelHeight, hexValues);
     }
 
-    private sealed record Shot(string Path, int PixelWidth, string[] HexValues);
+    private sealed record Shot(string Path, int PixelWidth, int PixelHeight, string[] HexValues);
 }

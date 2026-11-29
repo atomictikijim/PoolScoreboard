@@ -304,6 +304,20 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The floor in a picture, and the row count it corrected
+
+- `LookWindowShots` draws a fourth PNG, `look-560-floor.png`: the 560 minimum at the new 420 floor, 682x478 against
+  the other 560's 682x903, guarded the same way the widths are — a render that ignored the height leaves it 903
+  tall, which is the mutation it fails on now ("the floor picture is 903 tall and the minimum-width one 903").
+- The picture corrected a number the entry above guessed at: the floor does not show six rows. The heading takes 38
+  of the 214-tall view, so what fits is the heading and all four HOME rows, with AWAY heading landing on the fold.
+  420 is four rows of eleven. The window's comment, the test's summary and CLAUDE.md say that now instead.
+- What the picture shows: the header's three lines whole and the Close button whole, the scroll bar present with a
+  short thumb, and every visible readout (100, 0°, 100%, 180°, 50%) untruncated — at the same row pitch as the
+  full-height picture, so the floor scrolls rather than squeezes.
+- 0.52.32 — 197 Core + 47 Overlay + 247 Controller, 0 warnings.
+
+
 ### 2026-11-29 — Where the window stops working, and a floor
 
 - Re-read the short-height fact: 600 and 480 did nothing 420 did not, since the view only shrinks with the height and
