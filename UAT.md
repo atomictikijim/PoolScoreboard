@@ -524,8 +524,9 @@ still scrolling behind it and **START MATCH** on the window, and during a match 
 still on it, and the flag picker with the STATES heading and two whole rows of flags above **Cancel**.
 Narrowed, Records stops with both head-to-head pickers still inside it, History with every match's **Delete** and its
 **WON BY** label still inside it and the sentence above its list wrapped onto two lines rather than cut off, the main
-window with the whole setup table still on it, and Help with its paragraphs wrapped in a column wide enough for the
-longest word — while the flag picker goes narrower still, its tile grid giving way rather than anything being cut off.
+window with the whole setup table still on it, and Help stopping with its page beside the nav still a column you can read — lines of
+around sixty characters rather than three words — while the flag picker goes narrower still, its tile grid giving way
+rather than anything being cut off.
 
 ## Overlay look
 

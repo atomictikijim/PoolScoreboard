@@ -239,12 +239,17 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   `MinWidth="420"`: a row's Delete needs 276 and its WON BY label only reaches the content's edge at about 408, so the
   340 first tried left that label 22 past it; the subtitle above the list now wraps instead of being cut at about 457. `RecordsWindow` has
   `MinWidth="420"`: the head-to-head pickers need 354 and below 408 the second is drawn past the edge, a pair that can
-  no longer be changed. `HelpWindow` has `MinWidth="400"`: its page sits beside a fixed 190-point nav, so the page
-  column is the content less 250, and wrapping cannot break a word — the widest, `PoolScoreboard`, needs 91 inside a
-  bullet indented 12 and is painted past its box below 380. `FlagPickerWindow` gets none: its tiles wrap, so it loses
+  no longer be changed. `HelpWindow` has `MinWidth="660"`: its page sits beside a fixed 190-point nav and the 20
+  beside it, so the page column is the content less 210 — 396 at that floor, about sixty characters of the 13px body
+  text. That floor is not where the clipping stops: a floor of 400 (chosen when the question was whether a word was
+  painted past its box) leaves the column 136, twenty characters a line — nothing cut, nothing readable — and the fact
+  was rewritten to ask for the column instead, `ThePageKeepsAColumnWideEnoughToReadInANarrowWindow` holding it to 340
+  points, about fifty characters. It is the LOOK window's argument again: 540 for six whole rows rather than 245 for the
+  last row that fits. `FlagPickerWindow` gets none: its tiles wrap, so it loses
   nothing at any width. The facts are one line each — `TheRowsAndSubtitleStayInsideANarrowWindow`,
   `TheTwoPickersStayInsideANarrowWindow`, `TheSetupFormStaysInsideANarrowWindow` and
-  `ThePageTextStaysInsideANarrowWindow` — over two shared helpers: `AtItsNarrowest` sets the width from `MinWidth` and
+  `ThePageKeepsAColumnWideEnoughToReadInANarrowWindow` — the last of them measuring the page's own column rather than
+  what it clips — over two shared helpers: `AtItsNarrowest` sets the width from `MinWidth` and
   refuses a window without one, and `Clipped` reports what a narrow window cuts — a control drawn past the content's
   edge, a line wider than the window, and a word too long for the box it wraps in, which paints past that box without
   widening it, while text that trims on purpose (a long name in a table cell) is left alone. `WindowFloorTests` stays a height guard on purpose: a

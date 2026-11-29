@@ -304,6 +304,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — Help's floor moved to where its page can be read
+
+- 400 was a containment floor: it stopped the widest word being painted past its box, and left the page column 136
+  points — about twenty characters of 13px text, every paragraph in three-word lines. The floor is now 660 and the
+  column 396, about sixty characters, which is the LOOK window's argument again (540 for six whole rows, not 245 for the
+  last row that fits).
+- The page column is the content less 210 — 190 for the nav and the 20 beside it — not the 250 both earlier entries
+  said: measured at 700/680/660/650/640/620/600/500/400, the column tracks the content exactly and the 0.52.44 entry's
+  number is corrected.
+- `ThePageTextStaysInsideANarrowWindow` became `ThePageKeepsAColumnWideEnoughToReadInANarrowWindow`: it finds the page's
+  own scroller and holds its width to 340 (about fifty characters), which is the claim worth making now — a column that
+  wide cannot clip the 91-point longest word anyway, so the containment check would be the weaker one. The other three
+  narrow facts still measure `Clipped`.
+- Proved by mutation: the floor back at 400 fails with "the page column is 136 wide, under the 340 a readable line needs
+  at 13px", then restored (cmp-clean) and rebuilt.
+- 0.52.46 — 197 Core + 47 Overlay + 258 Controller, 0 warnings.
+
+
 ### 2026-11-29 — Reviewing the text work: a name that lied, and a break re-measured
 
 - The History fact was still called `TheDeleteButtonsStayInsideANarrowWindow` although it now checks the row's label and
@@ -330,7 +348,7 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - History's subtitle above the list now wraps (`TextWrapping="Wrap"`), so it is two lines at the floor instead of a
   sentence cut at about 457.
 - Help needed a floor, not a wrap: its paragraphs already wrapped, and what was cut was the page column itself — the
-  nav is a fixed 190 and 20 more, so the page is the content less 250, and `PoolScoreboard` needs 91 of it. Below 380
+  nav is a fixed 190 and 20 more, so the page is the content less 210, and `PoolScoreboard` needs 91 of it. Below 380
   that word is painted past its box; `MinWidth="400"` leaves 28. Wrapping the headings too was tried and cut again:
   with the floor in place it changes nothing and no mutation could fail for it.
 - History's floor was also wrong: 340 was its Delete break, but the row's WON BY label needs 348 and runs past the edge

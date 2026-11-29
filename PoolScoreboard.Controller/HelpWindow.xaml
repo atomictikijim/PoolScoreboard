@@ -3,8 +3,8 @@
      view 150 tall. -->
 <!--
     Narrow: the nav column is a fixed 190 and the page beside it gets the rest, so the page column is the content less
-    250. Wrapping keeps its paragraphs in that column but cannot break a word: the widest, "PoolScoreboard", needs 91
-    inside a bullet indented 12, and below 380 it is painted past the box. 400 leaves 28.
+    210 — 396 at this floor, about sixty characters of 13px text. A floor set where the clipping stops (400) leaves the
+    column 136, twenty characters a line: nothing cut, and nothing readable either. 660 is where a line can be read.
 -->
 <Window x:Class="PoolScoreboard.Controller.HelpWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -13,7 +13,7 @@
         Height="720"
         Width="920"
         MinHeight="320"
-        MinWidth="400"
+        MinWidth="660"
         Background="{StaticResource BackgroundBrush}"
         WindowStartupLocation="CenterOwner">
     <Window.Resources>

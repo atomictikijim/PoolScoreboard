@@ -15,16 +15,27 @@ namespace PoolScoreboard.Controller.Tests;
 public sealed class HelpWindowTests
 {
     /// <summary>
-    /// The window narrowed, which nothing had checked: its page sits in the column beside a fixed 190-point nav, so a
-    /// narrow window leaves a column too small for the longest word in the text — a word wrapping cannot break, painted
-    /// past the box that holds it.
+    /// The window narrowed, which nothing had checked, and narrowed further than containment asks: a column wide enough
+    /// to cut nothing is still a column of twenty characters, with every paragraph broken into three-word lines. The
+    /// page sits beside a fixed 190-point nav, so the column is the content less 210, and what is asked here is that a
+    /// line of it can be read — 340 points, about fifty characters of the 13px body text.
     /// </summary>
     [Fact]
-    public void ThePageTextStaysInsideANarrowWindow()
+    public void ThePageKeepsAColumnWideEnoughToReadInANarrowWindow()
     {
         var problems = WindowSurface.InWindow(
             () => new HelpWindow(BaseUrl),
-            window => WindowSurface.AtItsNarrowest(window, "help", WindowSurface.Clipped));
+            window => WindowSurface.AtItsNarrowest(window, "help", atNarrowest =>
+            {
+                // The page's own scroller, found as the one the window shows: the nav is a column of buttons beside it.
+                var page = WindowSurface.Descendants((FrameworkElement)atNarrowest.Content)
+                    .OfType<ScrollViewer>()
+                    .First(scroller => scroller.IsVisible);
+
+                return page.ActualWidth < 340
+                    ? new[] { $"the page column is {Math.Round(page.ActualWidth)} wide, under the 340 a readable line needs at 13px" }
+                    : [];
+            }));
 
         Assert.True(problems.Length == 0, string.Join("; ", problems));
     }
