@@ -1,4 +1,4 @@
-﻿# Progress
+# Progress
 
 Tracks what's changed and what's next during development. Newest entries at
 the top of each section.
