@@ -253,8 +253,8 @@ public sealed class HistoryWindowTests
     /// ellipsis, and that both names have clear space beside them: the home name 6 points before the score, the away name
     /// 6 before the winner's. The row's columns are flush, so a name that fills its cell would
     /// otherwise meet the next one with nothing between them, which is what the pictures at 660 and 780 showed. Delete
-    /// and the WON BY label, the earlier measurements at 331 and 408, are far inside the edge at this floor, which is
-    /// why the claim is the name rather than the edge.
+    /// and the WON BY label sit at 549 and 477 in a 606-wide content at this floor, Delete's right edge on the content's,
+    /// which is why the claim is the name rather than the edge.
     /// </summary>
     [Fact]
     public void TheMatchRowsKeepAReadableNameInANarrowWindow()

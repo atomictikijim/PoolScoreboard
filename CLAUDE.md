@@ -250,7 +250,8 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   `MinWidth="660"`: a row keeps fixed columns — 130 for the time, 90 for the score, Delete — and splits the rest between
   three stars, so the two name columns are what a narrow window takes first. At the 420 first set, chosen for Delete's
   276 and the WON BY label's 408, they were 30 points, four characters of a name: nothing outside the edge, and no name
-  inside it either. 660 gives them 110, sixteen characters, and puts both of those measurements far inside. The row's columns are flush,
+  inside it either. 660 gives them 110, sixteen characters, and leaves the WON BY heading at 477 and Delete at 549 in a
+  606-wide content, Delete's right edge on the content's — the 331 and 408 were the 420 floor's breaks, not this one's. The row's columns are flush,
   so a name that fills its cell ran into the score — and the away name into the winner's — with nothing between them,
   which only the ellipsis hid for the seeded names. The home name's gap is an 8-point spacer column paid for by the
   score's own 90, cut to 82 ("2 – 1" needs about 35), so the home name keeps its 110 and its sixteen characters. The

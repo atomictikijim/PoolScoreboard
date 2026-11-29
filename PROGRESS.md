@@ -304,6 +304,19 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — Delete and WON BY measured at the 660 floor
+
+- Measured `HistoryWindow` at its 660 minimum over a two-row archive: the content is 606 wide, the WON BY heading starts
+  at 477, and the Delete column runs 549..606 — its right edge on the content's, where the row's last column ends.
+- The three places that repeated "Delete (331) and the WON BY label (408) far inside" were reading the 420 floor's break
+  numbers, as this log's own 420 sweep records (Delete breaking at 331, the label inside from 408). `HistoryWindow.xaml`'s
+  header comment, the narrow fact's summary and CLAUDE.md's paragraph now carry the 660 numbers, the last saying plainly
+  which floor the old pair belonged to.
+- The measurement was a temporary fact in `HistoryWindowTests`, reverted with `git checkout` once it had printed; the
+  narrow fact stays green after the edit.
+- 0.52.69 — 197 Core + 47 Overlay + 264 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The docs measured against the tree
 
 - Every backticked name in the markdown was checked against the source. All but three of what resolves to nothing is in

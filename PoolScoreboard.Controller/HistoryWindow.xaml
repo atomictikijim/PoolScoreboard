@@ -6,8 +6,9 @@
     Narrow: a row keeps its fixed columns — 130 for the time, 90 for the score, the Delete button — and the three stars
     between them split what is left, so a narrow window takes the two name columns first. At the 420 first set they were
     30 points, four characters of a name: nothing painted outside the window, and no name inside it either. 660 gives
-    them 110, sixteen characters, and puts Delete (331) and the WON BY label (408) far inside the edge they set. The home
-    name's 8 points before the score come from the score's own 90, cut to 82 — "2 – 1" needs about 35 — so the names
+    them 110, sixteen characters, and leaves the WON BY heading at 477 and Delete at 549 in a 606-wide content, Delete's
+    right edge on the content's where the row's last column ends. The home name's 8 points before the score come from the
+    score's own 90, cut to 82 — "2 – 1" needs about 35 — so the names
     keep every point of their 110. The away name takes its 8 out of its own cell instead: WON BY is the next star, with
     no spare width beside it to spend, and 102 is still over the 100 the fact asks.
 -->
