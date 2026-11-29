@@ -6,9 +6,8 @@
     Narrow: a row keeps its fixed columns and splits the rest between three stars, so a narrow window takes the two name
     columns first. At 660 the home name keeps its 110 and its sixteen characters: its 8 points before the score are a
     spacer column paid for by the score's own, so nothing is taken from the name. The away name has no spare width beside
-    it — WON BY is the next star — so its 8 comes out of its own cell, leaving it just over the 100 the fact asks. Every
-    number here is one the fact holds: the 110, both 8-point gutters, the 100, the WON BY heading at 477, and Delete's
-    column — the row's last — ending on the content's edge.
+    it — WON BY is the next star — so its 8 comes out of its own cell, leaving it just over the 100 a readable name needs.
+    The WON BY heading starts at 477, and Delete's column — the row's last — ends on the content's edge.
 -->
 <Window x:Class="PoolScoreboard.Controller.HistoryWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

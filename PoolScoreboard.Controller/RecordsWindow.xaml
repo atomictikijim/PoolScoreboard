@@ -5,8 +5,8 @@
     Narrow: the table's name column is the star, and the four 50-point counts, their 8-point spacer and the 330-point
     head-to-head panel with its 24 gap take the rest, so a narrower window comes out of the name. Without the spacer a
     name that fills its column ran into the PLAYED count and "Longname 3" read as one name; the four counts pay for it,
-    and every count header still has its 8 points of air in its cell, which `RecordsWindowShots` reads. At 740 the name
-    column is the 124 the fact holds it to, and the seeded eighteen-character name is on screen whole inside it.
+    and every count header still has its 8 points of air in its cell. At 740 the name column is 124 wide, and the seeded
+    eighteen-character name is on screen whole inside it.
 -->
 <Window x:Class="PoolScoreboard.Controller.RecordsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

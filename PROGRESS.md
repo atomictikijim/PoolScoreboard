@@ -304,6 +304,20 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The other four width comments brought to the same rule
+
+- Reviewing the last change, the one thing not earning its place was a sentence History's comment had grown — "every
+  number here is one the fact holds" — since the facts enforce that and a reader editing the markup does not need to be
+  told; it went. The two pins and the rest of both comments stayed. Their pointers to facts went too (`the 100 the fact
+  asks`, `which RecordsWindowShots reads`): a comment belongs to the window, not to the test that guards it.
+- Main, Help, Look and the flag picker each quoted numbers no fact held: the setup table's 1022 and the 1036 where it
+  breaks, the heights at which a row was first pushed off (260, 314, 296, 110), Help's 396-point page and the rejected
+  400 floor, Look's 237-wide columns with 69/87/168/150 fixed parts and its 243/240/245 sweep, the picker's 46/184/204 and
+  its 300 break. All gone. Each comment now quotes its `MinWidth`/`MinHeight`, the columns its markup declares, and the
+  numbers its facts hold — 340 in Help, 60 and six whole rows in Look, two rows in the picker.
+- 0.52.72 — no code changed; build clean and the same suites green.
+
+
 ### 2026-11-29 — Every number in the two width comments is one a fact holds
 
 - History's header comment quoted Delete at 549 and a 606-wide content, and nothing checked either. The fact now holds the

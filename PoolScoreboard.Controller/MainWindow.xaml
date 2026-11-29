@@ -1,11 +1,11 @@
 ﻿<!--
-    Narrow: the setup table's columns are fixed (220px combos, 300px player columns), 1022 across, and below 1036 the
-    AWAY column's box and its Delete are drawn past the content's edge with nothing to scroll to. 1060 leaves 24 clear.
+    Narrow: the setup table's columns are fixed, so a narrower window paints the AWAY column's box and its Delete past
+    the content's edge with nothing to scroll to. 1060 puts them inside.
 -->
 <!--
     The floor: only the form between the fixed rows scrolls, so a window dragged short pushes its last row out rather
-    than offering it — below about 260 that row is the setup screen's START MATCH, and below about 314 the live screen's
-    NEW RACK and RESET MATCH. 360 leaves the form 80 points and the live screen 100.
+    than offering it — the setup screen's START MATCH, and the live screen's NEW RACK and RESET MATCH. 360 keeps the
+    bottom row on the window for both screens, the form scrolling between the fixed parts.
 -->
 <Window x:Class="PoolScoreboard.Controller.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

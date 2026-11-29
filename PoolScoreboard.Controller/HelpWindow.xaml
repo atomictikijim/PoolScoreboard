@@ -1,10 +1,9 @@
-﻿<!-- The nav column's four buttons are the fixed part of the panel's row — only the page beside them scrolls — so
-     below about 296 the last button is clipped. MinHeight 320 keeps all four inside the window, with the page's own
-     view 150 tall. -->
+﻿<!-- The nav column's four buttons are the fixed part of the panel's row — only the page beside them scrolls — so a
+     short window clips the last of them. MinHeight 320 keeps all four on the window. -->
 <!--
-    Narrow: the nav column is a fixed 190 and the page beside it gets the rest, so the page column is the content less
-    210 — 396 at this floor, about sixty characters of 13px text. A floor set where the clipping stops (400) leaves the
-    column 136, twenty characters a line: nothing cut, and nothing readable either. 660 is where a line can be read.
+    Narrow: the nav column is a fixed 190 and the page beside it gets the rest, so a narrow window spends the page's line
+    length first. 660 leaves a line that can be read — 340 points of the 13px body text, about fifty characters — where a
+    floor set at the point the clipping stops would leave three words a line.
 -->
 <Window x:Class="PoolScoreboard.Controller.HelpWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
