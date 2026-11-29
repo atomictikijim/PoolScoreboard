@@ -94,7 +94,11 @@ public sealed class WpfTestThreadTests
         var failure = Assert.Throws<InvalidOperationException>(() =>
             WpfTestThread.WaitForTurn(
                 started,
-                () => new WpfTestThread.QueueState(TimeSpan.FromSeconds(45), Running: false),
+                () => new WpfTestThread.QueueState(
+                    TimeSpan.FromSeconds(45),
+                    Running: false,
+                    RunningWork: null,
+                    RunningFor: TimeSpan.Zero),
                 TimeSpan.FromSeconds(20),
                 TimeSpan.FromSeconds(120)));
 
@@ -119,7 +123,11 @@ public sealed class WpfTestThreadTests
         // Forty-five seconds since anything started, and something is still running: the slow fact is doing its work.
         WpfTestThread.WaitForTurn(
             started,
-            () => new WpfTestThread.QueueState(TimeSpan.FromSeconds(45), Running: true),
+            () => new WpfTestThread.QueueState(
+                TimeSpan.FromSeconds(45),
+                Running: true,
+                RunningWork: "AQueueBusyWithWorkInsideItsBudgetIsWaitedOn",
+                RunningFor: TimeSpan.FromSeconds(45)),
             TimeSpan.FromSeconds(20),
             TimeSpan.FromSeconds(120));
 
@@ -142,16 +150,92 @@ public sealed class WpfTestThreadTests
         var failure = Assert.Throws<InvalidOperationException>(() =>
             WpfTestThread.WaitForTurn(
                 never,
-                () => new WpfTestThread.QueueState(TimeSpan.FromMinutes(5), Running: true),
+                () => new WpfTestThread.QueueState(
+                    TimeSpan.FromMinutes(5),
+                    Running: true,
+                    RunningWork: "EveryTileOnScreenIsDrawnAndAScrollFillsTheNextScreenful",
+                    RunningFor: TimeSpan.FromSeconds(94)),
                 TimeSpan.FromSeconds(20),
                 TimeSpan.FromMilliseconds(300)));
 
         waited.Stop();
 
         Assert.Contains("gave this fact no turn within", failure.Message, StringComparison.Ordinal);
+
+        // The fact told is never the fact holding the thread, so the message has to name the one that is.
+        Assert.Contains("EveryTileOnScreenIsDrawnAndAScrollFillsTheNextScreenful", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("94.0s inside", failure.Message, StringComparison.Ordinal);
         Assert.True(
             waited.Elapsed >= TimeSpan.FromMilliseconds(250),
             $"the wait gave up after {waited.ElapsedMilliseconds} ms, which is the work ahead being condemned by time alone rather than this fact's own turn running out");
+    }
+
+    /// <summary>
+    /// And a fact that leaves work on the thread is named by the check that finds it. This is what a window fact gets
+    /// from its last call into the shared thread: work still inside it is reported against the fact that put it there,
+    /// instead of surfacing as a turn that never arrived for whoever runs next. The name is the calling method's.
+    /// </summary>
+    [Fact]
+    public async Task WorkLeftOnTheThreadIsNamedByTheCheckThatFindsIt()
+    {
+        var inside = new ManualResetEventSlim();
+
+        var leftover = Task.Run(() => WpfTestThread.Invoke(() =>
+        {
+            inside.Set();
+            Thread.Sleep(400);
+        }));
+
+        Assert.True(inside.Wait(TimeSpan.FromSeconds(10)), "the work never started");
+
+        var failure = Assert.Throws<InvalidOperationException>(() => WpfTestThread.ExpectIdle("the window was closed"));
+
+        Assert.Contains("is still inside the WPF test thread", failure.Message, StringComparison.Ordinal);
+        Assert.Contains(
+            nameof(WorkLeftOnTheThreadIsNamedByTheCheckThatFindsIt),
+            failure.Message,
+            StringComparison.Ordinal);
+
+        await leftover;
+    }
+
+    /// <summary>
+    /// The other failure the same check can make, asked without a wedge: the thread that answers nothing is named by the
+    /// last work seen in it, because the work still queued has no name of its own until it starts — and a run that stops
+    /// answering never lets it start.
+    /// </summary>
+    [Fact]
+    public void TheCheckNamesAThreadThatStopsAnswering()
+    {
+        var failure = Assert.Throws<InvalidOperationException>(() =>
+            WpfTestThread.ExpectIdle(
+                "the window was closed",
+                () => new WpfTestThread.QueueState(TimeSpan.FromMinutes(5), Running: false, RunningWork: null, RunningFor: TimeSpan.Zero),
+                () => false));
+
+        Assert.Contains("did not answer for 5s", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("the window was closed", failure.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// And the first: work still on the thread is named, with how long it has been in there. This is the message a
+    /// window fact that left a window's work behind gives the fact after it.
+    /// </summary>
+    [Fact]
+    public void TheCheckNamesWorkStillOnTheThread()
+    {
+        var failure = Assert.Throws<InvalidOperationException>(() =>
+            WpfTestThread.ExpectIdle(
+                "LookWindowTests finished",
+                () => new WpfTestThread.QueueState(
+                    TimeSpan.FromSeconds(1),
+                    Running: true,
+                    RunningWork: "LookWindowTests.EveryColourRowIsDrawn",
+                    RunningFor: TimeSpan.FromSeconds(12.4)),
+                () => true));
+
+        Assert.Contains("LookWindowTests.EveryColourRowIsDrawn", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("12.4s after LookWindowTests finished", failure.Message, StringComparison.Ordinal);
     }
 
     /// <summary>

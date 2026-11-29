@@ -829,7 +829,18 @@ without it. That one fact is the whole of the deadline branch on purpose: the br
 stopwatch, would be pinning the runtime rather than the queue. `WpfTestThreadTests` otherwise holds the turn rules and
 the bookkeeping (`Running`), with the state and both limits handed to `WaitForTurn` so every case is asked without
 wedging the shared thread. Nowhere in that file may a fact wedge the dispatcher on purpose unless showing what a wedge
-costs someone else is the claim, which it is once. `MatchAutosaveTests` covers the autosave that used to live in `App`: a burst of
+costs someone else is the claim, which it is once.
+Every message about the queue names the work it is about, taken from `[CallerMemberName]`: the fact told "no turn within
+120s" is never the fact holding the thread, so without the name a wedge is a delay with no culprit. And every call into
+the thread ends with `WpfTestThread.ExpectIdle` — work still inside it, or a background probe that does not answer within
+five seconds, is reported against the call that left it, naming it with the seconds it has been in there — which is the
+check every window fact gets for free from its last call, so a window left open or work queued and never awaited fails
+where it happened instead of as the next fact's missing turn. Both branches are asked with the state and the probe
+handed in, and a real leftover work is asked end to end by `WorkLeftOnTheThreadIsNamedByTheCheckThatFindsIt`. Two
+harness bugs came out of writing it: an unbounded `Invoke` returned its task without waiting for it, so a check placed
+after the work ran before the work had; and a work that started after its caller had given up threw on the disposed
+start signal before the counter was ever decremented, leaving a phantom in flight that every later fact would be told
+about — both now fixed, which is why `ExpectIdle` asks only work that ran to completion. `MatchAutosaveTests` covers the autosave that used to live in `App`: a burst of
 points becomes one snapshot, a reset deletes it instead of writing a blank one, the exit snapshot does not wait for
 the debounce, changes after dispose are ignored, changes before `Restore()` are not watched (so applying the profile
 cannot delete the match about to be resumed), a saved match is restored, a fresh install stays at setup, and an

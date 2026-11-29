@@ -308,6 +308,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — A wedge says whose work it is, and a window fact proves it left none behind
+
+- Every message about the queue names the work: the calling method's name comes through `[CallerMemberName]`, is held
+  while the work runs with the time it started, and appears in both the turn-limit failure ("the work of \"X\" is holding
+  it (94.0s inside)") and the stall failure's last-seen line. Naming is the point: the fact told its turn never arrived
+  is not the fact holding the thread.
+- Every call into the thread now ends with `ExpectIdle`, so every window fact checks that nothing was left running on it
+  from its last call: work still inside is named, with how long it has been there, and a background probe that does not
+  answer within five seconds is named from the last work seen. Both branches are asked with the state handed in, and a
+  real leftover is asked end to end.
+- Two harness bugs the check exposed, both fixed: an unbounded `Invoke` passed its task back without waiting for it, so
+  anything placed after the work ran before the work had (the check found its own fact's work in flight, 0.0s old); and
+  a work that started after its caller gave up threw on the disposed `ManualResetEventSlim` before `MarkFinished` could
+  run, leaving a phantom in flight for every later fact. `ExpectIdle` now asks only work that completed, and the start
+  signal is inside the try.
+- Nine facts in `WpfTestThreadTests`; 289 Controller, two consecutive full-suite runs green. 0.53.13.
+
+
 ### 2026-11-29 — The deadline branch loses its seam and its two vacuous facts
 
 - `AwaitWork` had become `work.Wait(timeout)`, a pass-through with a name that implied a rule, so it is gone and the
