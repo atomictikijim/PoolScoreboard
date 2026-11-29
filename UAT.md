@@ -1,4 +1,4 @@
-﻿# User Acceptance Tests
+# User Acceptance Tests
 
 Manual checks for behaviour a unit test cannot see: what a window looks like, what survives closing the app, and
 what a person would call wrong. The automated suite covers the logic behind each of these (see CLAUDE.md,
@@ -653,7 +653,7 @@ smaller than 1.5 MB.*
 is left with — and the window holds the lot: down the left, HOME's four colours (background, accent, text, light),
 then AWAY's four, then the centre band's pair — each group headed **HOME**, **AWAY** or **CENTRE BAND** in a smaller,
 heavier label with a hairline running out to the column's edge, so the three read as groups inside COLOR THEME rather
-than as headings level with SCOREBOARD STYLE — every one of those eleven rows is on the window as it opens, the centre pair at the bottom included, still on it at the narrowest the window goes — where the sentence under LOOK wraps to a second line, both lines still shown and still above HOME — and a window dragged shorter reaches them by scrolling — and down the right the bar's shape and light. Every label reads in full beside its control with room to spare — **Centre Background** included, which is the longest — and each hex box shows all seven characters of its colour rather than cutting the last one off, and each style readout shows its value in full beside its slider — `-12°` and `200%` included, which are the longest it has. The window will not narrow past the point where both columns' rows still have room for their hex boxes, swatches and sliders. Step 2
+than as headings level with SCOREBOARD STYLE — every one of those eleven rows is on the window as it opens, the centre pair at the bottom included, still on it at the narrowest the window goes — where the sentence under LOOK wraps to a second line, both lines still shown and still above HOME — and a window dragged shorter reaches them by scrolling, with the Close button still on the window at the bottom — and down the right the bar's shape and light. Every label reads in full beside its control with room to spare — **Centre Background** included, which is the longest — and each hex box shows all seven characters of its colour rather than cutting the last one off, and each style readout shows its value in full beside its slider — `-12°` and `200%` included, which are the longest it has. The window will not narrow past the point where both columns' rows still have room for their hex boxes, swatches and sliders. Step 2
 changes the overlay as each value is set, with the window still open: there is no OK button, because the colour has
 already gone through `GameManager` to the bar, and nothing to accept or cancel. Step 3 comes back to the same values,
 including the lean, since the window reads the state rather than keeping a copy of it. Escape closes it as Close does,

@@ -352,6 +352,68 @@ public sealed class LookWindowTests
     }
 
     /// <summary>
+    /// The window dragged short, which nothing had done: the scroller takes whatever height is left, so a short window
+    /// gives the column a small view of a column that is no shorter, and the footer has no star of its own to grow or
+    /// shrink into. Two things have to hold at every height, measured at the 560 minimum as well because the wrapped
+    /// header is tallest there and leaves the scroller least: scrolled to its end, the panel brings the centre rows into
+    /// the view, and the Close button is still inside the window's own content. A footer pushed past the bottom is a
+    /// button no drag can reach, the same failure as a row past the scroll range.
+    /// </summary>
+    [Fact]
+    public void TheCentreRowsAndTheCloseButtonAreReachableInAShortWindow()
+    {
+        var problems = InWindow(window =>
+        {
+            var found = new List<string>();
+            var content = (FrameworkElement)window.Content;
+            var close = Descendants(content).OfType<Button>().First(button => button.Content as string == "Close");
+
+            foreach (var height in new[] { 760d, 600d, 480d, 420d })
+            {
+                window.Width = window.MinWidth;
+                window.Height = height;
+                window.UpdateLayout();
+
+                var centre = (FrameworkElement)RowOf(TextBlocks(window).First(block => block.Text == "Centre Text"));
+                var scroller = Ancestors(centre).OfType<ScrollViewer>().First();
+
+                // Scrolled to its end, not merely inside the extent: a panel whose bar is hidden still holds every row
+                // and can show none of the bottom ones, which is the reach the extent check above cannot see.
+                scroller.ScrollToEnd();
+                window.UpdateLayout();
+
+                var reached = centre.TransformToAncestor(scroller)
+                    .TransformBounds(new Rect(new Point(0, 0), centre.RenderSize)).Bottom;
+
+                // The view has to be tall enough to show the row, not merely scrolled to its end: a panel squeezed to
+                // nothing puts the last row at 0 as well, and would pass the comparison below while showing nothing at
+                // all. A row taller than the view cannot be read whatever the scroll position.
+                if (scroller.ViewportHeight < centre.ActualHeight + 0.5)
+                {
+                    found.Add(
+                        $"{height:0} tall: the view is {Math.Round(scroller.ViewportHeight)} tall and the centre row needs {Math.Round(centre.ActualHeight)}, so no scroll can show it whole");
+                }
+                else if (reached > scroller.ViewportHeight + 0.5)
+                {
+                    found.Add(
+                        $"{height:0} tall: Centre Text ends {Math.Round(reached)} down a {Math.Round(scroller.ViewportHeight)} tall view of a {Math.Round(scroller.ExtentHeight)} tall panel, so scrolling does not reach it");
+                }
+
+                var footer = Bounds(close, content);
+
+                if (footer.Height <= 0)
+                    found.Add($"{height:0} tall: the Close button has no height, so its row is not laid out");
+                else if (footer.Bottom > content.ActualHeight + 0.5)
+                    found.Add($"{height:0} tall: the Close button ends {Math.Round(footer.Bottom)} down {Math.Round(content.ActualHeight)} of content, so it is outside the window");
+            }
+
+            return found.ToArray();
+        });
+
+        Assert.True(problems.Length == 0, string.Join("; ", problems));
+    }
+
+    /// <summary>
     /// The style column's five readouts, in the last 44px cell of their rows: the one part of a style row nothing had
     /// measured, and the part with the least room to lose, its cell being the tightest the value text has to fit. Each slider is
     /// pushed to its own ends rather than to values written here — the longest readout is not always the maximum, since
