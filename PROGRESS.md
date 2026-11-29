@@ -304,6 +304,21 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The docs measured against the tree
+
+- Every backticked name in the markdown was checked against the source. All but three of what resolves to nothing is in
+  dated PROGRESS/NOTES entries recording what was true when written — `ControlsPastTheEdge`, the width facts it fed
+  (`TheDeleteButtonsStayInsideANarrowWindow`, `TheTwoPickersStayInsideANarrowWindow`,
+  `ThePageTextStaysInsideANarrowWindow`), `GetCurrentGameState`, `MatchHistoryRecorder` — and those stay as history.
+- Three claims on live pages were wrong and are fixed in CLAUDE.md: the internal constructor it gave as
+  `MainWindow(GameViewModel)` takes the view model and an `IHotkeyRegistration`; "three of the six spill when narrowed"
+  is five of six that need a width floor, the flag picker being the one that wraps; and the floors proved by removal are
+  five, not three, with one window left needing none rather than two.
+- The XAML holds up: every `StaticResource` key a window uses is declared, and each window's own floor comment still
+  matches its `MinWidth` and `MinHeight`.
+- 0.52.68 — docs only; build clean, 0 warnings.
+
+
 ### 2026-11-29 — The last one-shot patcher, and an audit of the rest
 
 - `docs_width.py` goes the same way as the other two: it swapped text into `WindowFloorTests`' own note, a CLAUDE.md

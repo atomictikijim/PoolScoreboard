@@ -214,8 +214,8 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   floor, runs the one measurement that screen owes, and refuses a Close button with no height (or none at all),
   found by its caption — so each fact is only its own measurement; and each builds its window directly, the
   `InWindow` placement being the only thing that makes it offscreen. The main window needs one seam for that: its
-  parameterless constructor reads `App`'s services, so `internal MainWindow(GameViewModel)` takes the view model
-  and both constructors share `Initialise`. The live screen's bottom row is left to the sweep that chose the
+  parameterless constructor reads `App`'s services, so `internal MainWindow(GameViewModel, IHotkeyRegistration)` takes
+  the view model and the registration its keys go to, both constructors sharing `Initialise`. The live screen's bottom row is left to the sweep that chose the
   floor: showing a running match registers the machine's global chords, which a test must not take.
   Those floors were proved six
   ways, each reverted and cmp-checked: without the three floors each says "no minimum height"; at 280/320/280
@@ -245,7 +245,7 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   row in any case; a window built entirely in code would need that guard widened rather than dropped. Proved by
   removing Records' floor, which fails naming "PoolScoreboard.Controller\RecordsWindow.xaml", and restoring it.
   The other axis was swept too — every window from 1200 down to 260, 20 at a time and then at the break itself — and
-  three of the six spill when narrowed. `MainWindow` has `MinWidth="1060"`: its setup table is fixed columns 1022
+  five of the six need a width floor, the flag picker being the one that wraps and loses nothing at any width. `MainWindow` has `MinWidth="1060"`: its setup table is fixed columns 1022
   across and below 1036 the AWAY column's box and Delete are drawn past the content's edge. `HistoryWindow` has
   `MinWidth="660"`: a row keeps fixed columns — 130 for the time, 90 for the score, Delete — and splits the rest between
   three stars, so the two name columns are what a narrow window takes first. At the 420 first set, chosen for Delete's
@@ -312,7 +312,7 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   (the live screen's footer sits flush at 0), and a word too long for the box it wraps in, which paints past that box
   without widening it, while text that trims on purpose (a long name in a table cell) is left alone. `WindowFloorTests` stays a height guard on purpose: a
   width floor is only owed by a screen whose content has a fixed width, so requiring one everywhere would invent
-  numbers for the two windows that need none. Proved by removing each of the three `MinWidth`s in turn, which fails the
+  numbers for the one window that needs none. Proved by removing each of the five `MinWidth`s in turn, which fails the
   fact that owns it, and by removing Records' `MinHeight`, which still fails the height guard.
   Order is the window test's to prove alone — a second check that read the labels' positions out of the markup passed
   while the window laid the column out wrongly, which is why it no longer exists. Both read the column from one
