@@ -308,6 +308,21 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The pre-push hook names its failures, and CI bounds a hang
+
+- The hook ran `dotnet test` and printed its summary, which says "Failed: 1" and never which — how one flake blocked a
+  push without naming itself. It now writes a trx per project and lists the failed tests' full names, followed by the
+  run's tail for the messages. Proved with a deliberately failing fact: the hook printed
+  `PoolScoreboard.Core.Tests.PrePushProbe.ThisOneFailsOnPurpose` and blocked, then went green once it was removed.
+- The first attempt named the trx files all the same, which left one file — the last project's — and reported "failed
+  without recording a failing test" while the failure sat in the file that had just been overwritten. Default names
+  per project are what make it work.
+- CI's Test step gets `--blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none`: a fact wedged on the shared
+  WPF thread never finishes, and the job would otherwise spend its whole twenty minutes and name nothing. The flags are
+  accepted by this runner's vstest (17.11.2).
+- 0.53.16.
+
+
 ### 2026-11-29 — The idle check is pinned by a count, and the call-site fact stops parking work
 
 - The pre-push hook blocked a push on one Controller fact it did not name, and it did not come back: six full-suite runs

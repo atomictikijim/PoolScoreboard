@@ -10,6 +10,9 @@
 #
 # Bypass deliberately (e.g. a docs-only push while the build is broken):
 #     git push --no-verify
+#
+# A failing test is printed by name: the run writes .trx result files and the hook lists the failed ones, because
+# `dotnet test`'s summary says "Failed: 1" and never says which.
 set -uo pipefail
 
 root="$(git rev-parse --show-toplevel)" || exit 1
@@ -35,7 +38,8 @@ else
 fi
 
 log="$(mktemp)"
-trap 'rm -f "$log"' EXIT
+results="$(mktemp -d)"
+trap 'rm -f "$log"; rm -rf "$results"' EXIT
 
 echo "pre-push: building (Release) ..."
 if ! dotnet build --configuration Release > "$log" 2>&1; then
@@ -45,7 +49,30 @@ if ! dotnet build --configuration Release > "$log" 2>&1; then
 fi
 
 echo "pre-push: running tests ..."
-if ! dotnet test PoolScoreboard.sln --configuration Release --no-build; then
+
+# The result files carry every test's name, and the console summary does not: one flake that blocked a push reported
+# "Failed: 1" and nothing else, so the failure could not be named. Anything that fails from here prints its name.
+# No LogFileName: every project in the solution writes its own trx under the default name. Naming them all the same
+# leaves one file, the last project's, and the failure listed in the first project's would be overwritten before it
+# was read — which is exactly what the first version of this did.
+if ! dotnet test PoolScoreboard.sln --configuration Release --no-build \
+     --results-directory "$results" --logger trx > "$log" 2>&1; then
+  failed="$(grep -h '<UnitTestResult ' "$results"/*.trx 2>/dev/null \
+    | grep 'outcome="Failed"' \
+    | sed -E 's/.*testName="([^"]+)".*/  \1/' \
+    | sort -u)"
+
+  if [ -n "$failed" ]; then
+    echo "pre-push: these tests failed:" >&2
+    echo "$failed" >&2
+    echo "pre-push: the run's own output, which carries each failure's message:" >&2
+    tail -n 30 "$log" >&2
+  else
+    # A run can fail without recording a failing test: a build of the test project, or the runner itself.
+    echo "pre-push: the test run failed without recording a failing test; its output follows." >&2
+    tail -n 40 "$log" >&2
+  fi
+
   echo "pre-push: TESTS FAILED - push blocked." >&2
   exit 1
 fi

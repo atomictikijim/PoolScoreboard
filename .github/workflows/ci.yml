@@ -67,5 +67,13 @@ jobs:
 
       # Runs every test project in the solution: Core logic, plus the Controller's file-backed
       # persistence store (which is why the whole job needs a Windows runner).
+      #
+      # The hang timeout is for the one fault a timeout cannot otherwise catch: a test wedged on the shared WPF thread
+      # never finishes, so the run sits there until the job's 20 minutes are gone and the log ends with nothing. After ten
+      # minutes vstest kills the process and names the test that was running, which is the only record of a hang. Dumps
+      # are off: the name is what is wanted, and a dump on a runner is megabytes nobody reads.
       - name: Test
-        run: dotnet test PoolScoreboard.sln --configuration Release --no-build --logger "console;verbosity=normal"
+        run: >
+          dotnet test PoolScoreboard.sln --configuration Release --no-build
+          --logger "console;verbosity=normal"
+          --blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none

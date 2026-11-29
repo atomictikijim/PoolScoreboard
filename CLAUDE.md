@@ -964,7 +964,12 @@ live. `MatchArchiveTests` pins the archive call: a finished match is
 - `.githooks/pre-push` mirrors CI (a parse of `tools/verify-live.ps1`, the Release build, then every test project)
   and is enabled per clone
   with `git config core.hooksPath .githooks`. `master` also has a required `build-and-test` check,
-  which GitHub only enforces on merges — the hook is what covers direct pushes.
+  which GitHub only enforces on merges — the hook is what covers direct pushes. A failing test is printed by name: the
+  run writes one trx per project (under the default names, because one shared `LogFileName` overflowed and the first
+  project's file — the one with the failure in it — was overwritten before it was read) and the hook lists the failed
+  ones with the run's tail for their messages, since `dotnet test`'s summary says "Failed: 1" and never says which. CI's
+  test step carries `--blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none`: a test wedged on the shared WPF
+  thread never finishes, and without it the job would spend its twenty minutes and end with a log that names nothing.
 - `tools/verify-live.ps1` is what used to be hand-run in `%TEMP%` and vanished with it, so the five things a unit
   test cannot reach are now repeatable: `port-change` (the OVERLAY PORT field moves the overlay to 51241, the choice
   is saved and a relaunch comes back on it, the modal Help window opens and lists the overlay on 51241 and no longer
