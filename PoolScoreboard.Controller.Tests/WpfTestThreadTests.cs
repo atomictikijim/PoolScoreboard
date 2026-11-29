@@ -49,53 +49,56 @@ public sealed class WpfTestThreadTests
     }
 
     /// <summary>
-    /// Work that starts and never finishes is still the thing that fails, and it says so without running on the shared
-    /// thread. It used to sleep on the dispatcher and time out there, which marked the whole queue overdue while its
-    /// sleep ran — a fact that fails its neighbours is worse than no fact at all, and one of them did fail beside it.
-    /// The deadline branch is asked through <see cref="WpfTestThread.AwaitWork" /> instead: the same code a wedged
-    /// <c>Show()</c> reaches, with nothing of it on the dispatcher.
+    /// The fact at the centre of this: work that outlives the deadline of the fact that asked for it fails <em>that</em>
+    /// fact and nobody else. Asked end to end on the real thread, because the fault was a queue-wide verdict — the work
+    /// that expired a deadline kept running, and the fact queued behind it was turned away instantly instead of waiting
+    /// the half-second until the thread came back. It is still running here when the second fact asks for its turn.
     /// </summary>
     [Fact]
-    public void WorkThatStartsAndNeverFinishesFailsItsWaitAndMarksTheQueueOverdue()
+    public void AFactThatOutlivesItsOwnDeadlineFailsOnlyTheFactThatAsked()
     {
-        var marked = false;
+        var inside = new ManualResetEventSlim();
+
+        var failure = Assert.Throws<InvalidOperationException>(() => WpfTestThread.InvokeWithin(
+            () =>
+            {
+                inside.Set();
+                Thread.Sleep(600);
+                return true;
+            },
+            TimeSpan.FromMilliseconds(100)));
+
+        Assert.Contains("did not finish within", failure.Message, StringComparison.Ordinal);
+        Assert.True(inside.IsSet, "the work never started, so this fact proved nothing about a wedge");
+
+        // Straight after, while that work is still on the thread: this has to wait for its turn and then run.
+        var waited = Stopwatch.StartNew();
+        var ran = WpfTestThread.InvokeWithin(() => true, TimeSpan.FromSeconds(20));
+
+        Assert.True(ran, "the fact behind a deadline that expired was turned away by it");
+        Assert.True(
+            waited.ElapsedMilliseconds >= 200,
+            $"the work ran in {waited.ElapsedMilliseconds} ms, so it was not queued behind the wedge this fact is about");
+    }
+
+    /// <summary>
+    /// Work that starts and never finishes is still the thing that fails, and it says so without running on the shared
+    /// thread: the deadline branch is a plain wait, so a test can ask it with a <see cref="Task.Delay" /> and nothing on
+    /// the dispatcher. A test that has to wedge the thread to prove a wedge is a test that fails its neighbours.
+    /// </summary>
+    [Fact]
+    public void WorkThatStartsAndNeverFinishesFailsItsOwnWait()
+    {
         var waited = Stopwatch.StartNew();
 
         var finished = WpfTestThread.AwaitWork(
             Task.Delay(TimeSpan.FromSeconds(30)),
-            TimeSpan.FromMilliseconds(100),
-            () => marked = true);
+            TimeSpan.FromMilliseconds(100));
 
         Assert.False(finished, "the deadline let work through that had not finished");
-        Assert.True(marked, "the overdue work was not marked, so nothing tells the facts queued behind it to give up");
         Assert.True(
             waited.Elapsed < TimeSpan.FromSeconds(2),
             $"the deadline waited for work that never finished ({waited.Elapsed.TotalSeconds:0.0}s), which is the fault it exists to prevent");
-    }
-
-    /// <summary>
-    /// And nothing beside it is turned away. This is the leak the old wedging fact caused: it timed out on the shared
-    /// thread, which marks the queue overdue, and a window fact running at the same moment was failed by it. The work
-    /// queued here is asked for straight after the deadline fails — while that work, in the shape this replaced, is
-    /// still on the dispatcher — because the mark is cleared when the work it was about finishes, and waiting for that
-    /// is what made the first version of this fact pass against the leak.
-    /// </summary>
-    [Fact]
-    public void ADeadlineThatFailsInOneFactDoesNotTurnAwayTheWorkBesideIt()
-    {
-        var marked = false;
-
-        var finished = WpfTestThread.AwaitWork(
-            Task.Delay(TimeSpan.FromSeconds(30)),
-            TimeSpan.FromMilliseconds(100),
-            () => marked = true);
-
-        Assert.False(finished, "the deadline let work through that had not finished");
-        Assert.True(marked, "the failed deadline did not mark the queue");
-
-        var ran = WpfTestThread.InvokeWithin(() => true, TimeSpan.FromSeconds(20));
-
-        Assert.True(ran, "work queued after another fact's deadline failed was turned away as if the queue were wedged");
     }
 
     /// <summary>
@@ -109,17 +112,17 @@ public sealed class WpfTestThreadTests
         var failure = Assert.Throws<InvalidOperationException>(() =>
             WpfTestThread.WaitForTurn(
                 started,
-                () => new WpfTestThread.QueueState(TimeSpan.FromSeconds(45), Running: false, Overdue: false),
-                TimeSpan.FromSeconds(20)));
+                () => new WpfTestThread.QueueState(TimeSpan.FromSeconds(45), Running: false),
+                TimeSpan.FromSeconds(20),
+                TimeSpan.FromSeconds(120)));
 
         Assert.Contains("has started no work for", failure.Message, StringComparison.Ordinal);
     }
 
     /// <summary>
-    /// The case that matters most, and the one the twenty-second limit got wrong: the fact ahead has been running longer
-    /// than that limit — the flag picker is allowed thirty seconds — but it is in flight and inside its own budget, so
-    /// it is slow rather than stuck and the queue behind it must keep waiting. Failing here would report one slow fact
-    /// as a broken suite.
+    /// The case the twenty-second limit got wrong: the fact ahead has been running longer than that limit — the flag
+    /// picker is allowed thirty seconds — but it is in flight, so it is slow rather than stuck and the queue behind it
+    /// must keep waiting. Failing here would report one slow fact as a broken suite.
     /// </summary>
     [Fact]
     public async Task AQueueBusyWithWorkInsideItsBudgetIsWaitedOn()
@@ -134,19 +137,22 @@ public sealed class WpfTestThreadTests
         // Forty-five seconds since anything started, and something is still running: the slow fact is doing its work.
         WpfTestThread.WaitForTurn(
             started,
-            () => new WpfTestThread.QueueState(TimeSpan.FromSeconds(45), Running: true, Overdue: false),
-            TimeSpan.FromSeconds(20));
+            () => new WpfTestThread.QueueState(TimeSpan.FromSeconds(45), Running: true),
+            TimeSpan.FromSeconds(20),
+            TimeSpan.FromSeconds(120));
 
         await releasing;
         Assert.True(started.IsSet, "the work's turn never arrived");
     }
 
     /// <summary>
-    /// And work that has overrun the budget of the fact that asked for it is a wedge: the waiter fails at once instead
-    /// of sitting out its own turn behind a queue that has stopped.
+    /// And work that never comes back is still bounded, on the waiter's own clock rather than on a verdict about the
+    /// queue: this fact gives up only when <em>its</em> turn has not arrived within its turn limit, and not a moment
+    /// sooner however long the work ahead has been running. A turn limit that fired at the stall limit would be the old
+    /// queue-wide verdict by another name.
     /// </summary>
     [Fact]
-    public void AQueueRunningWorkPastItsDeadlineFailsTheWaitAtOnce()
+    public void AQueueGivesUpOnTheWaitersOwnClockWhenTheWorkAheadNeverReturns()
     {
         using var never = new ManualResetEventSlim();
         var waited = Stopwatch.StartNew();
@@ -154,22 +160,25 @@ public sealed class WpfTestThreadTests
         var failure = Assert.Throws<InvalidOperationException>(() =>
             WpfTestThread.WaitForTurn(
                 never,
-                () => new WpfTestThread.QueueState(TimeSpan.FromSeconds(1), Running: true, Overdue: true),
-                TimeSpan.FromSeconds(20)));
+                () => new WpfTestThread.QueueState(TimeSpan.FromMinutes(5), Running: true),
+                TimeSpan.FromSeconds(20),
+                TimeSpan.FromMilliseconds(300)));
 
-        Assert.Contains("past its own deadline", failure.Message, StringComparison.Ordinal);
+        waited.Stop();
+
+        Assert.Contains("gave this fact no turn within", failure.Message, StringComparison.Ordinal);
         Assert.True(
-            waited.Elapsed < TimeSpan.FromSeconds(5),
-            $"the overdue queue was waited on for {waited.Elapsed.TotalSeconds:0.0}s");
+            waited.Elapsed >= TimeSpan.FromMilliseconds(250),
+            $"the wait gave up after {waited.ElapsedMilliseconds} ms, which is the work ahead being condemned by time alone rather than this fact's own turn running out");
     }
 
     /// <summary>
-    /// The bookkeeping the rule rests on, asked of the real thread: work inside the dispatcher is reported as running
-    /// and not overdue, and stops being reported as running once it finishes. Without this a slow fact and a wedged one
-    /// look the same to every fact behind them.
+    /// The bookkeeping the rule rests on, asked of the real thread: work inside the dispatcher is reported as running,
+    /// and stops being reported as running once it finishes. Without this a slow fact and a stalled queue look the same
+    /// to every fact behind them.
     /// </summary>
     [Fact]
-    public async Task WorkInFlightIsReportedAsRunningAndNotOverdue()
+    public async Task WorkInFlightIsReportedAsRunning()
     {
         // Another fact may still be finishing work it gave up on; a quiet thread is what this fact is measuring from.
         var quiet = DateTime.UtcNow.AddSeconds(10);
@@ -193,7 +202,6 @@ public sealed class WpfTestThreadTests
         Assert.True(
             WpfTestThread.State().Running,
             "work inside the dispatcher is not reported as running, so a slow fact looks like a stalled queue");
-        Assert.False(WpfTestThread.State().Overdue, "work inside its budget was reported as overdue");
 
         await slow;
 

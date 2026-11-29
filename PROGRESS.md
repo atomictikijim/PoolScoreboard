@@ -308,6 +308,23 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — A wedge fails the fact that asked it, and no one else
+
+- The queue-wide `Overdue` mark is gone. It was set when one fact's deadline expired, and it failed every fact queued
+  behind it on the spot — including the ones that would have run as soon as the work returned, which it usually does:
+  a `Show()` that has outlived one fact's budget has not necessarily died.
+- Each fact now carries its own two clocks. The turn wait gives up only when nothing is running and nothing has started
+  for `StallLimit` (20 s), or when *its own* turn has not arrived within `TurnLimit` (120 s), and it says which. The
+  work's deadline fails only the caller whose budget it was.
+- The proof is end to end on the real thread: `AFactThatOutlivesItsOwnDeadlineFailsOnlyTheFactThatAsked` holds the
+  dispatcher for 600 ms behind a 100 ms deadline, then asks for a turn while that work is still inside — it must wait
+  and run. With the old mark put back as a mutation it fails in 277 ms with "still running work past its own deadline";
+  reverted, it passes in 660 ms. The other facts now ask the same questions with the state and both limits handed in, so
+  none of them wedges anything.
+- Four consecutive full-suite runs green afterwards, 287 Controller facts in each, so the wedge in the proof fact holds
+  the dispatcher without costing a neighbour a fact. 0.53.11.
+
+
 ### 2026-11-29 — The wedging fact stops failing its neighbours
 
 - The fact that proved a wedged `Show()` fails its own deadline did it by sleeping on the shared thread and timing out

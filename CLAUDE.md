@@ -817,10 +817,16 @@ for its turn (the queue's business) and then for its work (the only part its bud
 about progress, not elapsed time — a fact near the back of the queue may wait a while so long as the facts ahead keep
 starting — and a queue with work in flight that has not overrun its own budget is busy, not stuck: the flag picker is
 allowed thirty seconds and must not make every fact behind it fail at twenty. Only when nothing is running and nothing
-has started for `StallLimit`, or when a fact's deadline expired with its work still inside, does a waiter give up — the
-second of those failing the whole queue at once instead of one fact every two minutes. `WpfTestThreadTests` holds both
-sides and the bookkeeping (`Running`, `Overdue`), with the state handed to `WaitForTurn` so the stalled and overdue cases
-are asked without wedging the shared thread. `MatchAutosaveTests` covers the autosave that used to live in `App`: a burst of
+has started for `StallLimit`, or when the fact's own turn has not arrived within `TurnLimit`, does a waiter give up — both
+on the waiter's own clocks, never on a verdict about anyone else. There used to be a third: a queue-wide `Overdue` mark,
+set when one fact's deadline expired, which failed every fact queued behind it on the spot. That failed facts that were
+about to run, because a `Show()` that has outlived one fact's budget has not necessarily died — the work keeps going and
+the next fact can have it. A real wedge now fails only the fact that asked: `AFactThatOutlivesItsOwnDeadlineFailsOnly-
+TheFactThatAsked` wedges the real thread for 600 ms behind a 100 ms deadline and shows the fact queued behind it waiting
+its turn and running, which fails under the old mark and passes without it. `WpfTestThreadTests` holds both sides and the
+bookkeeping (`Running`), with the state and both limits handed to `WaitForTurn` so every case is asked without wedging
+the shared thread. Nowhere in that file may a fact wedge the dispatcher on purpose: it would fail its neighbours, and a
+test that fails its neighbours is worse than no test. `MatchAutosaveTests` covers the autosave that used to live in `App`: a burst of
 points becomes one snapshot, a reset deletes it instead of writing a blank one, the exit snapshot does not wait for
 the debounce, changes after dispose are ignored, changes before `Restore()` are not watched (so applying the profile
 cannot delete the match about to be resumed), a saved match is restored, a fresh install stays at setup, and an
