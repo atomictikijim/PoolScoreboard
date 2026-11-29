@@ -2,15 +2,11 @@
      instead of offering it: below about 368 the panel's border leaves the window. MinHeight 400 keeps the whole panel
      inside, with the records list's own view 191 tall beside it. -->
 <!--
-    Narrow: the table's name column is the star, and the four count columns beside it plus the 330-point head-to-head
-    panel and its 24 gap take the rest, so the name column is the content less 562 — 124 at this floor. Without a gap a
-    name that fills its column ran into the PLAYED count and "Longname 3" read as one name; the 8 points that separate
-    them are a spacer column, paid for by the four counts at 52 cut to 50 each — PLAYED alone would have left 44, and
-    a 40.2-point header with 3.8 points of slack beside "WON" reads as one heading — so the name keeps its 124 and its
-    eighteen characters, and every count header keeps at least 9.8 points of air. At the 420 first set the column was 10 points, one character: nothing past the
-    window's edge, and no name on it. The counts were 70 before this review because 70 gave the name 52; at 70 the
-    arithmetic floor is 788 — 32 points of the 820 left to narrow — so the counts are 50, and the arithmetic floor is
-    716 with 740 24 above it, the pickers' 354 and the header labels inside their cells.
+    Narrow: the table's name column is the star, and the four 50-point counts, their 8-point spacer and the 330-point
+    head-to-head panel with its 24 gap take the rest, so a narrower window comes out of the name. Without the spacer a
+    name that fills its column ran into the PLAYED count and "Longname 3" read as one name; the four counts pay for it,
+    and every count header still has its 8 points of air in its cell, which `RecordsWindowShots` reads. At 740 the name
+    column is the 124 the fact holds it to, and the seeded eighteen-character name is on screen whole inside it.
 -->
 <Window x:Class="PoolScoreboard.Controller.RecordsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -77,9 +73,9 @@
                 <Grid Grid.Row="0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <!-- 8 points between the name and PLAYED, paid for by the four counts at 50 rather than 52, so the
-                             name keeps its column. PLAYED alone would be 44, where its 40.2-point header leaves 3.8 before
-                             "WON" and the two headings read as one. -->
+                        <!-- 8 points between the name and PLAYED, paid for by the four counts sharing their column
+                             rather than keeping it: a narrower PLAYED cell would put its header against "WON" and the
+                             two headings would read as one. -->
                         <ColumnDefinition Width="8" />
                         <ColumnDefinition Width="50" />
                         <ColumnDefinition Width="50" />

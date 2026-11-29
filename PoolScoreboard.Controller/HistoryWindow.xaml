@@ -3,14 +3,12 @@
      empty history with no bar to say otherwise. MinHeight 360 gives the view 77 — two whole rows — and keeps Close in
      its footer. -->
 <!--
-    Narrow: a row keeps its fixed columns — 130 for the time, 90 for the score, the Delete button — and the three stars
-    between them split what is left, so a narrow window takes the two name columns first. At the 420 first set they were
-    30 points, four characters of a name: nothing painted outside the window, and no name inside it either. 660 gives
-    them 110, sixteen characters, and leaves the WON BY heading at 477 and Delete at 549 in a 606-wide content, Delete's
-    right edge on the content's where the row's last column ends. The home name's 8 points before the score come from the
-    score's own 90, cut to 82 — "2 – 1" needs about 35 — so the names
-    keep every point of their 110. The away name takes its 8 out of its own cell instead: WON BY is the next star, with
-    no spare width beside it to spend, and 102 is still over the 100 the fact asks.
+    Narrow: a row keeps its fixed columns and splits the rest between three stars, so a narrow window takes the two name
+    columns first. At 660 the home name keeps its 110 and its sixteen characters: its 8 points before the score are a
+    spacer column paid for by the score's own, so nothing is taken from the name. The away name has no spare width beside
+    it — WON BY is the next star — so its 8 comes out of its own cell, leaving it just over the 100 the fact asks. Every
+    number here is one the fact holds: the 110, both 8-point gutters, the 100, the WON BY heading at 477, and Delete's
+    column — the row's last — ending on the content's edge.
 -->
 <Window x:Class="PoolScoreboard.Controller.HistoryWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -96,8 +94,8 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="130" />
                 <ColumnDefinition Width="*" />
-                <!-- 8 points between the home name and the score, taken from the score's own 90: "2 – 1" needs about
-                     35 of the 82 it is left, so the names keep every point of theirs. -->
+                <!-- 8 points between the home name and the score, taken from the score's own column: its widest reading
+                     still fits with room to spare, so the names keep every point of theirs. -->
                 <ColumnDefinition Width="8" />
                 <ColumnDefinition Width="82" />
                 <ColumnDefinition Width="*" />

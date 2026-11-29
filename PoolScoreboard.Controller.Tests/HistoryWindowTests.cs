@@ -252,10 +252,10 @@ public sealed class HistoryWindowTests
     /// fifteen characters at 13px, that the seeded sixteen-character name is still there whole rather than ending in an
     /// ellipsis, and that both names have clear space beside them: the home name 6 points before the score, the away name
     /// 6 before the winner's. The row's columns are flush, so a name that fills its cell would
-    /// otherwise meet the next one with nothing between them, which is what the pictures at 660 and 780 showed. Delete
-    /// and the WON BY label sit at 549 and 477 in a 606-wide content at this floor, and the last two are asked here: the
-    /// edge, because the row's last column ending on it is a rule, and the heading's 477, because the comment recording
-    /// it had already drifted once when it carried the numbers alone.
+    /// otherwise meet the next one with nothing between them, which is what the pictures at 660 and 780 showed. The
+    /// header comment's numbers are asked here — the home name's 110, the WON BY heading's 477 and Delete's column, the
+    /// row's last, ending on the content's edge — because the comment had already drifted once when it carried its
+    /// numbers alone.
     /// </summary>
     [Fact]
     public void TheMatchRowsKeepAReadableNameInANarrowWindow()
@@ -284,6 +284,10 @@ public sealed class HistoryWindowTests
                     return new[] { $"the home name gets {Math.Round(name.ActualWidth)} points, under the {WindowSurface.ReadableNameWidth} a fifteen-character name needs at 13px" };
 
                 var problems = new List<string>();
+
+                // The column the comment quotes, so it cannot describe a wider one than the layout has.
+                if (Math.Abs(name.ActualWidth - HomeNameColumn) > 0.5)
+                    problems.Add($"the home name column is {Math.Round(name.ActualWidth)}, not the {HomeNameColumn} its comment records");
 
                 // A readable column is not a name on screen: the cell trims, so this is the claim that fails when a change
                 // steals characters without moving a box.
@@ -359,10 +363,15 @@ public sealed class HistoryWindowTests
         };
 
     /// <summary>
-    /// Where the WON BY heading starts at the 660 floor, as <c>HistoryWindow.xaml</c>'s comment records it: 477 of a
-    /// 606-wide content. The comment and this number are one claim — a layout change moves one and fails the other.
+    /// Where the WON BY heading starts at the 660 floor, as <c>HistoryWindow.xaml</c>'s comment records it. The comment
+    /// and this number are one claim — a layout change moves one and fails the other.
     /// </summary>
     private const double WonByHeadingLeft = 477;
+
+    /// <summary>
+    /// The width the home name's column has at that floor, which the same comment quotes as 110 (measured 109.8).
+    /// </summary>
+    private const double HomeNameColumn = 110;
 
     /// <summary>Two matches: Bob wins the newer one, Alice the older.</summary>
     private static void SeedFolder(MatchHistoryStore store)

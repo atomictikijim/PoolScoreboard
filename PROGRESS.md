@@ -304,6 +304,22 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — Every number in the two width comments is one a fact holds
+
+- History's header comment quoted Delete at 549 and a 606-wide content, and nothing checked either. The fact now holds the
+  row's last column to the content's edge — which is what 549 and the 606 were standing in for — and the home name's 110
+  beside the WON BY heading's 477 it already held. The 420-floor history and the "2 – 1 needs about 35" went with them:
+  neither was measurable at this floor, and this log keeps them.
+- Records' header comment got the same rule. Its fact pins the name column's 124 beside the 100-point floor and the
+  gutter it already held, so the comment now quotes only numbers the markup declares (four counts at 50, their 8-point
+  spacer, the 330 panel and its 24 gap) plus that 124 and the 8 points of air `RecordsWindowShots` reads. The 420/70/788
+  arithmetic went with the old floor.
+- Proved twice, each reverted and rebuilt: History's score column at 92 fails with "the home name column is 106, not the
+  110 its comment records" — and the heading check with it, at 480; Records' panel at 320 fails with "the name column is
+  134, not the 124 its comment records". Both restored with `git checkout`, clean against their commits.
+- 0.52.71 — 197 Core + 47 Overlay + 264 Controller, 0 warnings.
+
+
 ### 2026-11-29 — History's right end pinned, not just described
 
 - The narrow fact now asks the two positions the header comment used to carry alone: Delete's right edge is the content's

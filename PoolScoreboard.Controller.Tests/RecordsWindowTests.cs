@@ -17,6 +17,12 @@ public sealed class RecordsWindowTests
 {
     private static readonly DateTimeOffset At = new(2026, 11, 27, 21, 30, 0, TimeSpan.FromHours(1));
 
+    /// <summary>
+    /// The width the name column has at the 740 floor, as <c>RecordsWindow.xaml</c>'s comment records it: 123.6, the 124
+    /// it writes. The comment and this number are one claim — a layout change moves one and fails the other.
+    /// </summary>
+    private const double NameColumn = 124;
+
     [Fact]
     public void ShowsEveryNameThatPlayed_WithItsMatchesWonLostAndRate()
     {
@@ -231,7 +237,8 @@ public sealed class RecordsWindowTests
     /// eighteen-character name is still whole rather than ending in an ellipsis, and the count beside it 6 points clear
     /// rather than running into it — "Longname 3" reads as one name. The clear space is a
     /// spacer column between them, so it is measured in the layout and not in the data: a short name in the same cell
-    /// has the same 6 points beside it.
+    /// has the same 6 points beside it. The column itself is held to the 124 the header comment quotes, so the comment
+    /// cannot outlive the layout it describes.
     /// </summary>
     [Fact]
     public void TheRecordTableKeepsAReadableNameInANarrowWindow()
@@ -260,6 +267,10 @@ public sealed class RecordsWindowTests
 
                 if (cell.ActualWidth < WindowSurface.ReadableNameWidth)
                     problems.Add($"the name column gets {Math.Round(cell.ActualWidth)} points, under the {WindowSurface.ReadableNameWidth} a fifteen-character name needs at 13px");
+
+                // The column the comment quotes, so it cannot describe a wider one than the layout has.
+                if (Math.Abs(cell.ActualWidth - NameColumn) > 0.5)
+                    problems.Add($"the name column is {Math.Round(cell.ActualWidth)}, not the {NameColumn} its comment records");
 
                 // Readable is not the same as on screen: the cell trims, so a width change can steal characters without
                 // moving a box.

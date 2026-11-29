@@ -250,8 +250,8 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   `MinWidth="660"`: a row keeps fixed columns — 130 for the time, 90 for the score, Delete — and splits the rest between
   three stars, so the two name columns are what a narrow window takes first. At the 420 first set, chosen for Delete's
   276 and the WON BY label's 408, they were 30 points, four characters of a name: nothing outside the edge, and no name
-  inside it either. 660 gives them 110, sixteen characters, and leaves the WON BY heading at 477 and Delete at 549 in a
-  606-wide content, Delete's right edge on the content's — the 331 and 408 were the 420 floor's breaks, not this one's. The row's columns are flush,
+  inside it either. 660 gives them 110, sixteen characters, and leaves the WON BY heading at 477 with Delete's column
+  ending on the content's edge — the 331 and 408 were the 420 floor's breaks, not this one's. The row's columns are flush,
   so a name that fills its cell ran into the score — and the away name into the winner's — with nothing between them,
   which only the ellipsis hid for the seeded names. The home name's gap is an 8-point spacer column paid for by the
   score's own 90, cut to 82 ("2 – 1" needs about 35), so the home name keeps its 110 and its sixteen characters. The
@@ -290,9 +290,10 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   different claims once the cell trims. Records seeds an eighteen-character name (119.8 against the 123.6 its floor
   gives) and History a sixteen-character one (103.3 of 109.8); both sit inside the 8 points a widened neighbour column
   would take and clear of the few a font update could add, which is what the pictures used to be the only witness to.
-  History's fact also pins the two positions its header comment used to carry alone — Delete's right edge on the
-  content's and the WON BY heading at 477 of a 606-wide content — because the comment had already drifted: the numbers it
-  held were the 420 floor's, and nothing showed them wrong until the floor moved.
+  History's fact also pins the numbers its header comment quotes — the home name's 110, the WON BY heading at 477 and
+  Delete's last column ending on the content's edge — because the comment had already drifted: the numbers it held were
+  the 420 floor's, and nothing showed them wrong until the floor moved. Records' fact pins its name column's 124 the same
+  way, so neither comment can quote a width the layout no longer has.
   The setup form keeps the containment claim because its table is fixed 1022 across and cannot be squeezed at any
   width, so there is nothing to read there that a floor could improve. Two of those tables — History's and Records' —
   declare their columns twice, across the header and inside the template every row is built from, and a header over the
