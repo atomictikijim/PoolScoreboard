@@ -40,39 +40,36 @@ public sealed class MainWindowTests
     }
 
     /// <summary>
-    /// Sets the window to its own minimum height and asks that each named button is still on it. The rows above the
-    /// form are fixed, so what a window dragged short takes is the row those buttons sit in.
+    /// Puts the window at its own floor through the one helper that does that, and asks that each named button is still
+    /// on it. The rows above the form are fixed, so what a window dragged short takes is the row those buttons sit in;
+    /// the first caption is also the row's own button for the floor's height check.
     /// </summary>
-    private static string[] BottomRowAtTheFloor(Window window, params string[] captions)
-    {
-        // Without a floor the window can be dragged until the screen's last content is gone.
-        if (window.MinHeight <= 0)
-            return new[] { "the main window has no minimum height" };
-
-        window.Height = window.MinHeight;
-        window.UpdateLayout();
-
-        var content = (FrameworkElement)window.Content;
-        var problems = new List<string>();
-
-        foreach (var caption in captions)
-        {
-            var button = WindowSurface.Descendants(content)
-                .OfType<Button>()
-                .FirstOrDefault(candidate => candidate.Content as string == caption);
-
-            if (button is null)
+    private static string[] BottomRowAtTheFloor(Window window, params string[] captions) =>
+        WindowSurface.AtItsFloor(
+            window,
+            "main",
+            atFloor =>
             {
-                problems.Add($"the window has no {caption} button");
-                continue;
-            }
+                var content = (FrameworkElement)atFloor.Content;
+                return captions.SelectMany(caption => OnTheWindow(content, caption)).ToArray();
+            },
+            footer: captions[0]);
 
-            var bottom = WindowSurface.Bounds(button, content).Bottom;
-            if (bottom > content.ActualHeight + 0.5)
-                problems.Add($"'{caption}' ends {Math.Round(bottom)} down the window's {Math.Round(content.ActualHeight)} tall content, so it is off the window");
-        }
+    /// <summary>What one named button loses when the window is that short: nothing, or the window it went past.</summary>
+    private static string[] OnTheWindow(FrameworkElement content, string caption)
+    {
+        var button = WindowSurface.Descendants(content)
+            .OfType<Button>()
+            .FirstOrDefault(candidate => candidate.Content as string == caption);
 
-        return problems.ToArray();
+        if (button is null)
+            return [$"the window has no {caption} button"];
+
+        var bottom = WindowSurface.Bounds(button, content).Bottom;
+
+        return bottom > content.ActualHeight + 0.5
+            ? [$"'{caption}' ends {Math.Round(bottom)} down the window's {Math.Round(content.ActualHeight)} tall content, so it is off the window"]
+            : [];
     }
 
     /// <summary>

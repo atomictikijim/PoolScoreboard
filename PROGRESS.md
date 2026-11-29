@@ -304,6 +304,25 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The floor helper reshaped, and the window prose cut to what is held
+
+- `BottomRowAtTheFloor` no longer repeats the floor placement: it goes through `WindowSurface.AtItsFloor`, the one copy of
+  "put the window at `MinHeight`, and refuse one without", and keeps only the walk — `OnTheWindow`, one caption at a time.
+  The messages are unchanged and there is one fewer copy of the placement.
+- Proved again after the reshape, each rebuilt: at `MinHeight` 300 the live fact fails with "'NEW RACK' ends 276 down the
+  window's 262 tall content, so it is off the window; 'RESET MATCH' ends 276 …" while the setup fact stays green; with
+  the floor removed the live fact reports "the main window has no minimum height". Restored with `git checkout`, and all
+  four main-window facts pass.
+- CLAUDE.md and UAT.md were swept for window numbers no test holds. Cut from CLAUDE: History's "about 35", its 102 and
+  the subtitle's 457; Records' 52/44/40.2/3.8 and the 70-count arithmetic (634/788/32/716/24); Help's 396 and 400/136;
+  Main's 1022/1036, its 260/314/80/100 and the 240-tall proof; Look's 237/69/87/168/150 fixed-part arithmetic, its
+  536/554/553/544/334 view heights, the 240/245 sweep with 329/297, and the header check's 526/63/99/122. UAT's PR-4
+  lost its eighteen/sixteen/fifteen-character counts and "sixty characters".
+- Kept because a fact reads them: every `MinWidth`/`MinHeight`, History's 110/477 and Delete edge, Records' 124 with its
+  562 and 8 points of air, Help's 340, Look's 60/128/90/44 with six rows, and the picker's two rows.
+- 0.52.74 — 197 Core + 47 Overlay + 265 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The live screen's bottom row measured at the floor
 
 - Main's comment said 360 keeps both screens' bottom rows on the window, and only the setup screen had a fact behind it.
