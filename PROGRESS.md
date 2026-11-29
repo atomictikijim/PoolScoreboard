@@ -304,6 +304,23 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — One walk, one word rule
+
+- The extraction left the word check running twice over the same tree: `Clipped` collected its visible text blocks and
+  `OverlongWords` walked the window again with a second copy of the same predicate. `Clipped` now hands its own blocks
+  to `OverlongWordsIn`, and the public `OverlongWords` reaches that through the one `TextBlocksIn` filter — so a sweep
+  walks the tree once, and "which blocks count" is written in one place.
+- The explanation was written three times: `Clipped`'s summary and `OverlongWords`' both described a word painted past
+  its box and both said trimming text is left alone, and the fact's comment described it again. The rule is now stated
+  only where it lives, `Clipped` points at it, and the fact keeps the one claim it makes (a word fits) with the two
+  numbers that size it (384 at the floor, 496 for the token it was proved with).
+- The fact's empty branch became a declared `string[]` with `[]` rather than `Array.Empty<string>()`, matching how the
+  surrounding code writes an empty result.
+- Behaviour is unchanged, and proved so after the rewrite: the 82-character word still fails the fact with "needs 496 of
+  the 396 its box gives", restored cmp-clean and rebuilt.
+- 0.52.49 — 197 Core + 47 Overlay + 258 Controller, 0 warnings.
+
+
 ### 2026-11-29 — Help's fact takes back the longest-word check
 
 - The review found one hole left by the readability pass: a name-width or column-width fact says nothing about a word

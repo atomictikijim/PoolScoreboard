@@ -263,8 +263,9 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   points for a name (fifteen characters at 13px) or 340 for a line of the page, rather than what a narrow window clips:
   the setup form keeps the containment claim because its table is fixed 1022 across and cannot be squeezed at any
   width, so there is nothing to read there that a floor could improve. Help's fact also asks the word rule on its own,
-  `WindowSurface.OverlongWords`, which is the part of `Clipped` that reports a word too wide for its box; both read one
-  helper, so a fact and the sweep cannot disagree about which words are too long. They run over two shared helpers: `AtItsNarrowest` sets the width from `MinWidth` and
+  `WindowSurface.OverlongWords`, which `Clipped` runs on the blocks it has already collected: one walk of the tree and
+  one `TextBlocksIn` filter feed both, so a fact and the sweep cannot disagree about which words are too long, and the
+  word rule and its explanation are written once. They run over two shared helpers: `AtItsNarrowest` sets the width from `MinWidth` and
   refuses a window without one, and `Clipped` reports what a narrow window cuts — a control drawn past the content's
   edge, a line wider than the window, and a word too long for the box it wraps in, which paints past that box without
   widening it, while text that trims on purpose (a long name in a table cell) is left alone. `WindowFloorTests` stays a height guard on purpose: a

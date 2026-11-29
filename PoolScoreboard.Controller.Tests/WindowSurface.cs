@@ -136,9 +136,8 @@ internal static class WindowSurface
 
     /// <summary>
     /// Everything a narrow window can cut. A control drawn past the content's edge, because a grid paints a row too
-    /// wide for it over its neighbours rather than losing it; a text box whose line is wider than the window; and a
-    /// word too long for the box it wraps in, which paints past that box without ever making it wider. Text that
-    /// trims on purpose — a long name in a table cell — is left alone: it is meant to end in an ellipsis.
+    /// wide for it over its neighbours rather than losing it; a text box whose line is wider than the window; and what
+    /// <see cref="OverlongWords" /> finds in the same blocks.
     /// </summary>
     internal static string[] Clipped(Window window)
     {
@@ -146,10 +145,7 @@ internal static class WindowSurface
         var width = content.ActualWidth;
 
         var elements = Descendants(content).Where(element => element.IsVisible).ToArray();
-        var texts = elements
-            .OfType<TextBlock>()
-            .Where(text => !string.IsNullOrWhiteSpace(text.Text))
-            .ToArray();
+        var texts = TextBlocksIn(elements);
 
         var controls = elements
             .Where(element => element is Button or ComboBox or TextBox or Slider)
@@ -162,20 +158,31 @@ internal static class WindowSurface
             .Where(text => text.Box.Right > width + 0.5)
             .Select(text => $"the line starting '{Excerpt(text.text.Text)}' ends {Math.Round(text.Box.Right)} across the window's {Math.Round(width)} wide content");
 
-        return [.. controls, .. lines, .. OverlongWords(content)];
+        return [.. controls, .. lines, .. OverlongWordsIn(texts)];
     }
 
     /// <summary>
     /// Words too long for the box that wraps them. Wrapping breaks between words and not inside one, so such a word is
     /// painted past its block without ever making it wider — the one fault neither a control's bounds nor a line's width
     /// can show, since the block is exactly as wide as its column and the overrun happens inside it. Text that trims on
-    /// purpose is left alone: it is meant to end in an ellipsis. A part of <see cref="Clipped" />, and asked on its own
-    /// by a screen whose column is wide enough to read but whose text can still gain a word with no break in it.
+    /// purpose is left alone: it is meant to end in an ellipsis.
+    /// <para>
+    /// <see cref="Clipped" /> asks this of blocks it has already collected. A screen asks it directly when a narrow
+    /// column is not the question: a word with no break in it arrives with the text — a URL, a path, a data URI — and
+    /// would be cut in the middle whatever the window's width.
+    /// </para>
     /// </summary>
-    internal static string[] OverlongWords(DependencyObject root) =>
-        Descendants(root)
+    internal static string[] OverlongWords(DependencyObject root) => OverlongWordsIn(TextBlocksIn(Descendants(root)));
+
+    private static TextBlock[] TextBlocksIn(IEnumerable<FrameworkElement> elements) =>
+        elements
             .OfType<TextBlock>()
-            .Where(text => text.IsVisible && text.TextTrimming == TextTrimming.None && !string.IsNullOrWhiteSpace(text.Text))
+            .Where(text => text.IsVisible && !string.IsNullOrWhiteSpace(text.Text))
+            .ToArray();
+
+    private static string[] OverlongWordsIn(IEnumerable<TextBlock> texts) =>
+        texts
+            .Where(text => text.TextTrimming == TextTrimming.None)
             .SelectMany(text => LongestWord(text) is { } word ? new[] { (text, word) } : [])
             .Where(entry => entry.word.Width > entry.text.ActualWidth + 0.5)
             .Select(entry => $"'{entry.word.Word}' needs {Math.Round(entry.word.Width)} of the {Math.Round(entry.text.ActualWidth)} its box gives")
