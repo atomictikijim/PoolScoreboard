@@ -223,6 +223,27 @@ public sealed class RecordsWindowTests
         Assert.True(problems.Length == 0, string.Join("; ", problems));
     }
 
+    /// <summary>
+    /// The window narrowed, which nothing had checked: the two head-to-head pickers are fixed beside each other, so
+    /// below about 408 the second is drawn past the content's edge — a pair the operator can no longer change.
+    /// </summary>
+    [Fact]
+    public void TheTwoPickersStayInsideANarrowWindow()
+    {
+        using var folder = new TempFolder();
+
+        var archive = new MatchArchive();
+        archive.Matches.Add(Record("Alexandra Longname", "Bartholomew Longer", homeWon: true, At));
+        archive.Matches.Add(Record("Bartholomew Longer", "Alexandra Longname", homeWon: false, At.AddMinutes(40)));
+        Assert.True(folder.Store.TrySave(archive));
+
+        var problems = WindowSurface.InWindow(
+            () => new RecordsWindow(folder.Store),
+            window => WindowSurface.AtItsNarrowest(window, "records", WindowSurface.ControlsPastTheEdge));
+
+        Assert.True(problems.Length == 0, string.Join("; ", problems));
+    }
+
     private static RecordsWindow CreateWindow(MatchHistoryStore store) =>
         new(store)
         {

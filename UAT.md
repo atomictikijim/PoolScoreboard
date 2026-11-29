@@ -514,6 +514,7 @@ picked, and the panel reads "Alice 1 – 1 Bob" with "2 matches" and the date an
 2. Do the same to History and to Help.
 3. Do the same to the main window, on the setup screen and again during a match.
 4. Do the same to the flag picker, opened from Choose Flag.
+5. Now drag each window's right edge inwards as far as it will go, on the main window with a match set up.
 
 *Expected:* each window stops at its own floor rather than going shorter — Records with the whole head-to-head panel,
 border and both lines, still inside it; History with two match rows and their Delete buttons beside them; Help with all
@@ -521,7 +522,9 @@ four nav buttons — and **Close** still on the window in every case. Before thi
 with no bar, half a head-to-head panel, or a nav button sliced in two. The main window stops with its top bar, the form
 still scrolling behind it and **START MATCH** on the window, and during a match with **NEW RACK** and **RESET MATCH**
 still on it, and the flag picker with the STATES heading and two whole rows of flags above **Cancel**.
-rather than counting a name against itself.
+Narrowed, Records stops with both head-to-head pickers still inside it, History with every match's **Delete** beside it,
+and the main window with the whole setup table still on it — while Help and the flag picker go narrower still, their page
+and their tile grid giving way rather than a control being cut off.
 
 ## Overlay look
 

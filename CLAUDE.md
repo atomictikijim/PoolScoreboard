@@ -233,6 +233,21 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   windows, because most of them cannot exist without the app's services or a view model, and the floor is a declarative
   row in any case; a window built entirely in code would need that guard widened rather than dropped. Proved by
   removing Records' floor, which fails naming "PoolScoreboard.Controller\RecordsWindow.xaml", and restoring it.
+  The other axis was swept too — every window from 1200 down to 260, 20 at a time and then at the break itself — and
+  only three of the six spill a control when narrowed. `MainWindow` has `MinWidth="1060"`: its setup table is fixed
+  columns 1022 across and below 1036 the AWAY column's box and Delete are drawn past the content's edge. `HistoryWindow`
+  has `MinWidth="340"`: a row's columns need 276 and below 330 the Delete button goes past the edge; its subtitle is
+  text, not a control, and clips below about 457, left as it is. `RecordsWindow` has `MinWidth="420"`: the head-to-head
+  pickers need 354 and below 408 the second is drawn past the edge, a pair that can no longer be changed. `HelpWindow`
+  and `FlagPickerWindow` get none — Help's page scrolls and its spills are body text, and the picker's tiles wrap, so
+  neither loses a control however narrow it is, and a number there would be invented. The facts are one line each,
+  `TheDeleteButtonsStayInsideANarrowWindow`, `TheTwoPickersStayInsideANarrowWindow` and
+  `TheSetupFormStaysInsideANarrowWindow`, over two shared helpers: `AtItsNarrowest` sets the width from `MinWidth` and
+  refuses a window without one, and `ControlsPastTheEdge` reports every visible control drawn past the content's right
+  edge — the line a grid crosses by painting over its neighbours. `WindowFloorTests` stays a height guard on purpose: a
+  width floor is only owed by a screen whose content has a fixed width, so requiring one everywhere would invent
+  numbers for the two windows that need none. Proved by removing each of the three `MinWidth`s in turn, which fails the
+  fact that owns it, and by removing Records' `MinHeight`, which still fails the height guard.
   Order is the window test's to prove alone — a second check that read the labels' positions out of the markup passed
   while the window laid the column out wrongly, which is why it no longer exists. Both read the column from one
   `LookColumn` list in the tests, so a row added to the screen is added in one place. The app's converters live in

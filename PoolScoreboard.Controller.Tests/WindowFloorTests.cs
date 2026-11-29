@@ -14,6 +14,11 @@ namespace PoolScoreboard.Controller.Tests;
 /// services or a view model, and the floor is a declarative row anyway — <see cref="WindowSurface.AtItsFloor" /> is
 /// where a floor is measured against what it must still show.
 /// </para>
+/// <para>
+/// Heights only, and deliberately: a width floor is not the same promise. Measured, the Help window never spills a
+/// control however narrow it gets and the flag picker wraps its tiles, so demanding a number from either would be
+/// inventing one. The three windows that do spill — Match Setup, History and Records — have facts of their own.
+/// </para>
 /// </summary>
 public sealed class WindowFloorTests
 {
@@ -44,13 +49,9 @@ public sealed class WindowFloorTests
             .Files("PoolScoreboard.Controller", "*.xaml")
             .Select(file => (File: file, Root: XDocument.Load(file).Root))
             .Where(entry => entry.Root?.Name.LocalName == "Window")
-            .Select(entry => (
-                File: RepositorySources.Relative(entry.File),
-                Floor: double.TryParse(
-                    entry.Root?.Attribute("MinHeight")?.Value,
-                    NumberStyles.Number,
-                    CultureInfo.InvariantCulture,
-                    out var floor)
-                    ? floor
-                    : 0));
+            .Select(entry => (File: RepositorySources.Relative(entry.File), Floor: Size(entry.Root, "MinHeight")));
+
+    /// <summary>The number an attribute holds, or 0 when it is absent or is not one.</summary>
+    private static double Size(XElement? root, string attribute) =>
+        double.TryParse(root?.Attribute(attribute)?.Value, CultureInfo.InvariantCulture, out var size) ? size : 0;
 }

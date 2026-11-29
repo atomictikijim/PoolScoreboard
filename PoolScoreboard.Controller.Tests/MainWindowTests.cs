@@ -42,4 +42,19 @@ public sealed class MainWindowTests
 
         Assert.True(problems.Length == 0, string.Join("; ", problems));
     }
+
+    /// <summary>
+    /// The same window narrowed: the setup table's columns are fixed, 1022 across, so below 1036 the AWAY column's box
+    /// and its Delete are drawn past the content's edge. The live screen is not measured for either axis — showing a
+    /// running match registers the machine's global chords.
+    /// </summary>
+    [Fact]
+    public void TheSetupFormStaysInsideANarrowWindow()
+    {
+        var problems = WindowSurface.InWindow(
+            () => new MainWindow(ThrowawayLookViewModel.Create()),
+            window => WindowSurface.AtItsNarrowest(window, "main", WindowSurface.ControlsPastTheEdge));
+
+        Assert.True(problems.Length == 0, string.Join("; ", problems));
+    }
 }

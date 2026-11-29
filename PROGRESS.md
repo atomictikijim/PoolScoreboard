@@ -304,6 +304,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The width axis, and a trim of the floor guard
+
+- The guard was reviewed: its `double.TryParse` projection became one `Size(root, attribute)` helper. It stays a
+  height guard on purpose — measured, only three of six windows spill a control when narrowed, so requiring a
+  `MinWidth` everywhere would invent numbers for the Help window and the flag picker.
+- Swept the five windows without one from 1200 down to 260, then at each break: `MainWindow` spills below 1036 (its
+  setup table's fixed columns are 1022 across, so the AWAY box and Delete go past the edge), `HistoryWindow` below 330
+  (a row's columns need 276, cutting its Delete button), `RecordsWindow` below 408 (the head-to-head pickers need 354).
+  `HelpWindow` never spills a control — only body text, worst at 337 — and `FlagPickerWindow` wraps (natural width
+  26924 in one row) and spills nothing at any width.
+- Floors: 1060 / 340 / 420, each with a margin over its break (24 / 10 / 12) and a comment above the window. None for
+  Help or the picker, with the reason written down.
+- Three facts, one line each, over two new shared helpers: `AtItsNarrowest` (sets `Width` from `MinWidth`, refuses a
+  window without one) and `ControlsPastTheEdge` (every visible control drawn past the content's right edge), so no fact
+  repeats the measuring.
+- 0.52.43 — 197 Core + 47 Overlay + 257 Controller, 0 warnings.
+
+
 ### 2026-11-29 — A drift guard for window floors
 
 - Each of the six screens lost its last content to a window dragged short, and each floor was found by dragging that

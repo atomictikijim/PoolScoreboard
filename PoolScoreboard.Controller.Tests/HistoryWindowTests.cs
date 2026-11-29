@@ -245,6 +245,23 @@ public sealed class HistoryWindowTests
         Assert.True(problems.Length == 0, string.Join("; ", problems));
     }
 
+    /// <summary>
+    /// The window narrowed, which nothing had checked: the rows keep their columns however wide the window is, so below
+    /// about 330 the Delete button beside a match is drawn past the content's edge with nothing to scroll to.
+    /// </summary>
+    [Fact]
+    public void TheDeleteButtonsStayInsideANarrowWindow()
+    {
+        using var folder = new TempFolder();
+        SeedFolder(folder.Store);
+
+        var problems = WindowSurface.InWindow(
+            () => new HistoryWindow(folder.Store),
+            window => WindowSurface.AtItsNarrowest(window, "history", WindowSurface.ControlsPastTheEdge));
+
+        Assert.True(problems.Length == 0, string.Join("; ", problems));
+    }
+
     private static HistoryWindow CreateWindow(MatchHistoryStore store, Func<HistoryMatch, bool>? confirmDelete = null) =>
         new(store, confirmDelete)
         {

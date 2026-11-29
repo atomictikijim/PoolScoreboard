@@ -2,6 +2,10 @@
      view is the window's height less 223. Below about 318 not one 35px match row fits, and the window then reads as an
      empty history with no bar to say otherwise. MinHeight 360 gives the view 77 — two whole rows — and keeps Close in
      its footer. -->
+<!--
+    Narrow: a row's columns need 276, and below 330 the Delete button is drawn past the content's edge; 340 leaves 10
+    clear. The subtitle above the list is text, not a control, and clips below about 457 — it is left as it is.
+-->
 <Window x:Class="PoolScoreboard.Controller.HistoryWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -9,6 +13,7 @@
         Height="560"
         Width="780"
         MinHeight="360"
+        MinWidth="340"
         Background="{StaticResource BackgroundBrush}"
         WindowStartupLocation="CenterOwner">
     <Window.Resources>

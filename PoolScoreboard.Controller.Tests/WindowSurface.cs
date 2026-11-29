@@ -116,6 +116,48 @@ internal static class WindowSurface
         return problems.ToArray();
     }
 
+    /// <summary>
+    /// Sets the window to its own minimum width and asks that it has one. <paramref name="measure" /> is what that
+    /// screen would otherwise lose at that width.
+    /// </summary>
+    internal static string[] AtItsNarrowest(Window window, string name, Func<Window, string[]>? measure = null)
+    {
+        // Without one the window can be narrowed until a row's last control is drawn past the edge, where no scroll
+        // position brings it back.
+        if (window.MinWidth <= 0)
+            return new[] { $"the {name} window has no minimum width" };
+
+        window.Width = window.MinWidth;
+        window.UpdateLayout();
+
+        return measure?.Invoke(window) ?? [];
+    }
+
+    /// <summary>
+    /// Every visible control whose box runs past the right edge of the content. A grid paints a row too wide for it
+    /// over the neighbours rather than losing it, so the edge is the line a narrow window breaks.
+    /// </summary>
+    internal static string[] ControlsPastTheEdge(Window window)
+    {
+        var content = (FrameworkElement)window.Content;
+
+        return Descendants(content)
+            .Where(element => element.IsVisible && element is Button or ComboBox or TextBox or Slider)
+            .Select(control => (Caption: Describe(control), Box: Bounds(control, content)))
+            .Where(control => control.Box.Right > content.ActualWidth + 0.5)
+            .Select(control => $"'{control.Caption}' ends {Math.Round(control.Box.Right)} across the window's {Math.Round(content.ActualWidth)} wide content")
+            .ToArray();
+    }
+
+    private static string Describe(FrameworkElement control) => control switch
+    {
+        Button button => button.Content as string ?? "(button)",
+        ComboBox => "(picker)",
+        TextBox => "(box)",
+        Slider => "(slider)",
+        _ => control.GetType().Name,
+    };
+
     /// <summary>The element's box in another element's coordinates.</summary>
     internal static Rect Bounds(FrameworkElement element, Visual ancestor) =>
         element.TransformToAncestor(ancestor).TransformBounds(new Rect(new Point(0, 0), element.RenderSize));
