@@ -23,20 +23,30 @@ public partial class MainWindow : Window
 
     public MainWindow()
     {
-        InitializeComponent();
-
         var app = (App)Application.Current;
         // The window supplies itself and its dispatcher, so the view model never reads Application.Current.
-        _viewModel = new GameViewModel(
+        _viewModel = Initialise(new GameViewModel(
             app.SharedGameManager,
             app.RequestProfileSave,
             app.OverlaySession,
             new PlayerRosterStore(),
             Dispatcher,
             this,
-            presetStore: new SetupPresetStore());
+            presetStore: new SetupPresetStore()));
+    }
 
-        DataContext = _viewModel;
+    /// <summary>
+    /// The same screen over a view model of its own, which is how the layout checks build it: the constructor above
+    /// reads <see cref="App" />'s services, and a test process has no app to read.
+    /// </summary>
+    internal MainWindow(GameViewModel viewModel) => _viewModel = Initialise(viewModel);
+
+    /// <summary>The window's one wiring, shared by both constructors: the tree, its view model and what closing owes.</summary>
+    private GameViewModel Initialise(GameViewModel viewModel)
+    {
+        InitializeComponent();
+
+        DataContext = viewModel;
 
         PreviewKeyDown += MainWindow_PreviewKeyDown;
 
@@ -45,16 +55,18 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) => AttachGlobalHotkeys();
 
         // A match starting registers the chords, a reset takes them back.
-        _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        viewModel.PropertyChanged += OnViewModelPropertyChanged;
 
         // Remember both sides on the way out, so a match that was set up but never started still
         // leaves its players in the roster.
         Closed += (_, _) =>
         {
-            _viewModel.RememberPlayers();
+            viewModel.RememberPlayers();
             HwndSource.FromHwnd(_window)?.RemoveHook(OnWindowMessage);
             _hotkeys.Dispose();
         };
+
+        return viewModel;
     }
 
     /// <summary>

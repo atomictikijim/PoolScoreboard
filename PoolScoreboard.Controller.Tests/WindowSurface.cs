@@ -73,6 +73,42 @@ internal static class WindowSurface
         }
     }
 
+    /// <summary>The footer button every screen has, found by its caption rather than by a name.</summary>
+    internal static Button? CloseButton(Window window) =>
+        Descendants((DependencyObject)window.Content)
+            .OfType<Button>()
+            .FirstOrDefault(button => button.Content as string == "Close");
+
+    /// <summary>
+    /// Puts the window at its own minimum size and asks the two things every screen owes a window dragged short: a floor
+    /// at all, and a Close button that was laid out. <paramref name="measure" /> is whatever that screen would otherwise
+    /// lose, measured at the floor.
+    /// </summary>
+    internal static string[] AtItsFloor(Window window, string name, Func<Window, string[]>? measure = null)
+    {
+        // Without a floor the window can be dragged until the screen's last content is gone, and no scroll position
+        // brings back what has no height to be drawn in.
+        if (window.MinHeight <= 0)
+            return new[] { $"the {name} window has no minimum height" };
+
+        window.Height = window.MinHeight;
+        window.UpdateLayout();
+
+        var problems = new List<string>();
+
+        if (measure is not null)
+            problems.AddRange(measure(window));
+
+        // The footer is the grid's last row, so what a short window takes from it is the row itself.
+        var close = CloseButton(window);
+        if (close is null)
+            problems.Add("the window has no Close button");
+        else if (close.ActualHeight <= 0)
+            problems.Add("the Close button has no height, so its row is not laid out");
+
+        return problems.ToArray();
+    }
+
     /// <summary>The element's box in another element's coordinates.</summary>
     internal static Rect Bounds(FrameworkElement element, Visual ancestor) =>
         element.TransformToAncestor(ancestor).TransformBounds(new Rect(new Point(0, 0), element.RenderSize));

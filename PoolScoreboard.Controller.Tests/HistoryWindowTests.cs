@@ -216,53 +216,31 @@ public sealed class HistoryWindowTests
     /// <summary>
     /// The window dragged short, which nothing had checked: the list takes whatever height is left, so a short window
     /// squeezes it until there is nothing to read and no bar to say more is below — a state that looks exactly like an
-    /// empty history. At its floor the list has to show two whole match rows, and the footer's Close button has to be
-    /// laid out at all.
+    /// empty history.
     /// </summary>
     [Fact]
-    public void TheListKeepsTwoRowsAndTheCloseButtonInAShortWindow()
+    public void TheListKeepsTwoRowsInAShortWindow()
     {
         using var folder = new TempFolder();
         SeedFolder(folder.Store);
 
         var problems = WindowSurface.InWindow(
-            () => CreateWindow(folder.Store),
-            window =>
+            () => new HistoryWindow(folder.Store),
+            window => WindowSurface.AtItsFloor(window, "history", atFloor =>
             {
-                // Without a floor the window can be dragged until the list is gone; no scroll position brings back a
-                // row that has no height to be drawn in.
-                if (window.MinHeight <= 0)
-                    return new[] { "the history window has no minimum height" };
-
-                window.Height = window.MinHeight;
-                window.UpdateLayout();
-
-                var found = new List<string>();
-                var content = (FrameworkElement)window.Content;
-                var list = (ItemsControl)window.FindName("MatchesList");
+                var list = (ItemsControl)atFloor.FindName("MatchesList");
                 var scroller = WindowSurface.Ancestors(list).OfType<ScrollViewer>().First();
-                var close = WindowSurface.Descendants(content)
-                    .OfType<Button>()
-                    .First(button => button.Content as string == "Close");
 
                 // Measured from a real row rather than from a pitch written here, so a taller match row moves the floor
                 // with it. Two, because one row alone does not say there is a list.
                 var row = list.ItemContainerGenerator.ContainerFromIndex(0) as FrameworkElement;
                 if (row is null)
-                {
-                    found.Add("the list has no row to measure, so nothing was laid out");
-                }
-                else if (scroller.ViewportHeight < 2 * row.ActualHeight + 0.5)
-                {
-                    found.Add(
-                        $"the view is {Math.Round(scroller.ViewportHeight)} tall and two match rows need {Math.Round(2 * row.ActualHeight)}");
-                }
+                    return new[] { "the list has no row to measure, so nothing was laid out" };
 
-                if (close.ActualHeight <= 0)
-                    found.Add("the Close button has no height, so its row is not laid out");
-
-                return found.ToArray();
-            });
+                return scroller.ViewportHeight < 2 * row.ActualHeight + 0.5
+                    ? new[] { $"the view is {Math.Round(scroller.ViewportHeight)} tall and two match rows need {Math.Round(2 * row.ActualHeight)}" }
+                    : [];
+            }));
 
         Assert.True(problems.Length == 0, string.Join("; ", problems));
     }

@@ -304,6 +304,29 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The floors tidied, and the main window swept
+
+- Fresh eyes on the three facts: each repeated the floor check, the `window.Height = window.MinHeight` sizing and
+  the same Close lookup. `WindowSurface.AtItsFloor(window, name, measure)` now does all three — and reports a
+  window with no Close button instead of throwing on one — with `WindowSurface.CloseButton` finding it by caption,
+  so a fact is only the measurement its own screen owes. Each also builds its window directly; the per-file
+  `CreateWindow` stays for the facts that were already there, whose initializer keeps them offscreen.
+- `MinHeight="360"` on `MainWindow`, the same fault over two screens: its root is a top bar over a star row, and
+  only the form between fixed rows scrolls, so below about 260 START MATCH is pushed off the setup screen (222
+  down a 202-tall content at 240) and the live screen's NEW RACK and RESET MATCH go below about 314. 360 leaves
+  the form 80 and the live screen 100. New fact `TheSetupScreenKeepsItsStartButtonInAShortWindow`.
+- One seam for that fact: the parameterless constructor reads `App`'s services, which a test process has no app
+  for, so `internal MainWindow(GameViewModel)` takes the view model and both constructors share `Initialise`. The
+  live screen's row is measured in the sweep, not the fact — starting a match registers the machine's global
+  chords, which a test must not take.
+- `FlagPickerWindow` swept and given no floor: its only fixed parts are a 12px spacer and Cancel, 78 in all inside a
+  content box that cannot go below about 112, so nothing is ever pushed out; the list shrinks because it scrolls.
+- Proved six ways, each reverted and cmp-checked: the three floors removed, the main window's floor removed, that
+  floor at 240 ("START MATCH ends 222 down the window's 202 tall content, so it is off the window"), and a Close
+  button with Height=0 ("the Close button has no height, so its row is not laid out").
+- 0.52.37 — 197 Core + 47 Overlay + 252 Controller, 0 warnings.
+
+
 ### 2026-11-29 — Height floors for History, Records and Help
 
 - Swept all three windows from their own size down to 220 in 20px steps and read what each lays out. All three had

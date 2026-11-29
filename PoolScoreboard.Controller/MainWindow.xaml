@@ -1,4 +1,9 @@
-﻿<Window x:Class="PoolScoreboard.Controller.MainWindow"
+﻿<!--
+    The floor: only the form between the fixed rows scrolls, so a window dragged short pushes its last row out rather
+    than offering it — below about 260 that row is the setup screen's START MATCH, and below about 314 the live screen's
+    NEW RACK and RESET MATCH. 360 leaves the form 80 points and the live screen 100.
+-->
+<Window x:Class="PoolScoreboard.Controller.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -10,6 +15,7 @@
         Title="PoolScoreboard Controller"
         Height="780"
         Width="1200"
+        MinHeight="360"
         Background="{StaticResource BackgroundBrush}"
         WindowStartupLocation="CenterScreen">
     <Window.Resources>

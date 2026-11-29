@@ -191,11 +191,10 @@ public sealed class RecordsWindowTests
 
     /// <summary>
     /// The window dragged short, which nothing had checked: the head-to-head panel sits in the star row and has no
-    /// scroller of its own, so a short window clips its last line off instead of offering it. At its floor the whole
-    /// panel — its border included — has to be inside the window, and the footer's Close button laid out.
+    /// scroller of its own, so a short window clips its last line off instead of offering it.
     /// </summary>
     [Fact]
-    public void TheHeadToHeadPanelAndTheCloseButtonStayInAShortWindow()
+    public void TheHeadToHeadPanelStaysInAShortWindow()
     {
         using var folder = new TempFolder();
 
@@ -205,39 +204,21 @@ public sealed class RecordsWindowTests
         Assert.True(folder.Store.TrySave(archive));
 
         var problems = WindowSurface.InWindow(
-            () => CreateWindow(folder.Store),
-            window =>
+            () => new RecordsWindow(folder.Store),
+            window => WindowSurface.AtItsFloor(window, "records", atFloor =>
             {
-                if (window.MinHeight <= 0)
-                    return new[] { "the records window has no minimum height" };
+                var content = (FrameworkElement)atFloor.Content;
 
-                window.Height = window.MinHeight;
-                window.UpdateLayout();
-
-                var found = new List<string>();
-                var content = (FrameworkElement)window.Content;
-
-                // The panel's border, not the text inside it: measured on the text, a window that clips the border
-                // and both lines still passes.
-                var detail = (FrameworkElement)window.FindName("HeadToHeadDetailText");
+                // The panel's border, not the text inside it: measured on the text, a window that clips the border and
+                // both lines still passes.
+                var detail = (FrameworkElement)atFloor.FindName("HeadToHeadDetailText");
                 var panel = WindowSurface.Ancestors(detail).OfType<Border>().First();
                 var panelBottom = WindowSurface.Bounds(panel, content).Bottom;
 
-                if (panelBottom > content.ActualHeight + 0.5)
-                {
-                    found.Add(
-                        $"the head-to-head panel ends {Math.Round(panelBottom)} down the window's {Math.Round(content.ActualHeight)} tall content, so its last line is cut off");
-                }
-
-                var close = WindowSurface.Descendants(content)
-                    .OfType<Button>()
-                    .First(button => button.Content as string == "Close");
-
-                if (close.ActualHeight <= 0)
-                    found.Add("the Close button has no height, so its row is not laid out");
-
-                return found.ToArray();
-            });
+                return panelBottom > content.ActualHeight + 0.5
+                    ? new[] { $"the head-to-head panel ends {Math.Round(panelBottom)} down the window's {Math.Round(content.ActualHeight)} tall content, so its last line is cut off" }
+                    : [];
+            }));
 
         Assert.True(problems.Length == 0, string.Join("; ", problems));
     }
