@@ -162,14 +162,24 @@ internal static class WindowSurface
             .Where(text => text.Box.Right > width + 0.5)
             .Select(text => $"the line starting '{Excerpt(text.text.Text)}' ends {Math.Round(text.Box.Right)} across the window's {Math.Round(width)} wide content");
 
-        var words = texts
-            .Where(text => text.TextTrimming == TextTrimming.None)
+        return [.. controls, .. lines, .. OverlongWords(content)];
+    }
+
+    /// <summary>
+    /// Words too long for the box that wraps them. Wrapping breaks between words and not inside one, so such a word is
+    /// painted past its block without ever making it wider — the one fault neither a control's bounds nor a line's width
+    /// can show, since the block is exactly as wide as its column and the overrun happens inside it. Text that trims on
+    /// purpose is left alone: it is meant to end in an ellipsis. A part of <see cref="Clipped" />, and asked on its own
+    /// by a screen whose column is wide enough to read but whose text can still gain a word with no break in it.
+    /// </summary>
+    internal static string[] OverlongWords(DependencyObject root) =>
+        Descendants(root)
+            .OfType<TextBlock>()
+            .Where(text => text.IsVisible && text.TextTrimming == TextTrimming.None && !string.IsNullOrWhiteSpace(text.Text))
             .SelectMany(text => LongestWord(text) is { } word ? new[] { (text, word) } : [])
             .Where(entry => entry.word.Width > entry.text.ActualWidth + 0.5)
-            .Select(entry => $"'{entry.word.Word}' needs {Math.Round(entry.word.Width)} of the {Math.Round(entry.text.ActualWidth)} its box gives");
-
-        return [.. controls, .. lines, .. words];
-    }
+            .Select(entry => $"'{entry.word.Word}' needs {Math.Round(entry.word.Width)} of the {Math.Round(entry.text.ActualWidth)} its box gives")
+            .ToArray();
 
     /// <summary>The widest word in the text, measured at the block's own font — wrapping can break between words but not inside one.</summary>
     private static (string Word, double Width)? LongestWord(TextBlock text) =>

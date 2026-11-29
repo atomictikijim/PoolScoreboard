@@ -304,6 +304,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — Help's fact takes back the longest-word check
+
+- The review found one hole left by the readability pass: a name-width or column-width fact says nothing about a word
+  wrapping cannot break, so a page edit adding one — a URL, a path, a data URI — would be painted past its box with
+  every fact passing. Proven before fixing: an 82-character token in Help's first paragraph passed the column fact
+  while `Clipped` reported it needing 496 of the 396 its box gives.
+- `WindowSurface.Clipped` now hands its word rule to `WindowSurface.OverlongWords`, which Clipped calls last, so the
+  rule is written once and Help's fact can ask it directly; the sweep's behaviour is unchanged (same filter, visible
+  blocks without `TextTrimming`).
+- `ThePageKeepsAColumnWideEnoughToReadInANarrowWindow` became
+  `TheNarrowPageIsWideEnoughToReadAndFitsItsLongestWord`: the viewport floor (340, about fifty characters) and no word
+  wider than its box, both at the window's minimum width.
+- Proved twice, each reverted cmp-clean and rebuilt: the 82-character word fails with its own words ("needs 496 of the
+  396 its box gives") while the floor is untouched — so the new claim is what caught it — and the floor back at 400
+  still fails on the column ("the page column is 119 wide"), so neither half is dead weight.
+- 0.52.48 — 197 Core + 47 Overlay + 258 Controller, 0 warnings.
+
+
 ### 2026-11-29 — Width floors moved to what reads: History 660, Records 740
 
 - The review that started at Help's floor, asked of the other three: what is a floor for? History and Records were

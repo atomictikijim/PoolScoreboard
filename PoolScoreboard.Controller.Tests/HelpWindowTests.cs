@@ -19,9 +19,15 @@ public sealed class HelpWindowTests
     /// to cut nothing is still a column of twenty characters, with every paragraph broken into three-word lines. The
     /// page sits beside a fixed 190-point nav, so the column is the content less 210, and what is asked here is that a
     /// line of it can be read — 340 points, about fifty characters of the 13px body text.
+    /// <para>
+    /// And that no word on the page is painted past the box around it. A column wide enough to read does not promise
+    /// that, because wrapping cannot break a word: the fault arrives with the text, where a page edit — a URL, a path, a
+    /// data URI pasted into a paragraph — adds a word nothing can fit, and no narrow window is needed for it. The
+    /// floor's bullets have 384 points for a word at 660; the 82-character token this was proved with needed 496.
+    /// </para>
     /// </summary>
     [Fact]
-    public void ThePageKeepsAColumnWideEnoughToReadInANarrowWindow()
+    public void TheNarrowPageIsWideEnoughToReadAndFitsItsLongestWord()
     {
         var problems = WindowSurface.InWindow(
             () => new HelpWindow(BaseUrl),
@@ -35,9 +41,11 @@ public sealed class HelpWindowTests
 
                 // Its viewport, not its box: when the page is taller than the window the bar takes its points out of the
                 // text, and it is the text's measure that has to be readable.
-                return page.ViewportWidth < 340
+                var column = page.ViewportWidth < 340
                     ? new[] { $"the page column is {Math.Round(page.ViewportWidth)} wide, under the 340 a readable line needs at 13px" }
-                    : [];
+                    : Array.Empty<string>();
+
+                return [.. column, .. WindowSurface.OverlongWords((DependencyObject)atNarrowest.Content)];
             }));
 
         Assert.True(problems.Length == 0, string.Join("; ", problems));

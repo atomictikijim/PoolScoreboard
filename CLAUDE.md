@@ -250,16 +250,21 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   beside it, so the page column is the content less 210 — 396 at that floor, about sixty characters of the 13px body
   text. That floor is not where the clipping stops: a floor of 400 (chosen when the question was whether a word was
   painted past its box) leaves the column 136, twenty characters a line — nothing cut, nothing readable — and the fact
-  was rewritten to ask for the column instead, `ThePageKeepsAColumnWideEnoughToReadInANarrowWindow` holding its viewport
-  — the box less whatever bar the page needs — to 340 points, about fifty characters, and finding that scroller from the
-  panel the page holds rather than as the first one on screen. It is the LOOK window's argument again: 540 for six whole
+  was rewritten to ask for the column instead, `TheNarrowPageIsWideEnoughToReadAndFitsItsLongestWord` holding the page
+  scroller's viewport — the box less whatever bar the page needs, found from the panel the page holds rather than as the
+  first one on screen — to 340 points, about fifty characters. It makes a second claim that no width can: that no word
+  on the page is painted past the box around it. Wrapping breaks between words and not inside one, so that fault comes
+  in with the text — a URL, a path or a data URI pasted into a paragraph — and not with a narrow window; the floor's
+  bullets have 384 points for a word at 660 and the 82-character token it was proved with needed 496. It is the LOOK window's argument again: 540 for six whole
   rows rather than 245 for the last row that fits. `FlagPickerWindow` gets none: its tiles wrap, so it loses
   nothing at any width. The facts are one line each — `TheMatchRowsKeepAReadableNameInANarrowWindow`,
   `TheRecordTableKeepsAReadableNameInANarrowWindow`, `TheSetupFormStaysInsideANarrowWindow` and
-  `ThePageKeepsAColumnWideEnoughToReadInANarrowWindow` — and all but the setup form measure a width worth reading, 100
+  `TheNarrowPageIsWideEnoughToReadAndFitsItsLongestWord` — and all but the setup form measure a width worth reading, 100
   points for a name (fifteen characters at 13px) or 340 for a line of the page, rather than what a narrow window clips:
   the setup form keeps the containment claim because its table is fixed 1022 across and cannot be squeezed at any
-  width, so there is nothing to read there that a floor could improve. They run over two shared helpers: `AtItsNarrowest` sets the width from `MinWidth` and
+  width, so there is nothing to read there that a floor could improve. Help's fact also asks the word rule on its own,
+  `WindowSurface.OverlongWords`, which is the part of `Clipped` that reports a word too wide for its box; both read one
+  helper, so a fact and the sweep cannot disagree about which words are too long. They run over two shared helpers: `AtItsNarrowest` sets the width from `MinWidth` and
   refuses a window without one, and `Clipped` reports what a narrow window cuts — a control drawn past the content's
   edge, a line wider than the window, and a word too long for the box it wraps in, which paints past that box without
   widening it, while text that trims on purpose (a long name in a table cell) is left alone. `WindowFloorTests` stays a height guard on purpose: a
