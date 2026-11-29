@@ -1,7 +1,7 @@
 <!-- Two equal star columns, so the minimum width is what each of them gets: 560 leaves a column 237 wide, which is
-     69px of hex box beside a colour row's 128px label, gaps and 24px swatch, and 95px of slider beside a style row's
-     90px label, gaps and 36px readout. Narrower and the boxes and sliders shrink to nothing, then the columns fall
-     under the 168 and 142px their fixed parts already take and paint over each other — and the scroller never goes
+     69px of hex box beside a colour row's 128px label, gaps and 24px swatch, and 87px of slider beside a style row's
+     90px label, gaps and 44px readout. Narrower and the boxes and sliders shrink to nothing, then the columns fall
+     under the 168 and 150px their fixed parts already take and paint over each other — and the scroller never goes
      sideways, so a swatch past the edge could not be reached at all. -->
 <Window x:Class="PoolScoreboard.Controller.LookWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -224,7 +224,7 @@
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="8" />
-                            <ColumnDefinition Width="36" />
+                            <ColumnDefinition Width="44" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Roundness" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
                         <Slider Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding CornerRoundness}" IsEnabled="{Binding CanSetCornerRoundness}" Style="{StaticResource DimWhenDisabledSliderStyle}" VerticalAlignment="Center" />
@@ -239,7 +239,7 @@
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="8" />
-                            <ColumnDefinition Width="36" />
+                            <ColumnDefinition Width="44" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Skew" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
                         <Slider Grid.Column="2" Minimum="-12" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding SkewAngleDegrees}" VerticalAlignment="Center" />
@@ -252,7 +252,7 @@
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="8" />
-                            <ColumnDefinition Width="36" />
+                            <ColumnDefinition Width="44" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Scale" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
                         <Slider Grid.Column="2" Minimum="50" Maximum="200" Value="{Binding OverallScale}" VerticalAlignment="Center" />
@@ -267,7 +267,7 @@
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="8" />
-                            <ColumnDefinition Width="36" />
+                            <ColumnDefinition Width="44" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Light Angle" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
                         <Slider Grid.Column="2" Minimum="0" Maximum="360" TickFrequency="15" IsSnapToTickEnabled="True" Value="{Binding GradientAngleDegrees}" IsEnabled="{Binding CanSetGradient}" Style="{StaticResource DimWhenDisabledSliderStyle}" VerticalAlignment="Center" />
@@ -280,7 +280,7 @@
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="8" />
-                            <ColumnDefinition Width="36" />
+                            <ColumnDefinition Width="44" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="Light Depth" VerticalAlignment="Center" Style="{StaticResource ValueTextBlockStyle}" />
                         <Slider Grid.Column="2" Minimum="0" Maximum="100" Value="{Binding GradientDepthPercent}" IsEnabled="{Binding CanSetGradient}" Style="{StaticResource DimWhenDisabledSliderStyle}" VerticalAlignment="Center" />

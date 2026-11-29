@@ -3,9 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using PoolScoreboard.Controller.Persistence;
 using PoolScoreboard.Controller.ViewModels;
-using PoolScoreboard.Core;
 using static PoolScoreboard.Controller.Tests.LookWindowSurface;
 
 namespace PoolScoreboard.Controller.Tests;
@@ -39,19 +37,8 @@ public sealed class LookWindowShots
 
         Directory.CreateDirectory(folder);
 
-        // Every store roots in a throwaway folder: the real ones read the operator's %AppData%, and a picture is not
-        // a reason to touch it.
-        var root = Path.Combine(Path.GetTempPath(), "poolscoreboard-look-shots", Guid.NewGuid().ToString("n"));
-        var viewModel = new GameViewModel(
-            new GameManager(),
-            persist: null,
-            overlaySession: null,
-            new PlayerRosterStore(root),
-            dispatcher: null,
-            owner: null,
-            new MatchHistoryStore(root),
-            clock: null,
-            new SetupPresetStore(root));
+        using var look = new ThrowawayLookViewModel();
+        var viewModel = look.ViewModel;
 
         var colours = ColoursInRowOrder(viewModel);
 

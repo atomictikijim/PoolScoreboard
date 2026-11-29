@@ -1,11 +1,7 @@
 using System.Globalization;
-using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using PoolScoreboard.Controller.Persistence;
-using PoolScoreboard.Controller.ViewModels;
-using PoolScoreboard.Core;
 using static PoolScoreboard.Controller.Tests.LookWindowSurface;
 
 namespace PoolScoreboard.Controller.Tests;
@@ -356,8 +352,8 @@ public sealed class LookWindowTests
     }
 
     /// <summary>
-    /// The style column's five readouts, in the last 36px cell of their rows: the one part of a style row nothing has
-    /// measured, and the part with the most room to lose, being the narrowest fixed cell in the window. Each slider is
+    /// The style column's five readouts, in the last 44px cell of their rows: the one part of a style row nothing had
+    /// measured, and the part with the least room to lose, its cell being the tightest the value text has to fit. Each slider is
     /// pushed to its own ends rather than to values written here — the longest readout is not always the maximum, since
     /// skew's is its -12° with the minus sign — so nothing restates a range the window can change into. Bound to a view
     /// model, because with none every readout is empty and measuring one would be the vacuous 0 the hex boxes had.
@@ -365,18 +361,8 @@ public sealed class LookWindowTests
     [Fact]
     public void TheStyleReadoutsFitTheirCellAtTheMinimumWidth()
     {
-        // The stores are rooted in a throwaway folder: the real ones read the operator's %AppData%.
-        var root = Path.Combine(Path.GetTempPath(), "poolscoreboard-look-readouts", Guid.NewGuid().ToString("n"));
-        var viewModel = new GameViewModel(
-            new GameManager(),
-            persist: null,
-            overlaySession: null,
-            new PlayerRosterStore(root),
-            dispatcher: null,
-            owner: null,
-            new MatchHistoryStore(root),
-            clock: null,
-            new SetupPresetStore(root));
+        using var look = new ThrowawayLookViewModel();
+        var viewModel = look.ViewModel;
 
         var measured = InWindow(
             window =>

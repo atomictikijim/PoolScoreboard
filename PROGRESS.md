@@ -304,6 +304,20 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — One throwaway view model, and room for the readout
+
+- The readout guard and the picture tool each wired their own `GameViewModel` over their own temp folder, with the
+  same nine arguments, and neither removed the folder it made. `ThrowawayLookViewModel` holds that wiring once and
+  deletes its folder when disposed, so a run leaves nothing behind — checked: no `poolscoreboard-look-tests` folder
+  survives a run, and the stores only read, so nothing is written in the first place.
+- The 36px readout cell left "200%" and "100%" 2px of room. It is 44 now, so "200%" (34) has 10, and the slider beside
+  it still clears the floor the width check holds it to: 236.8 − (90 + 8 + 8 + 44) = 86.8 at 560, against 60. The style
+  row's fixed parts are 150px where they were 142.
+- Proved: the readout cell at 32 fails with "Scale: '200%' needs 34 of its 32 wide cell; Light Depth: '100%' needs 34
+  of its 32 wide cell" — the two longest readings — reverted and cmp-checked. 0.52.28 — 197 Core + 47 Overlay + 246
+  Controller, 0 warnings.
+
+
 ### 2026-11-29 — The leaned picture, and the readouts measured
 
 - The renders showed only the default look, where every readout is short and the Roundness slider is live.
