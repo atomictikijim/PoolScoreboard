@@ -44,9 +44,10 @@ public sealed class SetupWindowShots
     }
 
     [Fact]
-    public void TheDoneAndFailedStatesAreRendered()
+    public void TheBusyDoneAndFailedStatesAreRendered()
     {
         var folder = Folder();
+        var busyPath = Path.Combine(folder, "setup-busy.png");
         var donePath = Path.Combine(folder, "setup-done.png");
         var failedPath = Path.Combine(folder, "setup-failed.png");
 
@@ -56,16 +57,24 @@ public sealed class SetupWindowShots
         var refusal = $"PoolScoreboard is running from {options.Directory}. Close it, then try again — it will not "
                       + "remove a copy that is in use.";
 
-        var (started, failed, done, installForm) = UiThread.Invoke(
+        var (started, failed, done, installForm, busy) = UiThread.Invoke(
             () => (
                 Shot(new SetupWindow(options), null),
                 Shot(new SetupWindow(options), failedPath, window => window.ShowFailure(refusal)),
                 Shot(new SetupWindow(new SetupOptions()), donePath, window => window.ShowDone()),
-                Shot(new SetupWindow(new SetupOptions()), null)),
+                Shot(new SetupWindow(new SetupOptions()), null),
+                Shot(new SetupWindow(new SetupOptions()), busyPath, window => window.ShowBusy("Installing PoolScoreboard…"))),
             TimeSpan.FromSeconds(30));
 
+        Assert.True(File.Exists(busyPath), $"the running install was not written to {busyPath}");
         Assert.True(File.Exists(donePath), $"the finished install was not written to {donePath}");
         Assert.True(File.Exists(failedPath), $"the failed uninstall was not written to {failedPath}");
+
+        // The busy state is the form with its line under it, so it is the taller of the two: that line is the only
+        // thing an operator has to go on while the copy runs.
+        Assert.True(
+            busy.Height > installForm.Height,
+            $"the running install is {busy.Height} tall against the {installForm.Height} of the idle form, so nothing says what it is doing");
 
         // The failure has to add its line under the form. A window that swallowed the message would come out exactly
         // as tall as the form it started as, and would still look like a working uninstall.

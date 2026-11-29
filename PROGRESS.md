@@ -308,6 +308,23 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The failure check starts where the failure starts
+
+- The fact added last change could not fail on its "form usable again" half: it called `ShowFailure` on a window that
+  had never been busy, so nothing was ever disabled and "still enabled" was true of any window at all. `ShowBusy` is now
+  the seam `RunAsync` uses to enter the state it really enters, and
+  `TheBusyWindowIsDisabledAndAFailureHandsEveryControlBack` drives busy → failure on one window: every control that could
+  change what is being written is held to disabled, and each of them is required back with the reason on screen. Proved
+  by deleting the line that disables the primary button, which fails with "the install can be started twice while the
+  first is running"; reverted.
+- The busy state is rendered too (`setup-busy.png`), which is what the check cannot see: the plain button style had no
+  disabled look at all, so Change and Cancel sat looking pressable beside a greyed-out Install. It is dimmed now, like
+  the check boxes. The picture also holds the busy state to being taller than the idle form it grew from, so a state
+  that never showed its line fails there.
+- The done half of that fact is now `AFinishedInstallOffersOnlyClose`, which is all it ever proved.
+- 200 Core + 47 Overlay + 278 Controller + 16 Setup, 0 warnings. 0.53.6.
+
+
 ### 2026-11-29 — Tabbing shows where you are, and the end of the work has a face
 
 - Replacing a control's chrome drops the theme's focus visual with it, so the check box template had no keyboard focus

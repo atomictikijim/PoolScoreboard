@@ -86,6 +86,11 @@
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
                             </Trigger>
+                            <!-- Dimmed while the install runs: the stock template had no disabled look at all, so
+                                 Change and Cancel still looked pressable beside a greyed-out Install. -->
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>

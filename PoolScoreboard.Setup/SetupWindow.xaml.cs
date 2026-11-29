@@ -69,7 +69,7 @@ public partial class SetupWindow : Window
 
     private async Task RunAsync(Func<Task> work, string status)
     {
-        SetBusy(true, status);
+        ShowBusy(status);
 
         try
         {
@@ -81,6 +81,14 @@ public partial class SetupWindow : Window
             ShowFailure(failure.Message);
         }
     }
+
+    /// <summary>
+    /// What the window shows once the work has started: every control that could change what is being done goes
+    /// disabled, and the line says what is happening. Internal so the state can be entered and looked at without
+    /// installing anything, and so a test can start where the failure path really starts — an idle window has nothing
+    /// to re-enable, which is how the first version of that check could not fail.
+    /// </summary>
+    internal void ShowBusy(string status) => SetBusy(true, status);
 
     /// <summary>
     /// What the window shows when the work failed: the form back to itself, the reason in red, and both buttons live
@@ -178,6 +186,7 @@ public partial class SetupWindow : Window
     private void SetBusy(bool busy, string status)
     {
         _busy = busy;
+
 
         PrimaryButton.IsEnabled = !busy;
         SecondaryButton.IsEnabled = !busy;

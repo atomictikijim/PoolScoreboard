@@ -96,35 +96,19 @@ public sealed class SetupWindowTests
     /// screen.
     /// </summary>
     [Fact]
-    public void AFinishedInstallOffersOnlyCloseAndAFailureLeavesTheFormUsable()
+    public void AFinishedInstallOffersOnlyClose()
     {
-        var (finished, failed) = UiThread.Invoke(
-            () =>
-            {
-                var done = new SetupWindow(new SetupOptions());
-                var doneReading = ReadWindow(
-                    done,
-                    window => (
-                        DonePanel: Shown(window, "DonePanel"),
-                        Form: Shown(window, "InstallPanel"),
-                        Cancel: Shown(window, "SecondaryButton"),
-                        Primary: ((Button)window.FindName("PrimaryButton")).Content as string,
-                        PrimaryEnabled: ((Button)window.FindName("PrimaryButton")).IsEnabled,
-                        Subtitle: ((TextBlock)window.FindName("SubtitleText")).Text),
-                    window => window.ShowDone());
-
-                var broken = new SetupWindow(new SetupOptions { Uninstall = true });
-                var failedReading = ReadWindow(
-                    broken,
-                    window => (
-                        Status: Shown(window, "StatusText"),
-                        PrimaryEnabled: ((Button)window.FindName("PrimaryButton")).IsEnabled,
-                        Cancel: Shown(window, "SecondaryButton"),
-                        Purge: ((CheckBox)window.FindName("PurgeCheck")).IsEnabled),
-                    window => window.ShowFailure("PoolScoreboard is running from C:\\Programs\\PoolScoreboard."));
-
-                return (doneReading, failedReading);
-            },
+        var finished = UiThread.Invoke(
+            () => ReadWindow(
+                new SetupWindow(new SetupOptions()),
+                window => (
+                    DonePanel: Shown(window, "DonePanel"),
+                    Form: Shown(window, "InstallPanel"),
+                    Cancel: Shown(window, "SecondaryButton"),
+                    Primary: ((Button)window.FindName("PrimaryButton")).Content as string,
+                    PrimaryEnabled: ((Button)window.FindName("PrimaryButton")).IsEnabled,
+                    Subtitle: ((TextBlock)window.FindName("SubtitleText")).Text),
+                window => window.ShowDone()),
             TimeSpan.FromSeconds(20));
 
         Assert.True(finished.DonePanel, "a finished install still shows the form it came from");
@@ -136,12 +120,63 @@ public sealed class SetupWindowTests
             "administrator password",
             finished.Subtitle,
             StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// The failure path from where it really starts. It used to be asked of an idle window, which had disabled nothing
+    /// and so could never show anything being handed back: the check had to begin in the busy state its own code enters
+    /// first, or its "still usable" half was something only a broken window would fail. Busy takes every control that
+    /// could change what is being written, and the failure gives all of them back with the reason on screen — a
+    /// failure that left them disabled strands the operator in front of a window whose buttons do nothing.
+    /// </summary>
+    [Fact]
+    public void TheBusyWindowIsDisabledAndAFailureHandsEveryControlBack()
+    {
+        var (busy, failed) = UiThread.Invoke(
+            () =>
+            {
+                var window = new SetupWindow(new SetupOptions());
+                Place(window);
+
+                try
+                {
+                    window.Show();
+                    window.ShowBusy("Installing PoolScoreboard…");
+                    window.UpdateLayout();
+                    var working = ControlsOf(window);
+
+                    window.ShowFailure("PoolScoreboard is running from C:\\Programs\\PoolScoreboard. Close it, then run setup again.");
+                    window.UpdateLayout();
+                    var stopped = ControlsOf(window);
+
+                    return (working, stopped);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            },
+            TimeSpan.FromSeconds(20));
+
+        Assert.True(busy.Status, "a running install says nothing about what it is doing");
+        Assert.False(busy.Primary, "the install can be started twice while the first is running");
+        Assert.False(busy.Cancel, "the window can be closed by Cancel while the copy is running");
+        Assert.False(busy.Change, "the install folder can be changed while the copy is running");
+        Assert.False(busy.Shortcuts, "a shortcut can be refused while the copy is running");
 
         Assert.True(failed.Status, "the reason for a failure is not on the window");
-        Assert.True(failed.PrimaryEnabled, "a failure left the action it was meant for disabled");
+        Assert.True(failed.Primary, "a failure left the action it was meant for disabled");
         Assert.True(failed.Cancel, "a failure left the operator with no way to close the window");
-        Assert.True(failed.Purge, "a failure left the form's own checkbox disabled");
+        Assert.True(failed.Change, "a failure left the folder picker disabled");
+        Assert.True(failed.Shortcuts, "a failure left the form's own checkbox disabled");
     }
+
+    private static (bool Status, bool Primary, bool Cancel, bool Change, bool Shortcuts) ControlsOf(Window window) => (
+        Shown(window, "StatusText"),
+        ((Button)window.FindName("PrimaryButton")).IsEnabled,
+        ((Button)window.FindName("SecondaryButton")).IsEnabled,
+        ((Button)window.FindName("ChangeButton")).IsEnabled,
+        ((CheckBox)window.FindName("DesktopShortcutCheck")).IsEnabled);
 
     /// <summary>
     /// Replacing a control's chrome drops the theme's focus visual with it, so every template in this window has to
@@ -192,10 +227,7 @@ public sealed class SetupWindowTests
     /// <summary>Shows the window off the visible desktop, reads it, and closes it — the frame every fact here shares.</summary>
     private static T ReadWindow<T>(Window window, Func<Window, T> read, Action<SetupWindow>? state = null)
     {
-        window.WindowStartupLocation = WindowStartupLocation.Manual;
-        window.Left = -20000;
-        window.Top = -20000;
-        window.ShowInTaskbar = false;
+        Place(window);
 
         try
         {
@@ -209,6 +241,15 @@ public sealed class SetupWindowTests
         {
             window.Close();
         }
+    }
+
+    /// <summary>Off the visible desktop before it is shown, as every window here is: the tests never draw on the user's screen.</summary>
+    private static void Place(Window window)
+    {
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Left = -20000;
+        window.Top = -20000;
+        window.ShowInTaskbar = false;
     }
 
     private static bool Shown(FrameworkElement window, string name) =>

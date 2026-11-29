@@ -574,8 +574,8 @@ on the port the overlay was really served on rather than the default or a value 
   quietly destroyed a season of results would be the worse mistake of the two. That folder is `AppDataFolder.Root`
   from Core — the same rule the app writes with — so the box names the folder the app really used, `%APPDATA%` and all.
 - Its appearance is checked by rendering the window, not by describing it: `SetupWindowShots` writes
-  `setup-install.png`, `setup-uninstall.png`, `setup-done.png`, `setup-failed.png` and — when a window placed off the
-  desktop can take keyboard focus at all — `setup-focus.png`, to `SETUP_SHOT_DIR` (by default
+  `setup-install.png`, `setup-uninstall.png`, `setup-busy.png`, `setup-done.png`, `setup-failed.png` and — when a window
+  placed off the desktop can take keyboard focus at all — `setup-focus.png`, to `SETUP_SHOT_DIR` (by default
   `%TEMP%\PoolScoreboard\setup-shots`) by the method the Controller's picture tests use: the window's background
   painted first, the content's margin added back around it. Rendering the content element alone loses the dark panel,
   because the grid inside has no background of its own, and cuts the margin's width off the right and bottom edges:
@@ -584,9 +584,15 @@ on the port the overlay was really served on rather than the default or a value 
   now the panel's own accent-filled box; the status line is collapsed while empty instead of reserving a band above
   the buttons that read as a failure; and the finished install no longer keeps the header that explains there is no
   administrator password to type, which is advice for a decision already made. `ShowDone` and `ShowFailure` are
-  internal so those two states can be rendered and read without installing or failing anything on the machine running
+  internal so those states can be entered and rendered without installing or failing anything on the machine running
   the test, and the failure picture is driven with the sentence an operator really gets from an uninstall with the app
-  open. Every control template draws a `FocusRing` on `IsKeyboardFocused`, because replacing a control's chrome drops
+  open. The busy state is internal for the same reason and for a second one: the failure has to be asked of a window
+  that really started work, because an idle window has nothing to hand back — the first version of that check called
+  `ShowFailure` on a fresh window and its "still usable" half could not fail. `TheBusyWindowIsDisabledAndAFailureHandsEveryControlBack`
+  enters `ShowBusy`, holds every control that could change what is being written to disabled, and then requires each of
+  them back after the failure; the busy picture is the other half of that, showing the greyed controls — the plain
+  button style gained the disabled look it never had, because Change and Cancel still looked pressable beside a
+  greyed-out Install. Every control template draws a `FocusRing` on `IsKeyboardFocused`, because replacing a control's chrome drops
   the theme's focus visual with it and a window you can tab through has to show where the keyboard is — pinned from the
   markup by `TheTemplatesShowWhereTheKeyboardIs`, since a window off the desktop cannot be relied on to take focus in a
   test; the picture is written when it does.
