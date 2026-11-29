@@ -304,6 +304,23 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — Room for a font update, and a proof that no longer leans on the edge
+
+- The seeded names sat 1.4 and 2.3 points inside their columns, close enough that a font update could fail the new
+  guard on its own. Both now leave a few: Records' eighteen-character "Bartholomew Longer" needs 119.8 of 123.6 (3.8),
+  History's sixteen-character "Alexandra Longna" 103.3 of 109.8 (6.5). Both still fail if a neighbour takes its 8, which
+  is the drift the guard is for; neither can fail on metrics alone until a font widens text by 3%.
+- Records seeds a single match, so the row it measures is the name it wrote rather than whichever player the table sorts
+  first.
+- Re-proving turned up a weakness in the last change's own proof: History's score at 90 no longer failed, because the
+  score's fixed 8 comes out of three stars — the home name lost 2.7, not 8 — and the old seed at 108.4 had been failing
+  by 1.3. The mutation now takes from the name column itself: its star replaced by a fixed 100 in both grids, which
+  leaves the 100-point check passing and only the ellipsis claim firing, "…needs 103 points and its column gives 100".
+- Records' proof unchanged and still a neighbour's 8: counts back at 52 fails with "…needs 120 points and its column
+  gives 116", History staying green; and History's fails with Records staying green. Both reverted cmp-clean, rebuilt.
+- 0.52.61 — 197 Core + 47 Overlay + 262 Controller, 0 warnings.
+
+
 ### 2026-11-29 — A name on screen, not just a column wide enough
 
 - The narrow facts asked for 100 points and nothing more, so a width change could take eight points off a name column

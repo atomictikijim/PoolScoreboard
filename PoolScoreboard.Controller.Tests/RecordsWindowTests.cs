@@ -238,9 +238,9 @@ public sealed class RecordsWindowTests
     {
         using var folder = new TempFolder();
 
+        // One match, so the row measured is the name written here: eighteen characters needing 119.8 of the 123.6.
         var archive = new MatchArchive();
-        archive.Matches.Add(Record("Alexandra Longname", "Bartholomew Longer", homeWon: true, At));
-        archive.Matches.Add(Record("Bartholomew Longer", "Alexandra Longname", homeWon: false, At.AddMinutes(40)));
+        archive.Matches.Add(Record("Bartholomew Longer", "Alexandra Longna", homeWon: true, At));
         Assert.True(folder.Store.TrySave(archive));
 
         var problems = WindowSurface.InWindow(
@@ -261,8 +261,8 @@ public sealed class RecordsWindowTests
                 if (cell.ActualWidth < WindowSurface.ReadableNameWidth)
                     problems.Add($"the name column gets {Math.Round(cell.ActualWidth)} points, under the {WindowSurface.ReadableNameWidth} a fifteen-character name needs at 13px");
 
-                // The column being readable is not the same as the seeded eighteen-character name still being on screen:
-                // the cell trims, so a width change can steal characters without moving a box.
+                // Readable is not the same as on screen: the cell trims, so a width change can steal characters without
+                // moving a box.
                 if (WindowSurface.Ellipsised(cell) is { } trimmed)
                     problems.Add(trimmed);
 

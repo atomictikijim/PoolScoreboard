@@ -261,10 +261,9 @@ public sealed class HistoryWindowTests
     {
         using var folder = new TempFolder();
 
-        // The longest name this floor shows whole — sixteen characters, 108.4 of the 109.8 its column gives — rather
-        // than SeedFolder's short ones, because the claim is about a name that fills the column.
+        // Sixteen characters needing 103.3 of the 109.8 its column gives: inside the 8 a neighbour could take.
         var archive = new MatchArchive();
-        archive.Matches.Add(Record("Bartholomew Long", "Bartholomew Longer", homeWon: true, At));
+        archive.Matches.Add(Record("Alexandra Longna", "Bartholomew Longer", homeWon: true, At));
         Assert.True(folder.Store.TrySave(archive));
 
         var problems = WindowSurface.InWindow(
@@ -285,8 +284,8 @@ public sealed class HistoryWindowTests
 
                 var problems = new List<string>();
 
-                // A readable column is not the same as a name on screen: the cell trims, so 100 points can be a name cut
-                // short. This is the fact that fails when a width change steals characters without moving a box.
+                // A readable column is not a name on screen: the cell trims, so this is the claim that fails when a change
+                // steals characters without moving a box.
                 if (WindowSurface.Ellipsised(name) is { } trimmed)
                     problems.Add(trimmed);
 
