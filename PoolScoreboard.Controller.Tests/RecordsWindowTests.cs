@@ -239,7 +239,7 @@ public sealed class RecordsWindowTests
 
         var problems = WindowSurface.InWindow(
             () => new RecordsWindow(folder.Store),
-            window => WindowSurface.AtItsNarrowest(window, "records", WindowSurface.ControlsPastTheEdge));
+            window => WindowSurface.AtItsNarrowest(window, "records", WindowSurface.Clipped));
 
         Assert.True(problems.Length == 0, string.Join("; ", problems));
     }

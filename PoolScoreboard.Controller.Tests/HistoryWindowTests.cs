@@ -257,7 +257,7 @@ public sealed class HistoryWindowTests
 
         var problems = WindowSurface.InWindow(
             () => new HistoryWindow(folder.Store),
-            window => WindowSurface.AtItsNarrowest(window, "history", WindowSurface.ControlsPastTheEdge));
+            window => WindowSurface.AtItsNarrowest(window, "history", WindowSurface.Clipped));
 
         Assert.True(problems.Length == 0, string.Join("; ", problems));
     }

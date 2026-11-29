@@ -522,9 +522,10 @@ four nav buttons — and **Close** still on the window in every case. Before thi
 with no bar, half a head-to-head panel, or a nav button sliced in two. The main window stops with its top bar, the form
 still scrolling behind it and **START MATCH** on the window, and during a match with **NEW RACK** and **RESET MATCH**
 still on it, and the flag picker with the STATES heading and two whole rows of flags above **Cancel**.
-Narrowed, Records stops with both head-to-head pickers still inside it, History with every match's **Delete** beside it,
-and the main window with the whole setup table still on it — while Help and the flag picker go narrower still, their page
-and their tile grid giving way rather than a control being cut off.
+Narrowed, Records stops with both head-to-head pickers still inside it, History with every match's **Delete** and its
+**WON BY** label still inside it and the sentence above its list wrapped onto two lines rather than cut off, the main
+window with the whole setup table still on it, and Help with its paragraphs wrapped in a column wide enough for the
+longest word — while the flag picker goes narrower still, its tile grid giving way rather than anything being cut off.
 
 ## Overlay look
 

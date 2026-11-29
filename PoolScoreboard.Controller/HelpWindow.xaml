@@ -1,6 +1,11 @@
 ﻿<!-- The nav column's four buttons are the fixed part of the panel's row — only the page beside them scrolls — so
      below about 296 the last button is clipped. MinHeight 320 keeps all four inside the window, with the page's own
      view 150 tall. -->
+<!--
+    Narrow: the nav column is a fixed 190 and the page beside it gets the rest, so the page column is the content less
+    250. Wrapping keeps its paragraphs in that column but cannot break a word: the widest, "PoolScoreboard", needs 91
+    inside a bullet indented 12, and below 380 it is painted past the box. 400 leaves 28.
+-->
 <Window x:Class="PoolScoreboard.Controller.HelpWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -8,6 +13,7 @@
         Height="720"
         Width="920"
         MinHeight="320"
+        MinWidth="400"
         Background="{StaticResource BackgroundBrush}"
         WindowStartupLocation="CenterOwner">
     <Window.Resources>

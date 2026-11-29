@@ -1,10 +1,10 @@
-<!-- The list takes the star row; the header, the WINS chips and the footer are the fixed parts, so the list's own
+﻿<!-- The list takes the star row; the header, the WINS chips and the footer are the fixed parts, so the list's own
      view is the window's height less 223. Below about 318 not one 35px match row fits, and the window then reads as an
      empty history with no bar to say otherwise. MinHeight 360 gives the view 77 — two whole rows — and keeps Close in
      its footer. -->
 <!--
-    Narrow: a row's columns need 276, and below 330 the Delete button is drawn past the content's edge; 340 leaves 10
-    clear. The subtitle above the list is text, not a control, and clips below about 457 — it is left as it is.
+    Narrow: a row's columns need 276 for the Delete button and 348 for its WON BY label, so below 406 the label runs past
+    the content's edge; 420 leaves 14 clear. The subtitle above the list wraps rather than clipping.
 -->
 <Window x:Class="PoolScoreboard.Controller.HistoryWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -13,7 +13,7 @@
         Height="560"
         Width="780"
         MinHeight="360"
-        MinWidth="340"
+        MinWidth="420"
         Background="{StaticResource BackgroundBrush}"
         WindowStartupLocation="CenterOwner">
     <Window.Resources>
@@ -50,7 +50,8 @@
             <TextBlock Text="MATCH HISTORY" FontSize="20" FontWeight="Bold"
                        Foreground="{StaticResource TextPrimaryBrush}" />
             <TextBlock Text="Every match this app has recorded, newest first, and how many each name has won."
-                       Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,4,0,0" />
+                       Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,4,0,0"
+                       TextWrapping="Wrap" />
         </StackPanel>
 
         <!-- Wins, as one chip per name that has won something. -->

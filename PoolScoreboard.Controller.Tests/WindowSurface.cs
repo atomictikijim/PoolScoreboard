@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -134,20 +135,62 @@ internal static class WindowSurface
     }
 
     /// <summary>
-    /// Every visible control whose box runs past the right edge of the content. A grid paints a row too wide for it
-    /// over the neighbours rather than losing it, so the edge is the line a narrow window breaks.
+    /// Everything a narrow window can cut. A control drawn past the content's edge, because a grid paints a row too
+    /// wide for it over its neighbours rather than losing it; a text box whose line is wider than the window; and a
+    /// word too long for the box it wraps in, which paints past that box without ever making it wider. Text that
+    /// trims on purpose — a long name in a table cell — is left alone: it is meant to end in an ellipsis.
     /// </summary>
-    internal static string[] ControlsPastTheEdge(Window window)
+    internal static string[] Clipped(Window window)
     {
         var content = (FrameworkElement)window.Content;
+        var width = content.ActualWidth;
 
-        return Descendants(content)
-            .Where(element => element.IsVisible && element is Button or ComboBox or TextBox or Slider)
-            .Select(control => (Caption: Describe(control), Box: Bounds(control, content)))
-            .Where(control => control.Box.Right > content.ActualWidth + 0.5)
-            .Select(control => $"'{control.Caption}' ends {Math.Round(control.Box.Right)} across the window's {Math.Round(content.ActualWidth)} wide content")
+        var elements = Descendants(content).Where(element => element.IsVisible).ToArray();
+        var texts = elements
+            .OfType<TextBlock>()
+            .Where(text => !string.IsNullOrWhiteSpace(text.Text))
             .ToArray();
+
+        var controls = elements
+            .Where(element => element is Button or ComboBox or TextBox or Slider)
+            .Select(control => (Caption: Describe(control), Box: Bounds(control, content)))
+            .Where(control => control.Box.Right > width + 0.5)
+            .Select(control => $"'{control.Caption}' ends {Math.Round(control.Box.Right)} across the window's {Math.Round(width)} wide content");
+
+        var lines = texts
+            .Select(text => (text, Box: Bounds(text, content)))
+            .Where(text => text.Box.Right > width + 0.5)
+            .Select(text => $"the line starting '{Excerpt(text.text.Text)}' ends {Math.Round(text.Box.Right)} across the window's {Math.Round(width)} wide content");
+
+        var words = texts
+            .Where(text => text.TextTrimming == TextTrimming.None)
+            .SelectMany(text => LongestWord(text) is { } word ? new[] { (text, word) } : [])
+            .Where(entry => entry.word.Width > entry.text.ActualWidth + 0.5)
+            .Select(entry => $"'{entry.word.Word}' needs {Math.Round(entry.word.Width)} of the {Math.Round(entry.text.ActualWidth)} its box gives");
+
+        return [.. controls, .. lines, .. words];
     }
+
+    /// <summary>The widest word in the text, measured at the block's own font — wrapping can break between words but not inside one.</summary>
+    private static (string Word, double Width)? LongestWord(TextBlock text) =>
+        text.Text
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(word => (Word: word, Width: Measure(word, text)))
+            .OrderByDescending(word => word.Width)
+            .FirstOrDefault();
+
+    private static double Measure(string word, TextBlock text) =>
+        new FormattedText(
+            word,
+            CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight,
+            new Typeface(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch),
+            text.FontSize,
+            Brushes.Black,
+            VisualTreeHelper.GetDpi(text).PixelsPerDip)
+        .WidthIncludingTrailingWhitespace;
+
+    private static string Excerpt(string text) => text.Length <= 24 ? text : text[..24] + "…";
 
     private static string Describe(FrameworkElement control) => control switch
     {

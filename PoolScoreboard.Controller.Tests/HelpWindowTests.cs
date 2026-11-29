@@ -14,6 +14,21 @@ namespace PoolScoreboard.Controller.Tests;
 /// </summary>
 public sealed class HelpWindowTests
 {
+    /// <summary>
+    /// The window narrowed, which nothing had checked: its page sits in the column beside a fixed 190-point nav, so a
+    /// narrow window leaves a column too small for the longest word in the text — a word wrapping cannot break, painted
+    /// past the box that holds it.
+    /// </summary>
+    [Fact]
+    public void ThePageTextStaysInsideANarrowWindow()
+    {
+        var problems = WindowSurface.InWindow(
+            () => new HelpWindow(BaseUrl),
+            window => WindowSurface.AtItsNarrowest(window, "help", WindowSurface.Clipped));
+
+        Assert.True(problems.Length == 0, string.Join("; ", problems));
+    }
+
     private const string BaseUrl = "http://127.0.0.1:51241";
 
     /// <summary>

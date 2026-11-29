@@ -304,6 +304,28 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — Wrapping the text those windows were cutting, and the floors it sets
+
+- Swept with text in the measure rather than controls only: a box that wraps hides a word longer than it, so the
+  question is whether the widest word fits the box, not whether the box fits the window. `WindowSurface.Clipped` now
+  answers all three — a control past the content's edge, a line wider than the window, and a word wider than the box it
+  wraps in, measured with `FormattedText` at each block's own font, with deliberately trimming text left out.
+- History's subtitle above the list now wraps (`TextWrapping="Wrap"`), so it is two lines at the floor instead of a
+  sentence cut at about 457.
+- Help needed a floor, not a wrap: its paragraphs already wrapped, and what was cut was the page column itself — the
+  nav is a fixed 190 and 20 more, so the page is the content less 250, and `PoolScoreboard` needs 91 of it. Below 380
+  that word is painted past its box; `MinWidth="400"` leaves 28. Wrapping the headings too was tried and cut again:
+  with the floor in place it changes nothing and no mutation could fail for it.
+- History's floor was also wrong: 340 was its Delete break, but the row's WON BY label needs 348 and runs past the edge
+  below 406, so it is 420 (14 clear) now, 340 having been measured against controls only.
+- New fact `ThePageTextStaysInsideANarrowWindow`; the other three now measure `Clipped` too.
+- Proved four ways, each reverted, rebuilt and cmp-checked: History back at 340 ("the line starting 'WON BY' ends 308
+  across the window's 286 wide content"), its subtitle unwrapped ("… 'Every match this app has…' ends 443 across the
+  window's 366 wide content"), Help's floor removed ("the help window has no minimum width"), and — the fifth
+  mutation — Help's heading wrap removed, which passed, which is why it is not in the change.
+- 0.52.44 — 197 Core + 47 Overlay + 258 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The width axis, and a trim of the floor guard
 
 - The guard was reviewed: its `double.TryParse` projection became one `Size(root, attribute)` helper. It stays a

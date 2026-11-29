@@ -53,7 +53,7 @@ public sealed class MainWindowTests
     {
         var problems = WindowSurface.InWindow(
             () => new MainWindow(ThrowawayLookViewModel.Create()),
-            window => WindowSurface.AtItsNarrowest(window, "main", WindowSurface.ControlsPastTheEdge));
+            window => WindowSurface.AtItsNarrowest(window, "main", WindowSurface.Clipped));
 
         Assert.True(problems.Length == 0, string.Join("; ", problems));
     }

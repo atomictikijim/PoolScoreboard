@@ -234,17 +234,20 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   row in any case; a window built entirely in code would need that guard widened rather than dropped. Proved by
   removing Records' floor, which fails naming "PoolScoreboard.Controller\RecordsWindow.xaml", and restoring it.
   The other axis was swept too — every window from 1200 down to 260, 20 at a time and then at the break itself — and
-  only three of the six spill a control when narrowed. `MainWindow` has `MinWidth="1060"`: its setup table is fixed
-  columns 1022 across and below 1036 the AWAY column's box and Delete are drawn past the content's edge. `HistoryWindow`
-  has `MinWidth="340"`: a row's columns need 276 and below 330 the Delete button goes past the edge; its subtitle is
-  text, not a control, and clips below about 457, left as it is. `RecordsWindow` has `MinWidth="420"`: the head-to-head
-  pickers need 354 and below 408 the second is drawn past the edge, a pair that can no longer be changed. `HelpWindow`
-  and `FlagPickerWindow` get none — Help's page scrolls and its spills are body text, and the picker's tiles wrap, so
-  neither loses a control however narrow it is, and a number there would be invented. The facts are one line each,
-  `TheDeleteButtonsStayInsideANarrowWindow`, `TheTwoPickersStayInsideANarrowWindow` and
-  `TheSetupFormStaysInsideANarrowWindow`, over two shared helpers: `AtItsNarrowest` sets the width from `MinWidth` and
-  refuses a window without one, and `ControlsPastTheEdge` reports every visible control drawn past the content's right
-  edge — the line a grid crosses by painting over its neighbours. `WindowFloorTests` stays a height guard on purpose: a
+  three of the six spill when narrowed. `MainWindow` has `MinWidth="1060"`: its setup table is fixed columns 1022
+  across and below 1036 the AWAY column's box and Delete are drawn past the content's edge. `HistoryWindow` has
+  `MinWidth="420"`: a row's columns need 276 for its Delete and 348 for its WON BY label, so below 406 that label runs
+  past the edge, and the subtitle above the list now wraps instead of being cut at about 457. `RecordsWindow` has
+  `MinWidth="420"`: the head-to-head pickers need 354 and below 408 the second is drawn past the edge, a pair that can
+  no longer be changed. `HelpWindow` has `MinWidth="400"`: its page sits beside a fixed 190-point nav, so the page
+  column is the content less 250, and wrapping cannot break a word — the widest, `PoolScoreboard`, needs 91 inside a
+  bullet indented 12 and is painted past its box below 380. `FlagPickerWindow` gets none: its tiles wrap, so it loses
+  nothing at any width. The facts are one line each — `TheDeleteButtonsStayInsideANarrowWindow`,
+  `TheTwoPickersStayInsideANarrowWindow`, `TheSetupFormStaysInsideANarrowWindow` and
+  `ThePageTextStaysInsideANarrowWindow` — over two shared helpers: `AtItsNarrowest` sets the width from `MinWidth` and
+  refuses a window without one, and `Clipped` reports what a narrow window cuts — a control drawn past the content's
+  edge, a line wider than the window, and a word too long for the box it wraps in, which paints past that box without
+  widening it, while text that trims on purpose (a long name in a table cell) is left alone. `WindowFloorTests` stays a height guard on purpose: a
   width floor is only owed by a screen whose content has a fixed width, so requiring one everywhere would invent
   numbers for the two windows that need none. Proved by removing each of the three `MinWidth`s in turn, which fails the
   fact that owns it, and by removing Records' `MinHeight`, which still fails the height guard.
