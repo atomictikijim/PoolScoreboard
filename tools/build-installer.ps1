@@ -1,0 +1,217 @@
+#Requires -Version 5.1
+<#
+.SYNOPSIS
+    Builds the release downloads: a self-installing exe that carries PoolScoreboard inside it, and the portable
+    single-file exe on its own.
+
+.DESCRIPTION
+    Three steps, in this order because each needs the one before it. First the Controller is published as the same
+    single self-contained exe the releases have always shipped. Then that exe is packed into a zip, which the setup
+    project compiles in as an embedded resource - that is what makes the download one file rather than a folder to
+    copy. Finally the setup is published the same way, and the finished installer is smoke-checked by running it
+    quietly into a temp folder, confirming what it wrote (and that Settings -> Apps would list it), and running the
+    uninstaller it left behind.
+
+    The smoke check writes the real HKEY_CURRENT_USER uninstall entry for the length of the check and removes it
+    again, and installs with both shortcuts declined so nothing appears on the desktop or Start menu. If this machine
+    already lists an installed PoolScoreboard, the check is skipped with a warning rather than overwriting an entry the
+    operator is using.
+
+.PARAMETER Configuration
+    Build configuration. Release by default; the download is never a Debug build.
+
+.PARAMETER Runtime
+    The runtime identifier to publish for. win-x64 is the only one the app ships for.
+
+.PARAMETER OutputDirectory
+    Where the two downloads are written, relative to the repository root. dist by default.
+
+.PARAMETER NoSmokeCheck
+    Skip running the new installer. For a machine with a PoolScoreboard install worth keeping.
+
+.EXAMPLE
+    ./tools/build-installer.ps1
+
+.EXAMPLE
+    ./tools/build-installer.ps1 -OutputDirectory C:\temp\release -NoSmokeCheck
+#>
+[CmdletBinding()]
+param(
+    [string] $Configuration = 'Release',
+    [string] $Runtime = 'win-x64',
+    [string] $OutputDirectory = 'dist',
+    [switch] $NoSmokeCheck
+)
+
+$ErrorActionPreference = 'Stop'
+
+$root = Split-Path -Parent $PSScriptRoot
+
+# The version is written in one place and stamped onto every project, so reading it from there is what keeps the
+# download's name, the setup's title and the release tag from ever disagreeing.
+$props = [xml](Get-Content -LiteralPath (Join-Path $root 'Directory.Build.props') -Raw)
+$version = ($props.Project.PropertyGroup | Where-Object { $_.VersionPrefix } | Select-Object -First 1).VersionPrefix
+if (-not $version) {
+    throw 'Directory.Build.props names no VersionPrefix, so the download would have no version to be named after.'
+}
+
+$artifacts = Join-Path $root 'artifacts'
+$appOutput = Join-Path $artifacts 'publish/app'
+$setupOutput = Join-Path $artifacts 'publish/setup'
+$payload = Join-Path $root 'PoolScoreboard.Setup/Payload/payload.zip'
+$dist = Join-Path $root $OutputDirectory
+
+foreach ($folder in @($appOutput, $setupOutput)) {
+    if (Test-Path -LiteralPath $folder) {
+        Remove-Item -LiteralPath $folder -Recurse -Force
+    }
+}
+
+# 1. The app: one self-contained exe, no .NET runtime for the operator to install.
+Write-Host "Publishing the Controller $version for $Runtime..."
+dotnet publish (Join-Path $root 'PoolScoreboard.Controller/PoolScoreboard.Controller.csproj') `
+    --configuration $Configuration --runtime $Runtime --self-contained true --output $appOutput
+if ($LASTEXITCODE -ne 0) {
+    throw 'The Controller publish failed.'
+}
+
+$appExe = Join-Path $appOutput 'PoolScoreboard.Controller.exe'
+if (-not (Test-Path -LiteralPath $appExe)) {
+    throw "$appExe was not produced - the publish did not make a single file."
+}
+
+# A single-file publish leaves no assemblies beside the exe. One means the switch was lost and the download would
+# need more than the exe it ships.
+$stray = @(Get-ChildItem -LiteralPath $appOutput -Filter *.dll)
+if ($stray.Count -gt 0) {
+    throw "The publish left $($stray.Count) assembly file(s) beside the exe, so it is not a single-file build."
+}
+
+# 2. Pack it, because the setup carries the app inside itself.
+Write-Host 'Packing the app into the setup...'
+New-Item -ItemType Directory -Path (Split-Path -Parent $payload) -Force | Out-Null
+if (Test-Path -LiteralPath $payload) {
+    Remove-Item -LiteralPath $payload -Force
+}
+
+Compress-Archive -LiteralPath $appExe -DestinationPath $payload -Force
+
+# 3. The setup, with that payload compiled in.
+Write-Host "Publishing the setup $version for $Runtime..."
+dotnet publish (Join-Path $root 'PoolScoreboard.Setup/PoolScoreboard.Setup.csproj') `
+    --configuration $Configuration --runtime $Runtime --self-contained true --output $setupOutput
+if ($LASTEXITCODE -ne 0) {
+    throw 'The setup publish failed.'
+}
+
+$setupExe = Join-Path $setupOutput 'PoolScoreboard.Setup.exe'
+if (-not (Test-Path -LiteralPath $setupExe)) {
+    throw "$setupExe was not produced - the setup publish did not make a single file."
+}
+
+$stray = @(Get-ChildItem -LiteralPath $setupOutput -Filter *.dll)
+if ($stray.Count -gt 0) {
+    throw "The setup publish left $($stray.Count) assembly file(s) beside the exe, so it is not a single-file build."
+}
+
+# The payload is most of the download, so a setup no bigger than the app it carries left the resource behind.
+$appSize = (Get-Item -LiteralPath $appExe).Length
+$setupSize = (Get-Item -LiteralPath $setupExe).Length
+if ($setupSize -lt $appSize) {
+    throw "The setup is $([math]::Round($setupSize / 1MB, 1)) MB and the app alone is $([math]::Round($appSize / 1MB, 1)) MB, so the app was not packed into it."
+}
+
+# 4. The smoke check: the only proof that the download installs, is listed, and uninstalls, rather than only that it
+# compiled. Quiet, into a temp folder, with both shortcuts declined.
+$entry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PoolScoreboard'
+if ($NoSmokeCheck) {
+    Write-Host 'Smoke check skipped (-NoSmokeCheck).'
+} elseif (Test-Path -LiteralPath $entry) {
+    Write-Warning "This machine already lists an installed PoolScoreboard, and the smoke check would overwrite its uninstall entry and then remove it. Skipped. Run the script on a machine with no install, or pass -NoSmokeCheck to silence this."
+} else {
+    $probe = Join-Path ([System.IO.Path]::GetTempPath()) ('poolscoreboard-smoke-' + [guid]::NewGuid().ToString('n'))
+
+    try {
+        Write-Host "Smoke check: installing into $probe..."
+        # Start-Process -Wait, not the call operator: PowerShell does not wait for a windowed exe it launches, and
+        # the check below would then run against a folder the install had not written yet.
+        $install = Start-Process -FilePath $setupExe -Wait -PassThru -ArgumentList @(
+            '--quiet', '--install', "--dir=$probe", '--desktop=false', '--startmenu=false')
+        if ($install.ExitCode -ne 0) {
+            throw "The setup exited $($install.ExitCode) installing into $probe."
+        }
+
+        foreach ($file in @('PoolScoreboard.Controller.exe', 'Uninstall PoolScoreboard.exe', 'install.json')) {
+            $written = Join-Path $probe $file
+            if (-not (Test-Path -LiteralPath $written)) {
+                throw "The install left no '$file' in $probe."
+            }
+        }
+
+        if (-not (Test-Path -LiteralPath $entry)) {
+            throw 'The install wrote no uninstall entry, so Settings -> Apps would not list it.'
+        }
+
+        $listed = Get-ItemProperty -LiteralPath $entry
+        if ($listed.DisplayName -ne 'PoolScoreboard') {
+            throw "The uninstall entry is named '$($listed.DisplayName)' rather than PoolScoreboard."
+        }
+
+        if ($listed.DisplayVersion -ne $version) {
+            throw "The uninstall entry says version $($listed.DisplayVersion), and this build is $version."
+        }
+
+        # Run the copy the install left behind, from inside the folder it has to delete: the hand-off to %TEMP% is
+        # part of the path this proves.
+        $uninstaller = Join-Path $probe 'Uninstall PoolScoreboard.exe'
+        $removal = Start-Process -FilePath $uninstaller -PassThru -ArgumentList @('--quiet', '--uninstall')
+        $removal.WaitForExit(30000) | Out-Null
+        if ($removal.HasExited -and $removal.ExitCode -ne 0) {
+            throw "The uninstaller exited $($removal.ExitCode)."
+        }
+
+        # The installed copy hands the removal to a copy in %TEMP% and exits at once, because a running exe cannot
+        # delete the folder it sits in. So the end state is what is waited for, not the exit code.
+        $deadline = (Get-Date).AddSeconds(30)
+        while ((Test-Path -LiteralPath $probe) -and (Get-Date) -lt $deadline) {
+            Start-Sleep -Milliseconds 250
+        }
+
+        if (Test-Path -LiteralPath $probe) {
+            throw "$probe is still there 30 seconds after an uninstall."
+        }
+
+        while ((Test-Path -LiteralPath $entry) -and (Get-Date) -lt $deadline) {
+            Start-Sleep -Milliseconds 250
+        }
+
+        if (Test-Path -LiteralPath $entry) {
+            throw 'The uninstall entry is still there after an uninstall, so Settings -> Apps would list a program that is gone.'
+        }
+
+        Write-Host 'Smoke check passed: the installer installs, is listed, and uninstalls cleanly.'
+    }
+    finally {
+        if (Test-Path -LiteralPath $probe) {
+            Remove-Item -LiteralPath $probe -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+# 5. The downloads. The installer is what the release points people at; the zip is the portable build for anyone who
+# would rather not install anything.
+New-Item -ItemType Directory -Path $dist -Force | Out-Null
+
+$installer = Join-Path $dist "PoolScoreboard-Setup-$version-$Runtime.exe"
+$portable = Join-Path $dist "PoolScoreboard-$version-$Runtime.zip"
+
+Copy-Item -LiteralPath $setupExe -Destination $installer -Force
+Compress-Archive -LiteralPath $appExe -DestinationPath $portable -Force
+
+# The payload is only needed to build the setup; leaving it would be a stale copy of an old app in the tree.
+Remove-Item -LiteralPath $payload -Force
+
+Write-Host ''
+Write-Host "PoolScoreboard $version"
+Write-Host ("  installer  {0}  ({1:N1} MB)" -f $installer, ((Get-Item -LiteralPath $installer).Length / 1MB))
+Write-Host ("  portable   {0}  ({1:N1} MB)" -f $portable, ((Get-Item -LiteralPath $portable).Length / 1MB))

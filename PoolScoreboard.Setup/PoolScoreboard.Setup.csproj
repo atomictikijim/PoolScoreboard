@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <StartupObject>PoolScoreboard.Setup.Program</StartupObject>
+    <ApplicationIcon>..\PoolScoreboard.Controller\Assets\Icon\AppIcon.ico</ApplicationIcon>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+  </PropertyGroup>
+
+  <!-- The download is one file: a self-contained setup exe with no separately installed .NET runtime to
+       require. Same switches as the Controller's, and for the same reason. -->
+  <PropertyGroup Condition="'$(SelfContained)' == 'true'">
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The published Controller, packed by tools/build-installer.ps1 before this project is built. Conditional
+         because a plain `dotnet build` of the solution has no payload to pack: the setup then compiles, and says it
+         carries nothing rather than installing an empty folder. -->
+    <EmbeddedResource Include="Payload\payload.zip"
+                      LogicalName="PoolScoreboard.Setup.payload.zip"
+                      Condition="Exists('Payload\payload.zip')" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The install engine and its seams are internal: their tests live in a separate project so they can point
+         every folder at a temp tree. -->
+    <InternalsVisibleTo Include="PoolScoreboard.Setup.Tests" />
+  </ItemGroup>
+
+</Project>

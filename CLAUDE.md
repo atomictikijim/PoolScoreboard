@@ -25,6 +25,10 @@ see that in the existing code, it is legacy and slated for removal (PROGRESS.md 
   process that hosts the Overlay's Kestrel server in-process
 - `PoolScoreboard.Overlay/` — ASP.NET Core module: OBS browser-source pages + local HTTP
   control API for the Stream Deck (hosted inside the Controller process, not a separate exe)
+- `PoolScoreboard.Setup/` — the installer exe: installs the app for the current account with the desktop and Start
+  menu shortcuts it is asked for and a Settings → Apps entry, and uninstalls when run from the folder it installed into
+- `PoolScoreboard.Setup.Tests/` — the install and uninstall rules, asked against temp folders and recording fakes
+- `tools/` — `build-installer.ps1` (the release downloads), `check-release-tag.ps1` and `verify-live.ps1`
 - `streamdeck/` — Stream Deck profile documentation (button → local endpoint mapping)
 - `README.md` / `CLAUDE.md` / `NOTES.md` / `PROGRESS.md` / `UAT.md` — project docs, with `UAT.md` holding the
   manual checks (what a window looks like, what survives a relaunch) that the unit tests cannot reach
@@ -38,8 +42,12 @@ dotnet build
 # Run the Controller (starts the WPF UI and the in-process overlay/control server)
 dotnet run --project PoolScoreboard.Controller/PoolScoreboard.Controller.csproj
 
-# Run tests (once PoolScoreboard.Core.Tests exists)
+# Run tests
+# (Core, Overlay, Controller and Setup; the Controller and Setup test projects are Windows-only)
 dotnet test
+
+# Build the release downloads and smoke-check the installer (dist/)
+./tools/build-installer.ps1
 
 # Clean build artifacts
 dotnet clean
@@ -527,6 +535,41 @@ on the port the overlay was really served on rather than the default or a value 
   neither list names is turned away rather than carried as generic bytes, because the profile keeps only `image/*` data
   URIs, and a flag missing from the bundle throws as the packaging bug it is.
 - Dark theme with operator-customizable accent color, consistent with the overlay's theme.
+
+### PoolScoreboard.Setup (installer)
+
+- One exe that installs PoolScoreboard and, run from the folder it installed into, uninstalls it. Nothing in it
+  knows what a scoreboard is: it carries the published Controller app and puts it somewhere, so the app itself never
+  grows an installer flag. `tools/build-installer.ps1` publishes the Controller, packs that single-file exe into this
+  project as an embedded resource and publishes the setup the same way — which is what makes the download one file
+  rather than a folder to copy. A plain `dotnet build` has no payload, so the resource include is conditional and the
+  setup says it carries nothing rather than installing an empty folder.
+- Per user, and deliberately so: the app goes to `%LocalAppData%\Programs\PoolScoreboard` (changeable from the
+  window, which then installs into a `PoolScoreboard` folder inside the pick, so an uninstall can never take the
+  operator's own folder with it), the two shortcuts go through the shell's own desktop and Start menu folders, and the
+  Settings → Apps entry is under `HKEY_CURRENT_USER`. Neither installing nor uninstalling asks for an administrator
+  password.
+- Both shortcuts are decided on every install rather than only created, so re-running setup with a box unticked
+  removes the shortcut an earlier install made instead of leaving one the operator just said no to. The uninstaller
+  is a copy of the setup exe in the install folder — as large as the download, because it carries the runtime and the
+  app again, which is what one self-contained file costs — beside an `install.json` naming the version, folder and the
+  shortcuts that were asked for. `InstallRecord` reads and writes it; nothing trusts a folder's contents without it.
+- An uninstall started from that copy takes its folder from the manifest beside it (or from the app, if the manifest
+  has gone), never from wherever the exe happens to be — a copy dragged onto the desktop answers with the default
+  folder rather than making the desktop the thing to delete. It hands the removal to a copy of itself in `%TEMP%` and
+  exits, because a running exe cannot delete the folder it is in; that copy waits for the parent, removes the entry,
+  the shortcuts, the folder, and is itself removed at the next start.
+- Saved data in `%AppData%\PoolScoreboard` is untouched unless the operator ticks the box for it: an uninstall that
+  quietly destroyed a season of results would be the worse mistake of the two.
+- `--quiet --install` / `--quiet --uninstall` (`--dir=`, `--desktop=`, `--startmenu=`, `--purge`) do the same with no
+  window and answer with the exit code, which is how the download is checked before it ships: the packaging script
+  installs into a temp folder, confirms the files and the version in the Settings entry, then runs that installed
+  uninstaller and waits for the folder and the entry to go. It waits for the end state because the installed copy
+  exits as soon as it has handed the work over, and PowerShell does not wait for a windowed exe it launches.
+- It also refuses to install over a copy that is running: it asks the app's own file for an exclusive write and says
+  "PoolScoreboard is running from …" rather than letting the copy fail with a file-in-use error that names nothing.
+  The process list is deliberately not used — a scoreboard running from another install has nothing to do with this
+  one, and the lock is about the exact file being replaced.
 
 ### PoolScoreboard.Overlay (ASP.NET Core, hosted in-process by Controller)
 

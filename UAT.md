@@ -771,3 +771,39 @@ the two edges of the band, but the line above them does not change colour anywhe
 layout. Step 3 turns the hairline amber, since a bar lit by one colour everywhere should have a hairline of it. Step 4
 carries both fills round with the direction — at 90° the lifts are on the left — and then removes them, leaving the
 hairline as it was, because the light's strength for the rim is not the gradient's depth.
+
+## Installing and uninstalling
+
+The download is one exe that installs for the current Windows account, so none of this needs an administrator password.
+Build it with `./tools/build-installer.ps1` and run `dist\PoolScoreboard-Setup-<version>-win-x64.exe`. The packaging
+script already proves the files, the Settings entry and a clean removal; what needs eyes is the window, the shortcuts
+and what an uninstall leaves behind.
+
+### IN-1 - Install with both shortcuts
+
+1. Run the setup and press **Install**, leaving both boxes ticked.
+
+*Expected:* the window's last view says PoolScoreboard is installed and tells you where it can be started from. A
+`PoolScoreboard` shortcut is on the desktop and one is in the Start menu, each opening the Controller. Settings → Apps
+lists PoolScoreboard with the version the setup named, and **Uninstall** there opens the same window in its uninstall
+form - not a second installer.
+
+### IN-2 - A reinstall with a shortcut declined
+
+1. Run the setup again over the existing install, untick the **desktop** box, and press **Install**.
+2. Look at the desktop, then at the Start menu.
+
+*Expected:* the desktop shortcut is gone rather than duplicated, the Start menu one is still there, and the rest of the
+window reads as a normal install. Nothing asks about the copy already installed.
+
+### IN-3 - An uninstall keeps the season
+
+1. With a match history saved, open Settings → Apps, pick PoolScoreboard, press **Uninstall**, leave "Also delete saved
+   settings, presets, icons and match history" unticked, and confirm.
+2. Look at the desktop, the Start menu, `%LocalAppData%\Programs\PoolScoreboard` and `%AppData%\PoolScoreboard`.
+
+*Expected:* the window says it is uninstalled; the install folder, both shortcuts and the Settings entry are gone; the
+scores, presets, end-cap icons and history in `%AppData%` are still there, so a reinstall comes back to the same
+players and the same archive. Running the setup again from the Downloads folder installs cleanly over the absence.
+Ticking the box instead removes that folder too - the check for handing the machine on - and is the one step here that
+cannot be undone.

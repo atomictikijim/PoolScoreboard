@@ -104,6 +104,10 @@ loses. What the earlier list finished is in the Change Log, not repeated here.
    the packaged single-file exe: a packaging-only failure would ship to whoever downloaded it. Start it with a temp
    `%AppData%`, poll the state endpoint for a 200, kill it. Not the headless-UIA idea that was rejected — it drives no
    window.
+   *Done 2026-11-29, in the packaging half: `tools/build-installer.ps1` quiet-installs the new setup into a temp folder,
+   checks the files and the version in its Settings entry, then runs that installed uninstaller and waits for the
+   folder and the entry to go. It proves the download installs and removes itself; it still does not start the
+   Controller, so the state endpoint half of this item stands.*
 6. **Match duration and session totals in history.** Nothing records when a match started; `MatchRecord` has
    `CompletedAt` and nothing else. A length per match and a session total follow from the clock work, at the cost of a
    `history.json` version bump the existing "another version is left in place" rule already handles.
@@ -303,6 +307,32 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - Keyboard shortcut keys (Q/P/A/Space/N) are a first pass, not confirmed with the developer.
 
 ## Change Log
+
+### 2026-11-29 — A self-installing exe, with an uninstaller and the two shortcuts
+
+- Releases shipped a zip holding one exe, which everyone unzipped somewhere by hand and removed by hand. There is now
+  a setup that installs it — `PoolScoreboard-Setup-<version>-win-x64.exe`, built by `tools/build-installer.ps1`, which
+  publishes the Controller, packs that single-file exe into `PoolScoreboard.Setup` as an embedded resource and publishes
+  the setup the same way. The portable zip is still built beside it, and the release uploads both.
+- It installs for the current account only — `%LocalAppData%\Programs\PoolScoreboard`, the shell's own desktop and
+  Start menu folders, and an entry under `HKEY_CURRENT_USER` — so neither installing nor uninstalling asks for an
+  administrator password. Both shortcuts are offered and can be declined, and a later run with a box unticked removes
+  that shortcut rather than leaving it. Settings, presets, icons and history in `%AppData%\PoolScoreboard` are kept
+  unless the operator ticks the box for them.
+- The uninstaller is a copy of the setup in the install folder, beside an `install.json` naming the version, folder and
+  shortcuts. Settings → Apps runs it; it takes its folder from that manifest rather than from wherever it was run, and
+  hands the removal to a `%TEMP%` copy because a running exe cannot delete the folder it is in.
+- Proved by running the packaging script, which quiet-installs into a temp folder, checks the app, the uninstaller, the
+  manifest and the version in the Settings entry, then runs that installed uninstaller and waits for the folder and the
+  entry to go. Two faults were caught that way and fixed: PowerShell does not wait for a windowed exe it launches, and
+  the installed copy, given no arguments, was uninstalling the default folder instead of the one it lives in.
+- `PoolScoreboard.Setup.Tests` holds the rules without touching the machine: temp folders and recording fakes for the
+  shortcuts and the uninstall entry, one real shell shortcut written and deleted, the manifest rule that keeps a stray
+  copy from deleting the folder it merely sits in, and the window itself built in both of its forms — the install form
+  with both shortcuts offered, the uninstall form offering no data deletion unless asked for. Its appearance was not
+  reviewed: the fact proves it loads and what it offers, not what it looks like.
+- 197 Core + 47 Overlay + 278 Controller + 8 Setup, 0 warnings. 0.53.0.
+
 
 ### 2026-11-29 — Delete's column derived from the button that sizes it
 

@@ -15,6 +15,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PoolScoreboard.Controller.T
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PoolScoreboard.Overlay.Tests", "PoolScoreboard.Overlay.Tests\PoolScoreboard.Overlay.Tests.csproj", "{98FF461A-0E70-42FE-A95A-D7A2F6DD646A}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PoolScoreboard.Setup", "PoolScoreboard.Setup\PoolScoreboard.Setup.csproj", "{B88FF2D5-3F3F-4F55-B79E-B127FED552DA}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PoolScoreboard.Setup.Tests", "PoolScoreboard.Setup.Tests\PoolScoreboard.Setup.Tests.csproj", "{310CCB41-C435-4E7F-A8AA-CFDD19063AAD}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -48,5 +52,13 @@ Global
 		{98FF461A-0E70-42FE-A95A-D7A2F6DD646A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{98FF461A-0E70-42FE-A95A-D7A2F6DD646A}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{98FF461A-0E70-42FE-A95A-D7A2F6DD646A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B88FF2D5-3F3F-4F55-B79E-B127FED552DA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B88FF2D5-3F3F-4F55-B79E-B127FED552DA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B88FF2D5-3F3F-4F55-B79E-B127FED552DA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B88FF2D5-3F3F-4F55-B79E-B127FED552DA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{310CCB41-C435-4E7F-A8AA-CFDD19063AAD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{310CCB41-C435-4E7F-A8AA-CFDD19063AAD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{310CCB41-C435-4E7F-A8AA-CFDD19063AAD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{310CCB41-C435-4E7F-A8AA-CFDD19063AAD}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

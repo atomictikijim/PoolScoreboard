@@ -1,0 +1,187 @@
+using System.IO;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Windows;
+
+namespace PoolScoreboard.Setup;
+
+/// <summary>
+/// The one entry point. A downloaded setup installs; the copy an install leaves behind — run by Settings → Apps, by
+/// the Start menu or by hand — uninstalls. <c>--quiet</c> does either with no window, so the packaging script can
+/// prove both before a release ships.
+/// </summary>
+internal static class Program
+{
+    private const uint MoveFileDelayUntilReboot = 0x4;
+
+    [STAThread]
+    internal static int Main(string[] args)
+    {
+        SetupOptions options;
+
+        try
+        {
+            options = SetupOptions.Parse(args);
+        }
+        catch (ArgumentException refused)
+        {
+            return Report(refused.Message, SetupOptions.IsQuiet(args));
+        }
+
+        if (!options.Uninstall && !Payload.IsCarried)
+        {
+            return Report(
+                "This build of the setup carries no app inside it, so there is nothing to install. Build the download "
+                + "with tools/build-installer.ps1, which packs the published Controller in before the setup is compiled.",
+                options.Quiet);
+        }
+
+        try
+        {
+            // An uninstall started from the installed copy is about that copy's folder, which nothing else knows:
+            // Settings -> Apps runs it with no arguments at all. Only an explicit --dir overrides what the copy's
+            // own folder says, and a copy sitting somewhere that is not an install answers with the default.
+            if (options.Uninstall && !options.DirectoryGiven)
+                options = options with { Directory = InstallLocations.InstalledAt(Self()) };
+
+            // That copy cannot delete the folder it is running from, so it hands the work to a copy of itself in
+            // %TEMP% and leaves; that copy waits for this one to exit before removing anything.
+            if (options.Uninstall && !options.HandedOff && RunningFrom(options.Locations))
+                return HandOff(options);
+
+            WaitForParent(options);
+
+            if (options.Quiet)
+                return options.Uninstall ? UninstallQuietly(options) : InstallQuietly(options);
+
+            var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
+            app.Run(new SetupWindow(options));
+            RetireTempCopy(options);
+            return 0;
+        }
+        catch (Exception failure)
+        {
+            return Report(failure.Message, options.Quiet);
+        }
+    }
+
+    private static int InstallQuietly(SetupOptions options)
+    {
+        using var payload = Payload.Open();
+
+        Installer.Install(
+            options.Locations,
+            options.DesktopShortcut,
+            options.StartMenuShortcut,
+            payload,
+            Self(),
+            new ShellShortcutWriter(),
+            new UninstallRegistration(),
+            Payload.Version,
+            DateTimeOffset.Now);
+
+        return 0;
+    }
+
+    private static int UninstallQuietly(SetupOptions options)
+    {
+        Installer.Uninstall(
+            options.Locations,
+            new ShellShortcutWriter(),
+            new UninstallRegistration(),
+            options.DeleteUserData);
+
+        RetireTempCopy(options);
+        return 0;
+    }
+
+    /// <summary>
+    /// Starts the %TEMP% copy that does the removal and returns. It cannot wait for that copy: the copy has to wait
+    /// for this process to exit before the folder can be deleted, so waiting here would be waiting on itself. A quiet
+    /// run therefore answers "started", and what a script should look at is the end state — the folder and the
+    /// Settings entry gone a second or two later — which is what the packaging check does.
+    /// </summary>
+    private static int HandOff(SetupOptions options)
+    {
+        var copy = Path.Combine(Path.GetTempPath(), "PoolScoreboard Setup", Installer.UninstallerFileName);
+        Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+        File.Copy(Self(), copy, overwrite: true);
+
+        var arguments = $"--uninstall --handed-off --dir=\"{options.Directory}\" --wait-for={Environment.ProcessId}";
+        if (options.Quiet)
+            arguments += " --quiet";
+        if (options.DeleteUserData)
+            arguments += " --purge";
+
+        using var started = Process.Start(new ProcessStartInfo(copy, arguments) { UseShellExecute = false })
+            ?? throw new InvalidOperationException("The uninstaller could not be started.");
+
+        return 0;
+    }
+
+    /// <summary>
+    /// Lets the process that handed the work over finish exiting. Its image is still mapped for a moment after it
+    /// starts this copy, and a folder cannot be deleted while an exe inside it is running.
+    /// </summary>
+    private static void WaitForParent(SetupOptions options)
+    {
+        if (options.WaitFor is not { } id)
+            return;
+
+        try
+        {
+            using var parent = Process.GetProcessById(id);
+            parent.WaitForExit(10_000);
+        }
+        catch (ArgumentException)
+        {
+            // Already gone, which is the point.
+        }
+    }
+
+    /// <summary>
+    /// Windows will not let a running exe delete itself, so the %TEMP% copy is removed at the next start — but only
+    /// once the install folder is really gone, so a removal that failed halfway does not also lose the thing that
+    /// could still report it.
+    /// </summary>
+    private static void RetireTempCopy(SetupOptions options)
+    {
+        if (!options.HandedOff || Environment.ProcessPath is not { } self)
+            return;
+
+        if (Directory.Exists(options.Locations.InstallDirectory))
+            return;
+
+        MoveFileEx(self, null, MoveFileDelayUntilReboot);
+    }
+
+    private static bool RunningFrom(InstallLocations locations) =>
+        Path.GetDirectoryName(Environment.ProcessPath) is { } running
+        && string.Equals(
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(running)),
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(locations.InstallDirectory)),
+            StringComparison.OrdinalIgnoreCase);
+
+    private static string Self() =>
+        Environment.ProcessPath
+        ?? throw new InvalidOperationException("The setup cannot find its own file.");
+
+    /// <summary>
+    /// A failure with no window to show it in has only its exit code, so a quiet run returns one and says so on the
+    /// standard error stream — where a script that captured it can read it.
+    /// </summary>
+    private static int Report(string message, bool quiet)
+    {
+        if (quiet)
+        {
+            Console.Error.WriteLine(message);
+            return 1;
+        }
+
+        MessageBox.Show(message, "PoolScoreboard Setup", MessageBoxButton.OK, MessageBoxImage.Warning);
+        return 1;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool MoveFileEx(string existing, string? replacement, uint flags);
+}

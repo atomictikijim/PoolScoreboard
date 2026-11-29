@@ -59,32 +59,26 @@ jobs:
       - name: Test
         run: dotnet test PoolScoreboard.sln --configuration Release --no-build --logger "console;verbosity=normal"
 
-      # The documented Phase 6 command. PublishSingleFile and its two companions are switched on by
-      # the Controller's csproj when SelfContained is true, so no extra -p: flags belong here.
-      - name: Publish the single-file win-x64 build
-        run: >
-          dotnet publish PoolScoreboard.Controller/PoolScoreboard.Controller.csproj
-          --configuration Release --runtime win-x64 --self-contained true
-          --output publish
+      # Both downloads, from the one script that builds them: the portable single-file exe, and the setup that
+      # carries that exe and installs it per user. The script also quiet-installs its own output into a temp folder
+      # and uninstalls it again, so a packaging fault fails the run instead of shipping. The runner has no
+      # PoolScoreboard install of its own, so that check always runs here.
+      - name: Build the installer and the portable download
+        shell: pwsh
+        run: ./tools/build-installer.ps1 -OutputDirectory dist
 
-      - name: Pack the download
+      - name: Name the assets
         shell: pwsh
         run: |
           $version = '${{ github.ref_name }}'.Substring(1)
-          $exe = 'publish/PoolScoreboard.Controller.exe'
-          if (-not (Test-Path -LiteralPath $exe)) {
-            throw "$exe was not produced — the publish did not make a single file."
+          $installer = "dist/PoolScoreboard-Setup-$version-win-x64.exe"
+          $portable = "dist/PoolScoreboard-$version-win-x64.zip"
+          foreach ($asset in @($installer, $portable)) {
+            if (-not (Test-Path -LiteralPath $asset)) { throw "$asset was not produced." }
           }
-          # A single-file publish leaves no assemblies behind; one means the switch was lost and
-          # the download would need more than the exe.
-          $stray = @(Get-ChildItem -LiteralPath publish -Filter *.dll)
-          if ($stray.Count -gt 0) {
-            throw "The publish left $($stray.Count) assembly file(s) beside the exe, so it is not a single-file build."
-          }
-          $zip = "PoolScoreboard-$version-win-x64.zip"
-          Compress-Archive -LiteralPath $exe -DestinationPath $zip -Force
           "VERSION=$version" >> $env:GITHUB_ENV
-          "ASSET=$zip" >> $env:GITHUB_ENV
+          "INSTALLER=$installer" >> $env:GITHUB_ENV
+          "PORTABLE=$portable" >> $env:GITHUB_ENV
 
       - name: Create the release
         shell: pwsh
@@ -99,9 +93,15 @@ jobs:
           # A re-run of a failed release lands on the same release rather than a second one.
           gh release view $tag 2>$null | Out-Null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag $env:ASSET --clobber
+            gh release upload $tag $env:INSTALLER $env:PORTABLE --clobber
             if ($prerelease.Count -gt 0) { gh release edit $tag @prerelease }
           } else {
-            $notes = "PoolScoreboard $env:VERSION for Windows x64 — one self-contained executable, no .NET runtime to install. Unzip it and run PoolScoreboard.Controller.exe."
-            gh release create $tag $env:ASSET --title "PoolScoreboard $env:VERSION" --notes $notes @prerelease
+            $notes = @"
+          PoolScoreboard $env:VERSION for Windows x64, self-contained: no .NET runtime to install.
+
+          Run PoolScoreboard-Setup-$env:VERSION-win-x64.exe. It installs for the current Windows account only - no administrator password - offers a desktop shortcut and a Start menu entry (each can be declined), and lists itself in Settings > Apps. The same setup uninstalls it; saved matches and settings are kept unless you tick the box.
+
+          PoolScoreboard-$env:VERSION-win-x64.zip is the portable build: unzip it and run PoolScoreboard.Controller.exe.
+          "@
+            gh release create $tag $env:INSTALLER $env:PORTABLE --title "PoolScoreboard $env:VERSION" --notes $notes @prerelease
           }

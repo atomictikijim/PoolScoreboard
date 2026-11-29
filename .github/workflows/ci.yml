@@ -28,22 +28,26 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      # tools/verify-live.ps1 drives the real window and real sockets, so CI can never run it. Parsing it is
-      # cheap and is what stops a typo in a scenario only used by hand from waiting for the next manual run.
-      - name: Parse the live-check script
+      # tools/verify-live.ps1 drives the real window and real sockets, so CI can never run it, and the packaging
+      # script publishes the whole app twice. Parsing them is cheap and is what stops a typo in a script that is only
+      # run by hand or on a tag from waiting for the next manual run.
+      - name: Parse the PowerShell tools
         shell: pwsh
         run: |
-          $tokens = $null
-          $errors = $null
-          $path = (Resolve-Path 'tools/verify-live.ps1').Path
-          [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$errors) | Out-Null
-          if ($errors.Count -gt 0) {
-            foreach ($problem in $errors) {
-              Write-Host "::error file=tools/verify-live.ps1,line=$($problem.Extent.StartLineNumber)::$($problem.Message)"
+          $failed = $false
+          foreach ($file in Get-ChildItem -Path 'tools' -Filter *.ps1) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              foreach ($problem in $errors) {
+                Write-Host "::error file=tools/$($file.Name),line=$($problem.Extent.StartLineNumber)::$($problem.Message)"
+              }
+              $failed = $true
             }
-            exit 1
           }
-          Write-Host 'tools/verify-live.ps1 parses.'
+          if ($failed) { exit 1 }
+          Write-Host 'Every script under tools/ parses.'
 
       # Keyed on the project files (and the shared version props) so a dependency or version
       # change invalidates the cache rather than reusing stale packages.

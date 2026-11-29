@@ -1,0 +1,158 @@
+using System.IO;
+using System.IO.Compression;
+
+namespace PoolScoreboard.Setup;
+
+/// <summary>
+/// What an install lays down and an uninstall takes away, named once here so the two cannot disagree. Everything
+/// it touches arrives as a parameter — the folders, the payload, the shortcut writer, the uninstall entry — so each
+/// rule can be asked in a test against a temp folder and a recording fake rather than this machine's real install.
+/// </summary>
+internal static class Installer
+{
+    internal const string ProductName = "PoolScoreboard";
+
+    /// <summary>The file name the Controller's single-file publish produces.</summary>
+    internal const string AppFileName = "PoolScoreboard.Controller.exe";
+
+    /// <summary>The copy of this exe an install leaves behind; Settings → Apps runs it with <c>--uninstall</c>.</summary>
+    internal const string UninstallerFileName = "Uninstall PoolScoreboard.exe";
+
+    internal const string ManifestFileName = "install.json";
+
+    internal static InstallRecord Install(
+        InstallLocations locations,
+        bool desktopShortcut,
+        bool startMenuShortcut,
+        Stream payload,
+        string installerPath,
+        IShortcutWriter shortcuts,
+        IUninstallRegistration registration,
+        string version,
+        DateTimeOffset installedAt)
+    {
+        // Replacing a copy that is running fails with a file-in-use error that says nothing about the cause, so the
+        // lock is asked about first: Windows will not let the app's own image be opened for writing while it is up.
+        // The process list is deliberately not used — it names no folder, and a scoreboard running from another
+        // install has nothing to do with this one.
+        if (IsLocked(locations))
+            throw new InvalidOperationException(
+                $"{ProductName} is running from {locations.InstallDirectory}. Close it, then run setup again — it "
+                + "will not replace a copy that is in use.");
+
+        Directory.CreateDirectory(locations.InstallDirectory);
+        Extract(payload, locations);
+
+        // The uninstaller is this exe, copied in: running a setup exe from its own install folder is what "uninstall"
+        // means, and one file cannot get out of step with itself the way two builds could.
+        File.Copy(installerPath, locations.UninstallerPath, overwrite: true);
+
+        var record = new InstallRecord
+        {
+            Version = version,
+            InstallDirectory = locations.InstallDirectory,
+            DesktopShortcut = desktopShortcut,
+            StartMenuShortcut = startMenuShortcut,
+            InstalledAt = installedAt
+        };
+        record.Write(locations.ManifestPath);
+
+        // Both shortcuts are decided every time rather than only created, so re-running setup with a box unticked
+        // removes the shortcut the earlier install made instead of leaving one the operator has just said no to.
+        ApplyShortcut(shortcuts, locations, locations.DesktopShortcutPath, desktopShortcut);
+        ApplyShortcut(shortcuts, locations, locations.StartMenuShortcutPath, startMenuShortcut);
+
+        registration.Write(record);
+        return record;
+    }
+
+    internal static void Uninstall(
+        InstallLocations locations,
+        IShortcutWriter shortcuts,
+        IUninstallRegistration registration,
+        bool deleteUserData)
+    {
+        // The registration goes first: a removal that failed halfway and still listed itself in Settings → Apps is
+        // worse than a folder left behind, because only one of the two can be seen and fixed by the operator.
+        registration.Delete();
+        shortcuts.Delete(locations.DesktopShortcutPath);
+        shortcuts.Delete(locations.StartMenuShortcutPath);
+
+        if (Directory.Exists(locations.InstallDirectory))
+            Directory.Delete(locations.InstallDirectory, recursive: true);
+
+        // Saved settings, presets, end-cap icons and match history are the operator's, not the install's: an
+        // uninstall that quietly destroyed a season's results would be the worse mistake of the two.
+        if (deleteUserData && Directory.Exists(locations.UserDataDirectory))
+            Directory.Delete(locations.UserDataDirectory, recursive: true);
+    }
+
+    private static void ApplyShortcut(
+        IShortcutWriter shortcuts,
+        InstallLocations locations,
+        string shortcutPath,
+        bool wanted)
+    {
+        if (wanted)
+        {
+            shortcuts.Create(shortcutPath, new ShortcutTarget(
+                locations.AppPath,
+                locations.InstallDirectory,
+                $"{ProductName} — the match scoreboard and the OBS overlay it serves"));
+        }
+        else
+        {
+            shortcuts.Delete(shortcutPath);
+        }
+    }
+
+    /// <summary>
+    /// Unpacks the published app into the install folder. The payload is the Controller's single-file publish, so
+    /// this is one exe at the archive's root; a folder or a nameless entry would mean the packaging changed, and the
+    /// app file having to be there is what makes a payload that carries nothing a failed install rather than an
+    /// empty folder with a shortcut pointing into it.
+    /// </summary>
+    private static void Extract(Stream payload, InstallLocations locations)
+    {
+        using var archive = new ZipArchive(payload, ZipArchiveMode.Read);
+        var extracted = 0;
+
+        foreach (var entry in archive.Entries)
+        {
+            if (string.IsNullOrEmpty(entry.Name))
+                continue;
+
+            entry.ExtractToFile(Path.Combine(locations.InstallDirectory, Path.GetFileName(entry.Name)), overwrite: true);
+            extracted++;
+        }
+
+        if (extracted == 0 || !File.Exists(locations.AppPath))
+            throw new InvalidOperationException(
+                $"The app packed into this setup does not contain {AppFileName}, so there would be nothing to install.");
+    }
+
+    /// <summary>
+    /// Whether the app at this install's own path is running: a mapped image cannot be opened for writing, which is
+    /// the one fact the copy about to happen depends on. A path this account may not write is not a running app, and
+    /// the copy that follows says so in its own words rather than this check guessing.
+    /// </summary>
+    private static bool IsLocked(InstallLocations locations)
+    {
+        if (!File.Exists(locations.AppPath))
+            return false;
+
+        try
+        {
+            using var _ = new FileStream(locations.AppPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            return false;
+        }
+        catch (IOException)
+        {
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+}
