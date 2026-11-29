@@ -304,6 +304,14 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The picker entry's short-window number, corrected where it was written
+
+- The 0.52.39 bullet carried an inferred "view is 66 at Windows' own minimum"; it now carries the numbers 0.52.40
+  measured (0 from about 110 tall, one whole tile at 189) and says in place that the 66 was inferred and corrected, so
+  the log reads right at the entry rather than only two entries later. 0.52.40's correction stands as written.
+- 0.52.41 — docs only; no code or test changed.
+
+
 ### 2026-11-29 — The flag picker's floor reviewed, and its short-window number measured
 
 - The 0.52.39 entry said that at the height Windows lets a window be dragged to the view is 66. That was inferred from
@@ -329,9 +337,12 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   found none. The catalogue now names the assembly it lives in, the correct form for a resource in a named assembly,
   and the picker builds in a test like any other window: 305 tiles, 72.63 tall.
 - Swept 640 down to 200: content = height − 70, view = content − 46 (12px spacer + Cancel), STATES heading ending 22
-  down, the first tile's box at 103, a second row at 184. At Windows' own minimum window height the view is 66 —
-  shorter than one 73-point tile, so no flag can be seen whole at any scroll position. That replaces the reading the
-  last entry recorded, and the 112 points borrowed from the LOOK window with it.
+  down, the first tile's box at 103, a second row at 184. Swept further in 0.52.40, the content stops at those 46
+  points and the view is 0 from about 110 tall (84 at 200, 74.8 at 190, 34.8 at 150, 14.8 at 130), so no flag can be
+  seen at any scroll position and one whole 72.63 tile needs 189. That replaces the reading the last entry recorded,
+  and the 112 points borrowed from the LOOK window with it. This bullet first said "the view is 66 at Windows' own
+  minimum", which was inferred from the LOOK window's fixed rows rather than measured; 0.52.40 measured it and
+  corrected the number.
 - `MinHeight="320"`: two whole rows in a 204-tall view, over the break at 300 where the second row only just fits.
   New fact `TwoWholeFlagRowsStayInAShortWindow`, counting whole rows from their own boxes (the wrap panel lays out all
   305), and `AtItsFloor` takes the footer's caption so this screen's Cancel is found the way the others' Close is.
