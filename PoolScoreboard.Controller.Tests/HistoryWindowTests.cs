@@ -1,7 +1,6 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using PoolScoreboard.Controller.Persistence;
 using PoolScoreboard.Core.Enums;
 using PoolScoreboard.Core.Persistence;
@@ -304,12 +303,6 @@ public sealed class HistoryWindowTests
                 if (Math.Abs(name.ActualWidth - expected) > 0.5)
                     problems.Add($"the home name column is {Math.Round(name.ActualWidth)}, where the row's own columns leave {Math.Round(expected)}");
 
-                // The window's non-client area is sized in device pixels by the OS, so the same 660 floor leaves two points
-                // less content at 100% than at the 125% these comments were measured at. The literals below are exact only
-                // at that scaling; elsewhere the derivation above is the claim, and the comment still records what the
-                // floor gives on this machine.
-                var measuredAt125 = Math.Abs(VisualTreeHelper.GetDpi(atNarrowest).PixelsPerDip - 1.25) < 0.01;
-
                 // Delete's column is the one input nothing declares — it is Auto, sized by its button — so it is pinned
                 // as the width the comment's arithmetic uses.
                 if (Math.Abs(deleteColumn.ActualWidth - DeleteColumn) > 0.5)
@@ -317,7 +310,7 @@ public sealed class HistoryWindowTests
 
                 // The derivation is not allowed to land on a quieter number: if the floor's content stops giving the 110
                 // its comment records, that is the fact to fail rather than one that quietly follows it.
-                if (measuredAt125 && Math.Round(expected) != HomeNameColumn)
+                if (WindowSurface.AtTheMeasuredScaling(atNarrowest) && Math.Round(expected) != HomeNameColumn)
                     problems.Add($"the floor's columns leave {Math.Round(expected)} for the home name, not the {HomeNameColumn} its comment records");
 
                 // A readable column is not a name on screen: the cell trims, so this is the claim that fails when a change
@@ -371,7 +364,7 @@ public sealed class HistoryWindowTests
                 if (Math.Abs(headingLeft - expectedLeft) > 0.5)
                     problems.Add($"the WON BY heading starts {Math.Round(headingLeft)}, where the header's columns leave {Math.Round(expectedLeft)}");
 
-                if (measuredAt125 && Math.Round(expectedLeft) != WonByHeadingLeft)
+                if (WindowSurface.AtTheMeasuredScaling(atNarrowest) && Math.Round(expectedLeft) != WonByHeadingLeft)
                     problems.Add($"the floor's columns put the WON BY heading at {Math.Round(expectedLeft)}, not the {WonByHeadingLeft} its comment records");
 
                 // The three cells that trim carry their whole text as a tip: a name the column cannot hold ends in an

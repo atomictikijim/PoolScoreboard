@@ -147,6 +147,18 @@ internal static class WindowSurface
     }
 
     /// <summary>
+    /// Whether the window is at the 125% scaling the tables' column comments were measured at.
+    /// <para>
+    /// A window's non-client area is sized in device pixels by the OS and handed back in DIPs, so the same
+    /// <c>MinWidth</c> leaves two machines two client widths — 606 at 125%, 604 at 100% — and the star columns those
+    /// comments describe come out two points narrower. The numbers belong to the scaling they were taken at: the facts
+    /// assert them here, and assert the derivation from the declared columns everywhere else.
+    /// </para>
+    /// </summary>
+    internal static bool AtTheMeasuredScaling(Window window) =>
+        Math.Abs(VisualTreeHelper.GetDpi(window).PixelsPerDip - 1.25) < 0.01;
+
+    /// <summary>
     /// Everything a narrow window can cut. A control or a line drawn past either edge of the content, because a grid
     /// paints a row too wide for it over its neighbours rather than losing it; a text box whose line is wider than the
     /// window; and what <see cref="OverlongWords" /> finds in the same blocks.

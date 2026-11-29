@@ -304,6 +304,17 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — One copy of the scaling condition
+
+- The pixels-per-DIP test and its explanation were written into both star-column facts. They are now
+  `WindowSurface.AtTheMeasuredScaling(window)`, beside `AtItsNarrowest`, with the device-pixel reason in one doc comment
+  that both facts' comments point at.
+- Reran what the extraction touched: both star facts green, and the shared condition still bites — History's floor at 658
+  reports "the floor's columns leave 109 for the home name, not the 110 its comment records" and 476 for the heading.
+  Full suite after that: 197 Core + 47 Overlay + 276 Controller, 0 warnings.
+- 0.52.85 — the extraction only; no behaviour changed.
+
+
 ### 2026-11-29 — The literals hold at the scaling they were measured at
 
 - CI failed `63d5913` with "109 … not the 110" and "122 … not the 124". The runner's window at `MinWidth` leaves two

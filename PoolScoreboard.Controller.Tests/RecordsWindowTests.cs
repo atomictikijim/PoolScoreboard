@@ -1,7 +1,6 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using PoolScoreboard.Controller.Persistence;
 using PoolScoreboard.Core.Enums;
 using PoolScoreboard.Core.Persistence;
@@ -283,11 +282,9 @@ public sealed class RecordsWindowTests
                     problems.Add($"the name column is {Math.Round(cell.ActualWidth)}, where the row's own columns leave {Math.Round(expected)}");
 
                 // The derivation is not allowed to land on a quieter number: a floor that stops giving the 124 the comment
-                // records fails here rather than passing on whatever it does give. The number belongs to the 125% scaling
-                // it was measured at, though — the window's non-client area is sized in device pixels, so 100% leaves two
-                // points less content and 122 — and elsewhere the derivation is the claim.
-                var measuredAt125 = Math.Abs(VisualTreeHelper.GetDpi(atNarrowest).PixelsPerDip - 1.25) < 0.01;
-                if (measuredAt125 && Math.Round(expected) != NameColumn)
+                // records fails here rather than passing on whatever it does give — at the scaling that number belongs
+                // to, with the derivation the claim elsewhere (see <see cref="WindowSurface.AtTheMeasuredScaling"/>).
+                if (WindowSurface.AtTheMeasuredScaling(atNarrowest) && Math.Round(expected) != NameColumn)
                     problems.Add($"the floor's columns leave {Math.Round(expected)} for the name, not the {NameColumn} its comment records");
 
                 // Readable is not the same as on screen: the cell trims, so a width change can steal characters without

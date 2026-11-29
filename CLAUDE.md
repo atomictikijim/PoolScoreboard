@@ -297,7 +297,8 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   comments quote are what those declarations come to at the floors — a floor whose content stops giving them fails rather
   than deriving a quieter number, which two points off either floor shows as 109 and 476, and 122. The literals belong to
   the 125% scaling they were measured at, because the window's non-client area is sized in device pixels: at 100% the same
-  floors leave two points less content, so they are asserted only there and the derivation carries the claim elsewhere.
+  floors leave two points less content, so they are asserted only there and the derivation carries the claim elsewhere
+  (`WindowSurface.AtTheMeasuredScaling` is that one condition for both tables).
   History also pins Delete's column, the one input nothing declares, at the 56.6 its button comes to. The other four comments were brought to the same
   rule: each window's header quotes the numbers its facts hold
   — Help's 340-point page viewport, Look's 60-point box and slider with six whole rows at its floor, the flag picker's
