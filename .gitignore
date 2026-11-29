@@ -64,3 +64,6 @@ Thumbs.db
 
 # Local review screenshots of the end-cap work (not project assets)
 /overlay-endcap-*.png
+
+# Local renders of a window for a visual read (not project assets)
+/screenshots/
