@@ -17,13 +17,14 @@ public partial class MainWindow : Window
     /// The chords that work while OBS has focus. Registered only while a match is running, because at setup they have
     /// nothing to act on and would be taken from every other program on the machine for no reason.
     /// </summary>
-    private readonly GlobalHotkeySession _hotkeys = new(new Win32HotkeyRegistration());
+    private readonly GlobalHotkeySession _hotkeys;
 
     private IntPtr _window;
 
     public MainWindow()
     {
         var app = (App)Application.Current;
+        _hotkeys = new GlobalHotkeySession(new Win32HotkeyRegistration());
         // The window supplies itself and its dispatcher, so the view model never reads Application.Current.
         _viewModel = Initialise(new GameViewModel(
             app.SharedGameManager,
@@ -39,7 +40,15 @@ public partial class MainWindow : Window
     /// The same screen over a view model of its own, which is how the layout checks build it: the constructor above
     /// reads <see cref="App" />'s services, and a test process has no app to read.
     /// </summary>
-    internal MainWindow(GameViewModel viewModel) => _viewModel = Initialise(viewModel);
+    /// <param name="registration">
+    /// Where the chords go. A test passes one that registers nothing: a real registration would take the machine's
+    /// Ctrl+Shift chords from whoever is using it, which is the whole reason this is a parameter.
+    /// </param>
+    internal MainWindow(GameViewModel viewModel, IHotkeyRegistration registration)
+    {
+        _hotkeys = new GlobalHotkeySession(registration);
+        _viewModel = Initialise(viewModel);
+    }
 
     /// <summary>The window's one wiring, shared by both constructors: the tree, its view model and what closing owes.</summary>
     private GameViewModel Initialise(GameViewModel viewModel)

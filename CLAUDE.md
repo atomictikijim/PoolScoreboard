@@ -198,7 +198,17 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   `TheHeadToHeadPanelStaysInAShortWindow` measures the panel's border rather than its text, because clipping the
   border and both lines still passes on the text; `EveryNavButtonStaysInAShortWindow` walks the nav column it
   finds from the first button, so the labels and the page count stay the markup's; and
-  `TheSetupScreenKeepsItsStartButtonInAShortWindow` measures START MATCH by its caption. Two things are shared
+  `TheSetupScreenKeepsItsStartButtonInAShortWindow` measures START MATCH by its caption. The live screen had none of
+  this, because showing a running match asks Windows for the global chords: `MainWindow`'s internal constructor now takes
+  the `IHotkeyRegistration` its `GlobalHotkeySession` was hard-wiring, so `FakeHotkeyRegistration` takes nothing and the
+  screen can be built. `TheLiveScreenKeepsItsReadingsAtTheNarrowestWindow` then asks `LiveScreenSurface` for the five
+  readings it owes — both names and both scores found by automation id, because "1" is also a ball on the tracker — and
+  measures them the way `Ellipsised` does with `Overflow`: a nameless block stretches to its panel, so its text against
+  its own width is the whole question (a 60px name needs 600 of the home panel's 451). The shot-clock readout sizes to
+  its own text and so can never be too wide for it; what it can do is be drawn under CALL EXTENSION, which is the
+  comparison made, proved by a 900-wide button. `WindowSurface.Clipped` runs over the same screen as the backstop for
+  everything else. `MainWindowShots` is the picture: the same match drawn at the 1060 floor and at the 1200 it opens,
+  each taken only after the readings say what the match says and the clock shows a shot being timed. Two things are shared
   rather than repeated: `WindowSurface.AtItsFloor` sets the height from `MinHeight`, refuses a window with no
   floor, runs the one measurement that screen owes, and refuses a Close button with no height (or none at all),
   found by its caption — so each fact is only its own measurement; and each builds its window directly, the
@@ -252,7 +262,8 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   spacer column, paid for by the four counts at 52 cut to 50 each. PLAYED alone was the first try and was wrong: at 44 its
   40.2-point header has 3.8 points before "WON" and "PLAYED WON" reads as one heading, which is why the shot now holds
   every count header to 8 points of air in its cell. The name keeps its eighteen characters at the floor and the fact
-  asks for 6 points of clear space beside it as well as the 100-point column.
+  asks for 6 points of clear space beside it as well as the 100-point column, and the cell's `ToolTip` carries the
+  whole name for the same reason History's do.
   At 420 it was 10 points, one character. The counts were 70 points each until this review, and that is why the floor
   could not simply move: with 70s the column is the content less 634, so a 100-point name needs a 788-point window — 32
   points of the 820's width to narrow — and would have 52 points at 740. At 52 the arithmetic floor is 716 and 740 is
@@ -439,7 +450,9 @@ on the port the overlay was really served on rather than the default or a value 
   asked for. Its record also carries, and asserts nothing about, the distance from the home cell to the SCORE cell and
   from AWAY to WON BY: both were 0 at 660 and at 780 before the margin, which the ellipsis hid for the seeded names and
   a name that fits its column exactly showed; the spacer and the margin make them 8 and the narrow fact holds them to
-  `WindowSurface.MinimumGutter`.
+  `WindowSurface.MinimumGutter`. The three cells that trim carry the whole name as a `ToolTip`, because an ellipsis is
+  how a name too long for the column ends and the tip is the only way to read the rest; the narrow fact fails if one
+  says something other than its own text.
 - **Records**, beside History on the top bar, is the archive read for a question rather than a list: a row per
   name that has played (matches, won, lost, win %) from `MatchArchive.PlayerRecords()`, and a head-to-head
   between two picks — "Alice 1 – 1 Bob", how many matches, and how the last of them went — from

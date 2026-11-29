@@ -456,7 +456,8 @@
                     <!-- HOME -->
                     <Border Grid.Column="0" Style="{StaticResource PlayerPanelStyle}">
                         <StackPanel>
-                            <TextBlock Text="{Binding HomePlayer.PlayerName}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,16" />
+                            <TextBlock Text="{Binding HomePlayer.PlayerName}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,16"
+                                       AutomationProperties.AutomationId="HomeName" />
 
                             <TextBlock Text="SCORE" Style="{StaticResource LabelTextBlockStyle}" />
                             <Grid>
@@ -466,7 +467,8 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <Button Grid.Column="0" Content="−" Style="{StaticResource CounterButtonStyle}" Command="{Binding SubtractHomePointCommand}" Margin="0,0,4,0" />
-                                <TextBlock Grid.Column="1" Text="{Binding HomeScore}" Style="{StaticResource LargeValueTextBlockStyle}" />
+                                <TextBlock Grid.Column="1" Text="{Binding HomeScore}" Style="{StaticResource LargeValueTextBlockStyle}"
+                                           AutomationProperties.AutomationId="HomeScore" />
                                 <Button Grid.Column="2" Content="+" Style="{StaticResource CounterButtonStyle}" Command="{Binding AddHomePointCommand}" Margin="4,0,0,0" />
                             </Grid>
 
@@ -495,7 +497,8 @@
                     <!-- AWAY -->
                     <Border Grid.Column="2" Style="{StaticResource PlayerPanelStyle}">
                         <StackPanel>
-                            <TextBlock Text="{Binding AwayPlayer.PlayerName}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,16" />
+                            <TextBlock Text="{Binding AwayPlayer.PlayerName}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,16"
+                                       AutomationProperties.AutomationId="AwayName" />
 
                             <TextBlock Text="SCORE" Style="{StaticResource LabelTextBlockStyle}" />
                             <Grid>
@@ -505,7 +508,8 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <Button Grid.Column="0" Content="−" Style="{StaticResource CounterButtonStyle}" Command="{Binding SubtractAwayPointCommand}" Margin="0,0,4,0" />
-                                <TextBlock Grid.Column="1" Text="{Binding AwayScore}" Style="{StaticResource LargeValueTextBlockStyle}" />
+                                <TextBlock Grid.Column="1" Text="{Binding AwayScore}" Style="{StaticResource LargeValueTextBlockStyle}"
+                                           AutomationProperties.AutomationId="AwayScore" />
                                 <Button Grid.Column="2" Content="+" Style="{StaticResource CounterButtonStyle}" Command="{Binding AddAwayPointCommand}" Margin="4,0,0,0" />
                             </Grid>
 

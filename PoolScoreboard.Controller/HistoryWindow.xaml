@@ -130,13 +130,16 @@
                                                Foreground="{StaticResource TextSecondaryBrush}" />
                                     <!-- The away name keeps 8 points after it: WON BY is the next star, so there is no spare
                                          width beside it to spend. The home name needs none — the spacer column is its gap. -->
+                                    <!-- The cells that trim carry their whole text as a tip: a name too long for the
+                                         column ends in an ellipsis, and this is how the operator reads the rest. -->
                                     <TextBlock Grid.Column="1" Text="{Binding Home}"
-                                               Style="{StaticResource HistoryCellStyle}" />
+                                               Style="{StaticResource HistoryCellStyle}" ToolTip="{Binding Home}" />
                                     <TextBlock Grid.Column="3" Text="{Binding Score}" Style="{StaticResource HistoryCellStyle}" />
                                     <TextBlock Grid.Column="4" Text="{Binding Away}"
-                                               Style="{StaticResource HistoryCellStyle}" Margin="0,3,8,3" />
+                                               Style="{StaticResource HistoryCellStyle}" Margin="0,3,8,3"
+                                               ToolTip="{Binding Away}" />
                                     <TextBlock Grid.Column="5" Text="{Binding Winner}" Style="{StaticResource HistoryCellStyle}"
-                                               Foreground="{StaticResource AccentBrush}" />
+                                               Foreground="{StaticResource AccentBrush}" ToolTip="{Binding Winner}" />
                                     <Button Grid.Column="6" Content="Delete" Tag="{Binding}" Click="DeleteMatch_Click"
                                             Style="{StaticResource InactiveButtonStyle}" Padding="10,4"
                                             VerticalAlignment="Center"

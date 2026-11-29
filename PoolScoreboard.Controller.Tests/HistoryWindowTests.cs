@@ -304,6 +304,12 @@ public sealed class HistoryWindowTests
                 if (awayToWinner < WindowSurface.MinimumGutter)
                     problems.Add($"the away name cell ends {Math.Round(WindowSurface.Bounds(away, content).Right)} across and the WON BY cell starts {Math.Round(WindowSurface.Bounds(winner, content).Left)}, so the two names read as one");
 
+                // The three cells that trim carry their whole text as a tip: a name the column cannot hold ends in an
+                // ellipsis, and the tip is how the operator reads the rest of it.
+                problems.AddRange(new[] { name, away, winner }
+                    .Where(cell => cell.TextTrimming != TextTrimming.None && cell.ToolTip as string != cell.Text)
+                    .Select(cell => $"'{cell.Text}' can end in an ellipsis and its tip says '{cell.ToolTip as string ?? "nothing"}', so the rest of the name cannot be read"));
+
                 return problems.ToArray();
             }));
 

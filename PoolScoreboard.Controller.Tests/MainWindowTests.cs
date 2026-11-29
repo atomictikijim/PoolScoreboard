@@ -19,7 +19,7 @@ public sealed class MainWindowTests
     public void TheSetupScreenKeepsItsStartButtonInAShortWindow()
     {
         var problems = WindowSurface.InWindow(
-            () => new MainWindow(ThrowawayLookViewModel.Create()),
+            () => new MainWindow(ThrowawayLookViewModel.Create(), new FakeHotkeyRegistration()),
             window =>
             {
                 // Without a floor the window can be dragged until the screen's last content is gone.
@@ -45,15 +45,44 @@ public sealed class MainWindowTests
 
     /// <summary>
     /// The same window narrowed: the setup table's columns are fixed, 1022 across, so below 1036 the AWAY column's box
-    /// and its Delete are drawn past the content's edge. The live screen is not measured for either axis — showing a
-    /// running match registers the machine's global chords.
+    /// and its Delete are drawn past the content's edge. The live screen has its own fact below, over a registration that
+    /// takes no chords.
     /// </summary>
     [Fact]
     public void TheSetupFormStaysInsideANarrowWindow()
     {
         var problems = WindowSurface.InWindow(
-            () => new MainWindow(ThrowawayLookViewModel.Create()),
+            () => new MainWindow(ThrowawayLookViewModel.Create(), new FakeHotkeyRegistration()),
             window => WindowSurface.AtItsNarrowest(window, "main", WindowSurface.Clipped));
+
+        Assert.True(problems.Length == 0, string.Join("; ", problems));
+    }
+
+    /// <summary>
+    /// The live screen at the narrowest the window allows, which nothing had measured: two player names at 18px in panels
+    /// that are half the content, each score between its own − and +, and the shot-clock readout at the end of the
+    /// header's left column. None of those blocks trims, so one too wide for its box is painted over what is beside it
+    /// rather than ending in an ellipsis — the same loss History's and Records' name columns have a guard for, with no
+    /// ellipsis to show for it. Each reading is measured against its box less what sits before it, which is why the
+    /// readout is asked about the header rather than about itself: a block that sizes to its own text can never be too
+    /// wide for it.
+    /// </summary>
+    [Fact]
+    public void TheLiveScreenKeepsItsReadingsAtTheNarrowestWindow()
+    {
+        var problems = WindowSurface.InWindow(
+            () => LiveScreenSurface.Window(LiveScreenSurface.StartedMatch()),
+            window => WindowSurface.AtItsNarrowest(window, "main", atNarrowest =>
+            {
+                var readings = LiveScreenSurface.Readings(atNarrowest);
+
+                var empty = readings
+                    .Where(reading => !reading.Text.IsVisible || string.IsNullOrWhiteSpace(reading.Text.Text))
+                    .Select(reading => $"{reading.Where} shows nothing, so the window is not showing a running match")
+                    .ToArray();
+
+                return [.. empty, .. LiveScreenSurface.Problems(atNarrowest)];
+            }));
 
         Assert.True(problems.Length == 0, string.Join("; ", problems));
     }

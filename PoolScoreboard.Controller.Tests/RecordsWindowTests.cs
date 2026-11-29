@@ -276,6 +276,11 @@ public sealed class RecordsWindowTests
                 if (countLeft - nameRight < WindowSurface.MinimumGutter)
                     problems.Add($"the name cell ends {Math.Round(nameRight)} across and the PLAYED cell starts {Math.Round(countLeft)}, so a name that fills it reads as one word with the count");
 
+                // The cell trims, so a name the column cannot hold ends in an ellipsis: the tip is how the operator reads
+                // the rest of it.
+                if (cell.ToolTip as string != cell.Text)
+                    problems.Add($"'{cell.Text}' can end in an ellipsis and its tip says '{cell.ToolTip as string ?? "nothing"}', so the rest of the name cannot be read");
+
                 return problems.ToArray();
             }));
 

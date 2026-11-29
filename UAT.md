@@ -531,7 +531,11 @@ rather than cut off, the main window with the whole setup table still on it, and
 with its page beside the nav still a column you can read — lines of around sixty characters rather than three words —
 while the flag picker goes narrower still, its tile grid giving way rather than anything being cut off. Before the
 readability pass, History's floor left four characters of a name and Records' one; nothing was cut off, and nothing on
-either row could be read.
+either row could be read. A name that ends in an ellipsis on either row shows all of itself when the pointer rests on
+it, which is the only way to tell two long names apart at a floor.
+With a match running, the main window narrowed to its floor still shows both player names in full, both scores between
+their − and +, and the shot clock's reading beside its label rather than under **CALL EXTENSION** — the screen an
+operator watches, which no check covered before.
 
 ## Overlay look
 

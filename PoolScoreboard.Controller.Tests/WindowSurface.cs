@@ -292,12 +292,18 @@ internal static class WindowSurface
     /// more room than the column gives — the one loss a readable column can suffer without any box moving, which is why
     /// "at least 100 points" is not the same claim as "the name is still on screen".
     /// </summary>
-    internal static string? Ellipsised(TextBlock cell)
-    {
-        var needed = TextWidth(cell);
+    internal static string? Ellipsised(TextBlock cell) => Overflow(cell, cell.ActualWidth, "column");
 
-        return needed > cell.ActualWidth + 0.5
-            ? $"'{cell.Text}' needs {Math.Round(needed)} points and its column gives {Math.Round(cell.ActualWidth)}, so it ends in an ellipsis"
+    /// <summary>
+    /// Whether a block's text fits the room it was given. A trimming cell ends in an ellipsis; one that does not trim is
+    /// painted over whatever is beside it instead, which is the same loss with no ellipsis to show for it.
+    /// </summary>
+    internal static string? Overflow(TextBlock text, double room, string where)
+    {
+        var needed = TextWidth(text);
+
+        return needed > room + 0.5
+            ? $"'{text.Text}' needs {Math.Round(needed)} points and {where} gives {Math.Round(room)}, so it {(text.TextTrimming == TextTrimming.None ? "is painted past it" : "ends in an ellipsis")}"
             : null;
     }
 

@@ -304,6 +304,28 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The live screen measured, and a tip on every truncated name
+
+- The main window's live screen had no guard on either axis, and could not have one: showing a running match registers the
+  machine's Ctrl+Shift chords. `MainWindow`'s internal constructor now takes the `IHotkeyRegistration` its
+  `GlobalHotkeySession` was hard-wiring, so `FakeHotkeyRegistration` takes nothing and the screen builds in a test.
+- `LiveScreenSurface` is the one copy of the five readings — both names and both scores by automation id, since "1" is
+  also a ball on the tracker, plus the shot-clock readout — and of what the screen owes: each name and score fits the
+  panel it stretches to (a 60px home name needs 600 of 451), the readout is on the window and not under CALL EXTENSION,
+  and `Clipped` runs over the rest. `WindowSurface.Overflow` is the trimming-aware form `Ellipsised` now delegates to: an
+  untrimming block is painted past its box rather than ending in an ellipsis.
+- `TheLiveScreenKeepsItsReadingsAtTheNarrowestWindow` is the fact and `MainWindowShots` the picture: the same seeded
+  match at the 1060 floor and the 1200 it opens, each read back before it is saved (names and scores equal to the match,
+  the clock showing "· running").
+- Every table cell that trims and can still ellipsise at a floor now carries its whole text as a `ToolTip` — History's
+  two names and the winner, Records' name — and the narrow facts fail if a tip says anything but that cell's own text.
+- Proved, each reverted cmp-clean and rebuilt: the home name at 60px fails with "'Alexandra Longname' needs 600 points
+  and the home panel gives 451, so it is painted past it"; CALL EXTENSION 900 wide fails with "the shot clock readout
+  ends 202 across and CALL EXTENSION starts 20, so the clock is drawn under the button"; the Records name cell without
+  its ToolTip fails with "'Bartholomew Longer' can end in an ellipsis and its tip says 'nothing'". Committed passes.
+- 0.52.62 — 197 Core + 47 Overlay + 264 Controller, 0 warnings.
+
+
 ### 2026-11-29 — Room for a font update, and a proof that no longer leans on the edge
 
 - The seeded names sat 1.4 and 2.3 points inside their columns, close enough that a font update could fail the new
