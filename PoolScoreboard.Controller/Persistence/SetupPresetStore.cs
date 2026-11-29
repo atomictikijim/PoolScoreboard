@@ -20,9 +20,7 @@ internal sealed class SetupPresetStore
 
     public SetupPresetStore(string? rootFolder = null)
     {
-        RootFolder = rootFolder ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "PoolScoreboard");
+        RootFolder = rootFolder ?? AppDataFolder.Root;
         PresetsPath = Path.Combine(RootFolder, "presets.json");
     }
 

@@ -18,9 +18,7 @@ internal sealed class OperatorSettingsStore
 
     public OperatorSettingsStore(string? rootFolder = null)
     {
-        RootFolder = rootFolder ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "PoolScoreboard");
+        RootFolder = rootFolder ?? AppDataFolder.Root;
         _iconsFolder = Path.Combine(RootFolder, IconsFolderName);
         SettingsPath = Path.Combine(RootFolder, "settings.json");
     }

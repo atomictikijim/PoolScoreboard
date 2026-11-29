@@ -130,6 +130,8 @@ if ($NoSmokeCheck) {
     Write-Warning "This machine already lists an installed PoolScoreboard, and the smoke check would overwrite its uninstall entry and then remove it. Skipped. Run the script on a machine with no install, or pass -NoSmokeCheck to silence this."
 } else {
     $probe = Join-Path ([System.IO.Path]::GetTempPath()) ('poolscoreboard-smoke-' + [guid]::NewGuid().ToString('n'))
+    # The app's own %APPDATA% for the launch check below, so starting it never opens the operator's settings.
+    $probeData = Join-Path ([System.IO.Path]::GetTempPath()) ('poolscoreboard-appdata-' + [guid]::NewGuid().ToString('n'))
 
     try {
         Write-Host "Smoke check: installing into $probe..."
@@ -191,6 +193,84 @@ if ($NoSmokeCheck) {
             $running.Dispose()
         }
 
+        # It has to start and serve, not only install. The installed exe is launched with %APPDATA% pointing at a
+        # temp folder and with a port written into the settings file there, because 51234 is very likely taken by
+        # the Controller a developer is using, and then the overlay's state endpoint is polled until it answers. The
+        # window it opens is closed with it.
+        if (@(Get-Process -Name 'PoolScoreboard.Controller' -ErrorAction SilentlyContinue).Count -gt 0) {
+            Write-Warning 'Another PoolScoreboard Controller is running and only one may run per session, so the launch check was skipped.'
+        } else {
+            $appDataRoot = Join-Path $probeData 'PoolScoreboard'
+            New-Item -ItemType Directory -Path $appDataRoot -Force | Out-Null
+
+            $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+            $listener.Start()
+            $port = $listener.LocalEndpoint.Port
+            $listener.Stop()
+
+            # The profile's port, applied before anything binds. camelCase because that is how the app writes it.
+            Set-Content -LiteralPath (Join-Path $appDataRoot 'settings.json') -Encoding UTF8 -Value (@{
+                version = 1
+                profile = @{ overlayPort = $port }
+            } | ConvertTo-Json -Depth 4)
+
+            # What the operator's own data looks like before this launch, so the temp %APPDATA% can be seen to have
+            # been the one the app used.
+            $operatorData = Join-Path $env:APPDATA 'PoolScoreboard'
+            $operatorFiles = @(Get-ChildItem -LiteralPath $operatorData -Recurse -File -ErrorAction SilentlyContinue |
+                Select-Object -ExpandProperty FullName)
+
+            $startInfo = New-Object System.Diagnostics.ProcessStartInfo
+            $startInfo.FileName = $installedApp
+            $startInfo.UseShellExecute = $false
+            $startInfo.EnvironmentVariables['APPDATA'] = $probeData
+
+            Write-Host "Launching the installed Controller on port $port..."
+            $started = [System.Diagnostics.Process]::Start($startInfo)
+
+            try {
+                $state = "http://127.0.0.1:$port/overlay/api/scoreboard/state"
+                $deadline = (Get-Date).AddSeconds(45)
+                $answered = $false
+
+                while (-not $started.HasExited -and (Get-Date) -lt $deadline) {
+                    try {
+                        $response = Invoke-WebRequest -Uri $state -UseBasicParsing -TimeoutSec 5
+                        if ($response.StatusCode -eq 200) {
+                            $answered = $true
+                            break
+                        }
+                    }
+                    catch {
+                        # Nothing listening yet, which is the normal state for the first second or two.
+                        Start-Sleep -Milliseconds 250
+                    }
+                }
+
+                if ($started.HasExited) {
+                    throw "The installed Controller exited with code $($started.ExitCode) instead of serving the overlay."
+                }
+
+                if (-not $answered) {
+                    throw "The installed Controller started but $state did not answer 200 within 45 seconds."
+                }
+            }
+            finally {
+                if (-not $started.HasExited) {
+                    try { $started.Kill() } catch { }
+                    $started.WaitForExit(15000) | Out-Null
+                }
+
+                $started.Dispose()
+            }
+
+            $after = @(Get-ChildItem -LiteralPath $operatorData -Recurse -File -ErrorAction SilentlyContinue |
+                Select-Object -ExpandProperty FullName)
+            if (($after -join '|') -ne ($operatorFiles -join '|')) {
+                throw "$operatorData changed while a Controller was started on a temp %APPDATA%, so the launch wrote into the operator's own data."
+            }
+        }
+
         # Run the copy the install left behind, from inside the folder it has to delete: the hand-off to %TEMP% is
         # part of the path this proves.
         $removal = Start-Process -FilePath $installedUninstaller -PassThru -ArgumentList @('--quiet', '--uninstall')
@@ -221,8 +301,20 @@ if ($NoSmokeCheck) {
         Write-Host 'Smoke check passed: the installer installs, is listed, and uninstalls cleanly.'
     }
     finally {
-        if (Test-Path -LiteralPath $probe) {
-            Remove-Item -LiteralPath $probe -Recurse -Force -ErrorAction SilentlyContinue
+        # A check that failed must not leave its entry behind: the next run would read it as an install and skip the
+        # check, and Settings would list an app whose folder is already gone. Only the probe's own entry is removed,
+        # recognised by the folder it names — a real install on this machine is not this script's to unregister.
+        if (Test-Path -LiteralPath $entry) {
+            $leftoverEntry = Get-ItemProperty -LiteralPath $entry -ErrorAction SilentlyContinue
+            if ($leftoverEntry -and $leftoverEntry.InstallLocation -eq $probe) {
+                Remove-Item -LiteralPath $entry -Recurse -Force -ErrorAction SilentlyContinue
+            }
+        }
+
+        foreach ($leftover in @($probe, $probeData)) {
+            if (Test-Path -LiteralPath $leftover) {
+                Remove-Item -LiteralPath $leftover -Recurse -Force -ErrorAction SilentlyContinue
+            }
         }
     }
 }

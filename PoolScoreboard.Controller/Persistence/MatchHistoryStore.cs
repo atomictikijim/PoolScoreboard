@@ -23,9 +23,7 @@ internal sealed class MatchHistoryStore
 
     public MatchHistoryStore(string? rootFolder = null)
     {
-        RootFolder = rootFolder ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "PoolScoreboard");
+        RootFolder = rootFolder ?? AppDataFolder.Root;
         HistoryPath = Path.Combine(RootFolder, "history.json");
     }
 

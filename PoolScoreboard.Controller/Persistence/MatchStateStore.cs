@@ -22,9 +22,7 @@ internal sealed class MatchStateStore : IMatchSnapshotStore
 
     public MatchStateStore(string? rootFolder = null)
     {
-        RootFolder = rootFolder ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "PoolScoreboard");
+        RootFolder = rootFolder ?? AppDataFolder.Root;
         MatchPath = Path.Combine(RootFolder, "match.json");
     }
 

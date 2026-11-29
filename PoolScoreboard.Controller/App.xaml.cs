@@ -71,10 +71,7 @@ public partial class App : System.Windows.Application
     /// (including OverlayHostRunner's give-up warnings) also goes to
     /// <c>%AppData%\PoolScoreboard\controller.log</c> for reading after the fact.
     /// </summary>
-    private readonly TraceLogFile _traceLog = new(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "PoolScoreboard",
-        "controller.log"));
+    private readonly TraceLogFile _traceLog = new(Path.Combine(AppDataFolder.Root, "controller.log"));
 
     protected override void OnStartup(StartupEventArgs e)
     {

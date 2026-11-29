@@ -308,6 +308,26 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — A release proves the app starts and serves
+
+- The packaging check proved the download installs and removes itself, and nothing more: a build whose overlay never
+  came up shipped as readily as a working one. It now launches the installed `PoolScoreboard.Controller.exe`, points
+  its `%APPDATA%` at a temp folder and its `settings.json` at a port nothing else holds — 51234 is taken on the machine
+  a developer is working on — and polls `http://127.0.0.1:<port>/overlay/api/scoreboard/state` until it answers 200,
+  then closes the window it opened. A process that exits, or one that starts but never serves, fails the run.
+- The temp `%APPDATA%` is checked rather than assumed: the operator's own folder is listed before the launch and again
+  after it, and any change fails the check, which is how a build that ignored the redirect would be caught. It caught
+  one on the first run: the app resolved the folder through the shell, which ignores the variable, so it opened the
+  real profile, bound its 51234 and left the check polling an unused port. `AppDataFolder` is now the single place the
+  root is resolved — `%APPDATA%` when the process was started with one, the shell's roaming folder otherwise — and the
+  five stores, the icon folders and the log all follow it, so a launch that names its own data gets it and every other
+  launch lands exactly where it did before.
+- Skipped with a warning where another Controller is already running, since the single-instance guard would make the
+  launched copy exit at once and prove nothing; CI has none.
+- Reran the packaging script end to end (install, list, launch and poll, refuse while locked, uninstall) and the setup
+  tests, 9 facts. 197 Core + 47 Overlay + 278 Controller + 9 Setup, 0 warnings. 0.53.2.
+
+
 ### 2026-11-29 — A refused uninstall, before it removes anything
 
 - A removal goes entry, shortcuts, folder. With PoolScoreboard open the first two went and the last failed on the

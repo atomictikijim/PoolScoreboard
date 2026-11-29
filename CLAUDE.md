@@ -448,6 +448,12 @@ running the app. `OverlayHostRunner.Start` returns null when the host cannot bin
   and a second launch sets a named event so the running window comes to the front, logs that it is exiting and
   shuts down before restoring or saving the profile — a duplicate must never write defaults over the running
   instance's `settings.json`/`roster.json`.
+- Everything the app saves lives under one root, `Persistence/AppDataFolder.Root`: `%APPDATA%\PoolScoreboard` as the
+  shell reports it, or as the `APPDATA` variable names it when the process was started with one. The variable is
+  honoured because `Environment.GetFolderPath` asks the shell and ignores it, so a launch that names its own data folder
+  - the packaging check starts the app on a temp one, so the check never opens the operator's settings - would otherwise
+  write into the operator's. With nothing set the two are the same folder. Its five stores, the icon folders and
+  `controller.log` all take the root from there rather than each combining the path again.
 - `Persistence/OperatorSettingsStore` reads/writes `%AppData%\PoolScoreboard\settings.json` plus the
   end-cap icon files; the saved profile carries the overlay port as well as the look and the last players. `App`
   applies the saved profile before the window exists and saves on a 750 ms debounce and on exit. The two steps that
@@ -563,10 +569,15 @@ on the port the overlay was really served on rather than the default or a value 
   quietly destroyed a season of results would be the worse mistake of the two.
 - `--quiet --install` / `--quiet --uninstall` (`--dir=`, `--desktop=`, `--startmenu=`, `--purge`) do the same with no
   window and answer with the exit code, which is how the download is checked before it ships: the packaging script
-     installs into a temp folder, confirms the files and the version in the Settings entry, then holds the installed
-  exe open for writing and expects the uninstaller to refuse with everything still in place, then runs that installed
-  uninstaller and waits for the folder and the entry to go. It waits for the end state because the installed copy
-  exits as soon as it has handed the work over, and PowerShell does not wait for a windowed exe it launches.
+     installs into a temp folder, confirms the files and the version in the Settings entry, launches the installed exe
+  with `%APPDATA%` pointed at a temp folder and a port written into its `settings.json` (51234 is taken on the machine
+  a developer is working on) and polls `/overlay/api/scoreboard/state` for a 200, holds the installed exe open for
+  writing and expects the uninstaller to refuse with everything still in place, then runs that installed uninstaller
+  and waits for the folder and the entry to go. So a release proves the download installs, starts, serves and removes
+  itself — not merely that it compiles. The launch is skipped with a warning where another Controller is running, since
+  only one may run per session, and it checks that the operator's own `%AppData%` was untouched, which is the claim
+  the temp folder is making. It waits for the end state because the installed copy exits as soon as it has handed the
+  work over, and PowerShell does not wait for a windowed exe it launches.
 - It also refuses to install over — and to uninstall — a copy that is running: it asks the app's own file for an
   exclusive write and says "PoolScoreboard is running from …" rather than letting the change fail with a file-in-use
   error that names nothing. For a removal that ordering is the whole point: the entry and the shortcuts go first and

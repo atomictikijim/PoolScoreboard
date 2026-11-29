@@ -25,9 +25,7 @@ public sealed class PlayerRosterStore
 
     public PlayerRosterStore(string? rootFolder = null)
     {
-        var root = rootFolder ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "PoolScoreboard");
+        var root = rootFolder ?? AppDataFolder.Root;
         _iconsFolder = Path.Combine(root, IconsFolderName);
         RosterPath = Path.Combine(root, "roster.json");
     }
