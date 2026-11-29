@@ -222,6 +222,44 @@ internal static class WindowSurface
             VisualTreeHelper.GetDpi(text).PixelsPerDip)
         .WidthIncludingTrailingWhitespace;
 
+    /// <summary>
+    /// A table is one set of columns declared twice — across the header and in the template every row is built from — so
+    /// the two lists must be the same list. Compared as declarations, not as laid-out widths: the row's grid sits inside
+    /// a border, so padding there would make equal columns measure differently and a real drift hide behind it.
+    /// </summary>
+    internal static string[] ColumnsOutOfLine(Grid header, Grid rows)
+    {
+        if (header.ColumnDefinitions.Count != rows.ColumnDefinitions.Count)
+            return
+            [
+                $"the header declares {header.ColumnDefinitions.Count} columns and a row {rows.ColumnDefinitions.Count}, so one of the two was added to on its own"
+            ];
+
+        var labels = header.Children
+            .OfType<TextBlock>()
+            .GroupBy(Grid.GetColumn)
+            .ToDictionary(group => group.Key, group => group.First().Text);
+
+        for (var column = 0; column < header.ColumnDefinitions.Count; column++)
+        {
+            var head = header.ColumnDefinitions[column].Width;
+            var cell = rows.ColumnDefinitions[column].Width;
+
+            if (head != cell)
+                return
+                [
+                    $"{(labels.TryGetValue(column, out var label) ? $"the {label} column" : $"column {column}, which has no heading")} is Width=\"{Declared(head)}\" in the header and Width=\"{Declared(cell)}\" in the rows, so the header sits over a different part of the row"
+                ];
+        }
+
+        return [];
+    }
+
+    private static string Declared(GridLength width) =>
+        width.IsStar ? (width.Value == 1 ? "*" : $"{width.Value}*")
+        : width.IsAuto ? "Auto"
+        : $"{width.Value}";
+
     private static string Excerpt(string text) => text.Length <= 24 ? text : text[..24] + "…";
 
     private static string Describe(FrameworkElement control) => control switch

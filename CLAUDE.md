@@ -273,7 +273,17 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   `TheNarrowPageIsWideEnoughToReadAndFitsItsLongestWord` — and all but the setup form measure a width worth reading, 100
   points for a name (fifteen characters at 13px) or 340 for a line of the page, rather than what a narrow window clips:
   the setup form keeps the containment claim because its table is fixed 1022 across and cannot be squeezed at any
-  width, so there is nothing to read there that a floor could improve. Help's fact also asks the word rule on its own,
+  width, so there is nothing to read there that a floor could improve. Two of those tables — History's and Records' —
+  declare their columns twice, across the header and inside the template every row is built from, and a header over the
+  wrong column is the one fault of a width change a picture cannot show: it still looks like a table. `WindowSurface.ColumnsOutOfLine`
+  compares the two lists column for column and names the heading and both widths; it reads the declarations rather than
+  the laid-out widths, because a row's grid sits inside a padded border and equal columns would measure differently
+  there. `TheRecordRowsUseTheSameColumnsAsTheHeader` and `TheMatchRowsUseTheSameColumnsAsTheHeader` each ask it, and
+  Records' is the wider case — a count cell narrowed in the header alone leaves every row's cells exactly where they
+  were. Proved by editing one grid only: Records' header PLAYED at `Width="44"` fails with "the PLAYED column is
+  Width=\"44\" in the header and Width=\"50\" in the rows" while History's fact stays green, and History's header
+  spacer at `Width="0"` fails on "column 2, which has no heading is Width=\"0\" in the header and Width=\"8\" in the
+  rows" while Records' stays green, each reverted and cmp-checked. Help's fact also asks the word rule on its own,
   `WindowSurface.OverlongWords`, which `Clipped` runs on the blocks it has already collected: one walk of the tree and
   one `TextBlocksIn` filter feed both, so a fact and the sweep cannot disagree about which words are too long, and the
   word rule and its explanation are written once. They run over two shared helpers: `AtItsNarrowest` sets the width from `MinWidth` and

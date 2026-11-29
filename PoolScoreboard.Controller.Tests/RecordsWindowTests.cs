@@ -273,6 +273,40 @@ public sealed class RecordsWindowTests
         Assert.True(problems.Length == 0, string.Join("; ", problems));
     }
 
+    /// <summary>
+    /// The table's columns are declared twice — once across the header and once in the template every row is built from —
+    /// so the two have to be the same list. A picture cannot catch this one: a header sitting over the wrong column still
+    /// looks like a table, and a count cell narrowed in the header alone leaves every row's cells exactly where they were.
+    /// </summary>
+    [Fact]
+    public void TheRecordRowsUseTheSameColumnsAsTheHeader()
+    {
+        using var folder = new TempFolder();
+
+        var archive = new MatchArchive();
+        archive.Matches.Add(Record("Alexandra Longname", "Bartholomew Longer", homeWon: true, At));
+        Assert.True(folder.Store.TrySave(archive));
+
+        var problems = WindowSurface.InWindow(
+            () => new RecordsWindow(folder.Store),
+            window => WindowSurface.AtItsNarrowest(window, "records", atNarrowest =>
+            {
+                var list = (ItemsControl)atNarrowest.FindName("RecordsList");
+                var row = list.ItemContainerGenerator.ContainerFromIndex(0) as FrameworkElement;
+                if (row is null)
+                    return new[] { "the table has no row to measure, so nothing was laid out" };
+
+                // The header's grid, found from its first heading, against the grid the first row was built from.
+                var name = ((PlayerRecordRow)list.Items[0]).Name;
+                var header = (Grid)WindowSurface.TextBlocks((FrameworkElement)atNarrowest.Content).First(block => block.Text == "NAME").Parent;
+                var cells = (Grid)WindowSurface.TextBlocks(row).First(block => block.Text == name).Parent;
+
+                return WindowSurface.ColumnsOutOfLine(header, cells);
+            }));
+
+        Assert.True(problems.Length == 0, string.Join("; ", problems));
+    }
+
     private static RecordsWindow CreateWindow(MatchHistoryStore store) =>
         new(store)
         {

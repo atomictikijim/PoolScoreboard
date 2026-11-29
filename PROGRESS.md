@@ -304,6 +304,21 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The header and the rows must declare the same columns
+
+- Records and History each declare one set of columns twice — across the header and in the template every row is built
+  from — and the exact-width assertion that covered part of that is gone. `WindowSurface.ColumnsOutOfLine` compares the
+  two lists column for column, naming the heading and both widths, and reads the declarations rather than laid-out
+  widths: a row's grid sits inside a padded border, where equal columns would measure differently.
+- `TheRecordRowsUseTheSameColumnsAsTheHeader` and `TheMatchRowsUseTheSameColumnsAsTheHeader` ask it, each on its own
+  window at its floor, with its own row read back so the comparison is of the grids that really drew a row.
+- Proved by changing one grid only, each reverted cmp-clean and rebuilt: Records' header PLAYED 50 → 44 fails with "the
+  PLAYED column is Width=\"44\" in the header and Width=\"50\" in the rows, so the header sits over a different part
+  of the row" while History's fact stays green; History's header spacer 8 → 0 fails with "column 2, which has no heading
+  is Width=\"0\" in the header and Width=\"8\" in the rows" while Records' stays green; committed passes both.
+- 0.52.58 — 197 Core + 47 Overlay + 262 Controller, 0 warnings.
+
+
 ### 2026-11-29 — Records gutter review: less assertion, one measurement
 
 - Cut the shot's `Assert.Equal(50, …)` on the four count cells. It restated the markup, and the two things the 50 is
@@ -312,7 +327,8 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - `WindowSurface.TextWidth` was a second copy of the `FormattedText` construction `Measure` already had; it is now a
   one-line call to it, so a font or DPI detail is read in one place.
 - Two doc comments still said 52 and one still called the gap the name cell's own margin, and CLAUDE's
-  `%TEMP%\PoolScoreboardecords-shots` had lost its `r` to an escape. All three corrected.
+  `%TEMP%\PoolScoreboard
+ecords-shots` had lost its `r` to an escape. All three corrected.
 - The air rule re-proved after the refactor, since it now reads through `Measure`: PLAYED at 44 still fails with "the
   PLAYED header needs 40 of its 44-point cell, leaving 4, so it runs into the heading beside it", reverted cmp-clean;
   committed passes.
