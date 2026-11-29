@@ -245,6 +245,36 @@ internal static class WindowSurface
         .WidthIncludingTrailingWhitespace;
 
     /// <summary>
+    /// The absolute columns a grid declares, in order, checked against the list the window's comment describes. The star
+    /// columns are not in it — they are the remainder these leave — so this list is the part of a width change that can
+    /// pass unseen.
+    /// <para>
+    /// A table declares its columns twice, across the header and in the template every row is built from, so the caller
+    /// hands both grids the one list it holds for that table: two copies of <c>130, 8, 82</c> in a test could drift
+    /// apart as surely as the markup could.
+    /// </para>
+    /// </summary>
+    /// <param name="subject">Which grid is being read, worded as the fact reports it: <c>row</c>, <c>header</c> or <c>window</c>.</param>
+    /// <param name="declared">The columns the markup declares, as the caller's one list for that grid.</param>
+    /// <param name="what">What the numbers are, for the message — "the 24-point gap and the 330-point panel".</param>
+    /// <returns>The grid's absolute columns, and the problem to report when they are a different list.</returns>
+    internal static (double[] Columns, string? Mismatch) DeclaredColumns(
+        Grid grid,
+        string subject,
+        double[] declared,
+        string what)
+    {
+        var actual = grid.ColumnDefinitions
+            .Where(column => column.Width.IsAbsolute)
+            .Select(column => column.Width.Value)
+            .ToArray();
+
+        return (actual, actual.SequenceEqual(declared)
+            ? null
+            : $"the {subject}'s fixed columns are {string.Join(", ", actual)}, not {what} the comment describes");
+    }
+
+    /// <summary>
     /// A table is one set of columns declared twice — across the header and in the template every row is built from — so
     /// the two lists must be the same list. Found from the window rather than handed two grids, because that walk is the
     /// same on every screen that declares a table: the list by name, its first row, the heading the header starts with,

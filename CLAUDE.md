@@ -294,7 +294,11 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   what its own columns leave after the Delete column's measured width, its heading the last star's start in the header
   grid, and Records' name what its four counts, their spacer and the head panel's gap leave. The fixed widths are pinned
   as the lists they are — Records' in both grids, the row's own and the window row holding the gap and the head-to-head
-  panel — so a count cut by six or the panel by thirty fails as a list before any column moves, and the 110, 477 and 124 the
+  panel, and History's in both of its — through one `WindowSurface.DeclaredColumns`, which reads a grid's absolute
+  columns, compares them to the list it was handed, and returns that message, so the four pins cannot drift into four
+  slightly different checks; each table is handed one list, which both of its grids are compared against, because two
+  copies of `130, 8, 82` in the tests would drift apart as surely as the markup. So a count cut by six or the panel by
+  thirty fails as a list before any column moves, and the 110, 477 and 124 the
   comments quote are what those declarations come to at the floors — a floor whose content stops giving them fails rather
   than deriving a quieter number, which two points off either floor shows as 109 and 476, and 122. The literals belong to
   the 125% scaling they were measured at, because the window's non-client area is sized in device pixels: at 100% the same

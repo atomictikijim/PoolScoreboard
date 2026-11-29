@@ -304,6 +304,21 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — One helper for the declared-column pins
+
+- The pin was written four times — History's row grid and its header grid, Records' row grid and the window row holding
+  the gap and the panel — as four copies of the same three lines. It is now `WindowSurface.DeclaredColumns`, which reads
+  a grid's absolute columns, compares them to the list it is handed, and returns both the columns and the message to
+  report, so the derivation and the pin cannot disagree about which list is being checked.
+- The lists themselves are one per table rather than one per call site: `HistoryColumns` in `HistoryWindowTests` is
+  handed to both of History's grids, and Records keeps `RowColumns` and `WindowColumns`. Two copies of `130, 8, 82` in
+  the test could drift apart exactly as the markup could, which is the fault the pin exists to catch.
+- Proved, each restored and cmp-checked: History's row spacer at `Width="0"` fails "the row's fixed columns are 130, 0,
+  82, not the 130, 8 and 82 the comment describes" while the header's pin stays green, and Records' panel at 300 fails
+  "the window's fixed columns are 24, 300, not the 24-point gap and the 330-point panel the comment describes".
+- Full suite 197 Core + 47 Overlay + 276 Controller, 0 warnings. 0.52.87.
+
+
 ### 2026-11-29 — The head panel's 330 and the gap's 24 pinned too
 
 - Records' name is the remainder of two grids: the row's 8-point spacer and four 50-point counts, and above them the

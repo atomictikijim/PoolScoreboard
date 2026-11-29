@@ -272,10 +272,9 @@ public sealed class RecordsWindowTests
                 // the eight-point spacer and the four 50-point counts, pinned as the list they are so a count cut by six
                 // fails here rather than quietly widening the name.
                 var rowGrid = (Grid)cell.Parent;
-                var declared = rowGrid.ColumnDefinitions.Where(column => column.Width.IsAbsolute).Select(column => column.Width.Value).ToArray();
-
-                if (!declared.SequenceEqual(new double[] { 8, 50, 50, 50, 50 }))
-                    problems.Add($"the row's fixed columns are {string.Join(", ", declared)}, not the spacer and four 50-point counts the comment describes");
+                var (declared, rowMismatch) = WindowSurface.DeclaredColumns(rowGrid, "row", RowColumns, "the spacer and four 50-point counts");
+                if (rowMismatch is not null)
+                    problems.Add(rowMismatch);
 
                 // The name gives way to the window's own row as well: the table is the star beside a 24-point gap and the
                 // 330-point head-to-head panel, so those declarations are pinned the same way and the width is what both
@@ -292,10 +291,9 @@ public sealed class RecordsWindowTests
                     return problems.ToArray();
                 }
 
-                var outerDeclared = outer.ColumnDefinitions.Where(column => column.Width.IsAbsolute).Select(column => column.Width.Value).ToArray();
-
-                if (!outerDeclared.SequenceEqual(new double[] { 24, 330 }))
-                    problems.Add($"the window's fixed columns are {string.Join(", ", outerDeclared)}, not the 24-point gap and the 330-point panel the comment describes");
+                var (outerDeclared, windowMismatch) = WindowSurface.DeclaredColumns(outer, "window", WindowColumns, "the 24-point gap and the 330-point panel");
+                if (windowMismatch is not null)
+                    problems.Add(windowMismatch);
 
                 var expected = outer.ActualWidth - outerDeclared.Sum() - declared.Sum();
 
@@ -351,6 +349,15 @@ public sealed class RecordsWindowTests
 
         Assert.True(problems.Length == 0, string.Join("; ", problems));
     }
+
+    /// <summary>Records' table declares its columns in the row template: the spacer and the four 50-point counts.</summary>
+    private static readonly double[] RowColumns = [8, 50, 50, 50, 50];
+
+    /// <summary>
+    /// The window's row outside the table: the gap beside it and the 330-point head-to-head panel, which the name
+    /// column's remainder is also measured against.
+    /// </summary>
+    private static readonly double[] WindowColumns = [24, 330];
 
     private static RecordsWindow CreateWindow(MatchHistoryStore store) =>
         new(store)

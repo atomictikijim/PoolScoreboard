@@ -289,13 +289,13 @@ public sealed class HistoryWindowTests
                 // the 8-point spacer, SCORE's 82 and Delete's measured column. Derived rather than written down, so the
                 // width follows from the markup at whatever content the window really has at its floor.
                 var rowGrid = (Grid)name.Parent;
-                var declared = rowGrid.ColumnDefinitions.Where(column => column.Width.IsAbsolute).Select(column => column.Width.Value).ToArray();
+                var (declared, rowMismatch) = WindowSurface.DeclaredColumns(rowGrid, "row", HistoryColumns, "the 130, 8 and 82");
+                if (rowMismatch is not null)
+                    problems.Add(rowMismatch);
+
                 var deleteColumn = rowGrid.ColumnDefinitions.Single(column => !column.Width.IsAbsolute && !column.Width.IsStar);
                 var stars = rowGrid.ColumnDefinitions.Count(column => column.Width.IsStar);
                 var expected = (rowGrid.ActualWidth - declared.Sum() - deleteColumn.ActualWidth) / stars;
-
-                if (!declared.SequenceEqual(new double[] { 130, 8, 82 }))
-                    problems.Add($"the row's fixed columns are {string.Join(", ", declared)}, not the 130, 8 and 82 the comment describes");
 
                 if (stars != 3)
                     problems.Add($"the row has {stars} star columns, not the three names and heading the comment describes");
@@ -348,15 +348,17 @@ public sealed class HistoryWindowTests
                 // The heading is the header grid's last star, so its start is the fixed columns ahead of it plus the two
                 // stars before it — read from the header's declarations rather than from a width of its own.
                 var header = (Grid)heading.Parent;
-                var headerDeclared = header.ColumnDefinitions.Where(column => column.Width.IsAbsolute).Select(column => column.Width.Value).ToArray();
+
+                // The header declares its columns a second time, so its own grid is pinned too: a spacer or a score width
+                // changed here alone would move the heading with the derivation and never fail on the comparison. Both
+                // grids are handed the one list the table declares.
+                var (headerDeclared, headerMismatch) = WindowSurface.DeclaredColumns(header, "header", HistoryColumns, "the 130, 8 and 82");
+                if (headerMismatch is not null)
+                    problems.Add(headerMismatch);
+
                 var headerFixed = headerDeclared.Sum();
                 var headerStars = header.ColumnDefinitions.Count(column => column.Width.IsStar);
                 var expectedLeft = headerFixed + 2 * (header.ActualWidth - headerFixed) / headerStars;
-
-                // The header declares its columns a second time, so its own list is pinned too: a spacer or a score width
-                // changed here alone would move the heading with the derivation and never fail on the comparison.
-                if (!headerDeclared.SequenceEqual(new double[] { 130, 8, 82 }))
-                    problems.Add($"the header's fixed columns are {string.Join(", ", headerDeclared)}, not the 130, 8 and 82 the comment describes");
 
                 if (headerStars != 3)
                     problems.Add($"the header has {headerStars} star columns, not the three the comment describes");
@@ -404,6 +406,12 @@ public sealed class HistoryWindowTests
             Left = -20000,
             Top = -20000
         };
+
+    /// <summary>
+    /// History's table declares its columns twice — across the header and in the row template — so both pins are handed
+    /// this one list, and a fact reading the header cannot pin a different table from one reading a row.
+    /// </summary>
+    private static readonly double[] HistoryColumns = [130, 8, 82];
 
     /// <summary>
     /// The numbers <c>HistoryWindow.xaml</c>'s comment quotes at the 660 floor, and the width of the Delete column they
