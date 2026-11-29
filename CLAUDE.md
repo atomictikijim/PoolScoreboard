@@ -293,7 +293,8 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   them wrong until the floor moved. Both facts derive the star rather than pinning a width: History's name is a third of
   what its own columns leave after the Delete column's measured width, its heading the last star's start in the header
   grid, and Records' name what its four counts, their spacer and the head panel's gap leave. The fixed widths are pinned
-  as the lists they are, so a count cut by six fails as a list before any column moves, and the 110, 477 and 124 the
+  as the lists they are — Records' in both grids, the row's own and the window row holding the gap and the head-to-head
+  panel — so a count cut by six or the panel by thirty fails as a list before any column moves, and the 110, 477 and 124 the
   comments quote are what those declarations come to at the floors — a floor whose content stops giving them fails rather
   than deriving a quieter number, which two points off either floor shows as 109 and 476, and 122. The literals belong to
   the 125% scaling they were measured at, because the window's non-client area is sized in device pixels: at 100% the same

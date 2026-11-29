@@ -304,6 +304,17 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The head panel's 330 and the gap's 24 pinned too
+
+- Records' name is the remainder of two grids: the row's 8-point spacer and four 50-point counts, and above them the
+  table's star beside a 24-point gap and the 330-point head-to-head panel. The outer row is found by its shape — three
+  columns, the last two fixed — and its declarations are pinned as the list they are, so the name column is derived from
+  both grids and a change to either fails here.
+- Proved, each restored: the panel at 300 fails "the window's fixed columns are 24, 300 … the floor's columns leave 154
+  for the name"; the gap at 16 fails with 132; and the counts at 44 still fail with 148 — all against the comment's 124.
+- Full suite 197 Core + 47 Overlay + 276 Controller, 0 warnings. 0.52.86.
+
+
 ### 2026-11-29 — One copy of the scaling condition
 
 - The pixels-per-DIP test and its explanation were written into both star-column facts. They are now

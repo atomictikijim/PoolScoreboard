@@ -273,10 +273,31 @@ public sealed class RecordsWindowTests
                 // fails here rather than quietly widening the name.
                 var rowGrid = (Grid)cell.Parent;
                 var declared = rowGrid.ColumnDefinitions.Where(column => column.Width.IsAbsolute).Select(column => column.Width.Value).ToArray();
-                var expected = rowGrid.ActualWidth - declared.Sum();
 
                 if (!declared.SequenceEqual(new double[] { 8, 50, 50, 50, 50 }))
                     problems.Add($"the row's fixed columns are {string.Join(", ", declared)}, not the spacer and four 50-point counts the comment describes");
+
+                // The name gives way to the window's own row as well: the table is the star beside a 24-point gap and the
+                // 330-point head-to-head panel, so those declarations are pinned the same way and the width is what both
+                // grids leave.
+                // Found by its shape rather than by a width: three columns, the table's star then two fixed ones.
+                var outer = WindowSurface.Ancestors(rowGrid)
+                    .OfType<Grid>()
+                    .FirstOrDefault(grid => grid.ColumnDefinitions.Count == 3
+                        && grid.ColumnDefinitions.Skip(1).All(column => column.Width.IsAbsolute));
+
+                if (outer is null)
+                {
+                    problems.Add("the table is not beside a gap and a fixed panel, so the name column's remainder cannot be derived");
+                    return problems.ToArray();
+                }
+
+                var outerDeclared = outer.ColumnDefinitions.Where(column => column.Width.IsAbsolute).Select(column => column.Width.Value).ToArray();
+
+                if (!outerDeclared.SequenceEqual(new double[] { 24, 330 }))
+                    problems.Add($"the window's fixed columns are {string.Join(", ", outerDeclared)}, not the 24-point gap and the 330-point panel the comment describes");
+
+                var expected = outer.ActualWidth - outerDeclared.Sum() - declared.Sum();
 
                 if (Math.Abs(cell.ActualWidth - expected) > 0.5)
                     problems.Add($"the name column is {Math.Round(cell.ActualWidth)}, where the row's own columns leave {Math.Round(expected)}");
