@@ -17,12 +17,6 @@ public sealed class RecordsWindowTests
 {
     private static readonly DateTimeOffset At = new(2026, 11, 27, 21, 30, 0, TimeSpan.FromHours(1));
 
-    /// <summary>
-    /// The width the name column has at the 740 floor, as <c>RecordsWindow.xaml</c>'s comment records it: 123.6, the 124
-    /// it writes. The comment and this number are one claim — a layout change moves one and fails the other.
-    /// </summary>
-    private const double NameColumn = 124;
-
     [Fact]
     public void ShowsEveryNameThatPlayed_WithItsMatchesWonLostAndRate()
     {
@@ -254,9 +248,6 @@ public sealed class RecordsWindowTests
             () => new RecordsWindow(folder.Store),
             window => WindowSurface.AtItsNarrowest(window, "records", atNarrowest =>
             {
-                // The client width the numbers below were measured at, whatever this machine's window border takes.
-                WindowSurface.AtContentWidth(atNarrowest, 686);
-
                 var list = (ItemsControl)atNarrowest.FindName("RecordsList");
                 var row = list.ItemContainerGenerator.ContainerFromIndex(0) as FrameworkElement;
                 if (row is null)
@@ -271,9 +262,18 @@ public sealed class RecordsWindowTests
                 if (cell.ActualWidth < WindowSurface.ReadableNameWidth)
                     problems.Add($"the name column gets {Math.Round(cell.ActualWidth)} points, under the {WindowSurface.ReadableNameWidth} a fifteen-character name needs at 13px");
 
-                // The column the comment quotes, so it cannot describe a wider one than the layout has.
-                if (Math.Abs(cell.ActualWidth - NameColumn) > 0.5)
-                    problems.Add($"the name column is {Math.Round(cell.ActualWidth)}, not the {NameColumn} its comment records");
+                // The name column is what the row's fixed columns leave, derived from the markup rather than written down:
+                // the eight-point spacer and the four 50-point counts, pinned as the list they are so a count cut by six
+                // fails here rather than quietly widening the name.
+                var rowGrid = (Grid)cell.Parent;
+                var declared = rowGrid.ColumnDefinitions.Where(column => column.Width.IsAbsolute).Select(column => column.Width.Value).ToArray();
+                var expected = rowGrid.ActualWidth - declared.Sum();
+
+                if (!declared.SequenceEqual(new double[] { 8, 50, 50, 50, 50 }))
+                    problems.Add($"the row's fixed columns are {string.Join(", ", declared)}, not the spacer and four 50-point counts the comment describes");
+
+                if (Math.Abs(cell.ActualWidth - expected) > 0.5)
+                    problems.Add($"the name column is {Math.Round(cell.ActualWidth)}, where the row's own columns leave {Math.Round(expected)}");
 
                 // Readable is not the same as on screen: the cell trims, so a width change can steal characters without
                 // moving a box.

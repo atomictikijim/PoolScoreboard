@@ -287,12 +287,15 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   different claims once the cell trims. Records seeds an eighteen-character name (119.8 against the 123.6 its floor
   gives) and History a sixteen-character one (103.3 of 109.8); both sit inside the 8 points a widened neighbour column
   would take and clear of the few a font update could add, which is what the pictures used to be the only witness to.
-  History's fact also pins the numbers its header comment quotes — the home name's 110, the WON BY heading at 477 and
-  Delete's last column ending on the content's edge — because the comment had already drifted: the numbers it held were
-  the 420 floor's, and nothing showed them wrong until the floor moved. Both facts now give the window's content the width
-  those numbers were taken at — 606 for History, 686 for Records — because the window's border is device-pixel chrome
-  that left the CI runner's star columns a point and two points short, and the pins are half a point again. Records' fact pins its name column's 124 the same
-  way, and the other four comments were brought to the same rule: each window's header quotes the numbers its facts hold
+  History's fact takes the claims its header comment makes and proves them as consequences of the declarations — the home
+  name's third of what the row leaves, the WON BY heading's last-star start, and Delete's last column ending on the
+  content's edge — because the comment had already drifted: the numbers it held were the 420 floor's, and nothing showed
+  them wrong until the floor moved. Both facts derive the star rather than pinning a width: History's name is a third of
+  what its own columns leave after the Delete column's measured width, its heading the last star's start in the header
+  grid, and Records' name what its four counts, their spacer and the head panel's gap leave. The fixed widths are pinned
+  as the lists they are, so a count cut by six fails as a list before any column moves, and the 110, 477 and 124 the
+  comments quote are what those declarations come to at the floors. The other four comments were brought to the same
+  rule: each window's header quotes the numbers its facts hold
   — Help's 340-point page viewport, Look's 60-point box and slider with six whole rows at its floor, the flag picker's
   two rows — or those its markup declares, and the sweeps that chose each floor live in this log rather than beside the
   window.

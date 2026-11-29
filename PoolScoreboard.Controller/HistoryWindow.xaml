@@ -4,10 +4,13 @@
      its footer. -->
 <!--
     Narrow: a row keeps its fixed columns and splits the rest between three stars, so a narrow window takes the two name
-    columns first. At 660 the home name keeps its 110 and its sixteen characters: its 8 points before the score are a
+    columns first. A name is a third of what the row's own columns leave — WHEN's 130, the 8-point spacer, SCORE's 82 and
+    Delete's measured column — which is 110 at the 660 floor, sixteen characters: the 8 points before the score are a
     spacer column paid for by the score's own, so nothing is taken from the name. The away name has no spare width beside
     it — WON BY is the next star — so its 8 comes out of its own cell instead.
-    The WON BY heading starts at 477, and Delete's column — the row's last — ends on the content's edge.
+    The WON BY heading starts where the columns ahead of it end, 477 at that floor, and Delete's column — the row's last —
+    ends on the content's edge. Both follow from the declarations: a machine whose window border leaves two points less
+    content moves the three stars together rather than any one of them.
 -->
 <Window x:Class="PoolScoreboard.Controller.HistoryWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

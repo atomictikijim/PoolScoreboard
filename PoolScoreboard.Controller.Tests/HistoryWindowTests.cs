@@ -271,9 +271,6 @@ public sealed class HistoryWindowTests
             () => new HistoryWindow(folder.Store),
             window => WindowSurface.AtItsNarrowest(window, "history", atNarrowest =>
             {
-                // The client width the numbers below were measured at, whatever this machine's window border takes.
-                WindowSurface.AtContentWidth(atNarrowest, 606);
-
                 var list = (ItemsControl)atNarrowest.FindName("MatchesList");
                 var row = list.ItemContainerGenerator.ContainerFromIndex(0) as FrameworkElement;
                 if (row is null)
@@ -288,9 +285,23 @@ public sealed class HistoryWindowTests
 
                 var problems = new List<string>();
 
-                // The column the comment quotes, so it cannot describe a wider one than the layout has.
-                if (Math.Abs(name.ActualWidth - HomeNameColumn) > 0.5)
-                    problems.Add($"the home name column is {Math.Round(name.ActualWidth)}, not the {HomeNameColumn} its comment records");
+                // The name's column is what the row's own declarations leave: three stars share the width past WHEN's 130,
+                // the 8-point spacer, SCORE's 82 and Delete's measured column. Derived rather than written down, so the
+                // width follows from the markup at whatever content the window really has at its floor.
+                var rowGrid = (Grid)name.Parent;
+                var declared = rowGrid.ColumnDefinitions.Where(column => column.Width.IsAbsolute).Select(column => column.Width.Value).ToArray();
+                var deleteColumn = rowGrid.ColumnDefinitions.Single(column => !column.Width.IsAbsolute && !column.Width.IsStar);
+                var stars = rowGrid.ColumnDefinitions.Count(column => column.Width.IsStar);
+                var expected = (rowGrid.ActualWidth - declared.Sum() - deleteColumn.ActualWidth) / stars;
+
+                if (!declared.SequenceEqual(new double[] { 130, 8, 82 }))
+                    problems.Add($"the row's fixed columns are {string.Join(", ", declared)}, not the 130, 8 and 82 the comment describes");
+
+                if (stars != 3)
+                    problems.Add($"the row has {stars} star columns, not the three names and heading the comment describes");
+
+                if (Math.Abs(name.ActualWidth - expected) > 0.5)
+                    problems.Add($"the home name column is {Math.Round(name.ActualWidth)}, where the row's own columns leave {Math.Round(expected)}");
 
                 // A readable column is not a name on screen: the cell trims, so this is the claim that fails when a change
                 // steals characters without moving a box.
@@ -324,9 +335,24 @@ public sealed class HistoryWindowTests
 
                 var heading = WindowSurface.TextBlocks(content).First(block => block.Text == "WON BY");
                 var headingLeft = WindowSurface.Bounds(heading, content).Left;
-                // The heading starts where the cells before it end, at that same normalised width.
-                if (Math.Abs(headingLeft - WonByHeadingLeft) > 0.5)
-                    problems.Add($"the WON BY heading starts {Math.Round(headingLeft)}, not the {WonByHeadingLeft} its comment records");
+                // The heading is the header grid's last star, so its start is the fixed columns ahead of it plus the two
+                // stars before it — read from the header's declarations rather than from a width of its own.
+                var header = (Grid)heading.Parent;
+                var headerDeclared = header.ColumnDefinitions.Where(column => column.Width.IsAbsolute).Select(column => column.Width.Value).ToArray();
+                var headerFixed = headerDeclared.Sum();
+                var headerStars = header.ColumnDefinitions.Count(column => column.Width.IsStar);
+                var expectedLeft = headerFixed + 2 * (header.ActualWidth - headerFixed) / headerStars;
+
+                // The header declares its columns a second time, so its own list is pinned too: a spacer or a score width
+                // changed here alone would move the heading with the derivation and never fail on the comparison.
+                if (!headerDeclared.SequenceEqual(new double[] { 130, 8, 82 }))
+                    problems.Add($"the header's fixed columns are {string.Join(", ", headerDeclared)}, not the 130, 8 and 82 the comment describes");
+
+                if (headerStars != 3)
+                    problems.Add($"the header has {headerStars} star columns, not the three the comment describes");
+
+                if (Math.Abs(headingLeft - expectedLeft) > 0.5)
+                    problems.Add($"the WON BY heading starts {Math.Round(headingLeft)}, where the header's columns leave {Math.Round(expectedLeft)}");
 
                 // The three cells that trim carry their whole text as a tip: a name the column cannot hold ends in an
                 // ellipsis, and the tip is how the operator reads the rest of it.
@@ -365,17 +391,6 @@ public sealed class HistoryWindowTests
             Left = -20000,
             Top = -20000
         };
-
-    /// <summary>
-    /// Where the WON BY heading starts at the 660 floor, as <c>HistoryWindow.xaml</c>'s comment records it. The comment
-    /// and this number are one claim — a layout change moves one and fails the other.
-    /// </summary>
-    private const double WonByHeadingLeft = 477;
-
-    /// <summary>
-    /// The width the home name's column has at that floor, which the same comment quotes as 110 (measured 109.8).
-    /// </summary>
-    private const double HomeNameColumn = 110;
 
     /// <summary>Two matches: Bob wins the newer one, Alice the older.</summary>
     private static void SeedFolder(MatchHistoryStore store)

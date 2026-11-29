@@ -304,6 +304,25 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The star widths derived, not forced
+
+- The 606 and 686 client widths are gone, and `WindowSurface.AtContentWidth` with them: forcing the content was two magic
+  numbers, and it stopped the facts measuring the window the app actually shows at its floor.
+- Each fact now derives the star from the columns its own grid declares. History's name is a third of what 130, 8, 82 and
+  the measured Delete column leave; its WON BY heading is the last star's start in the header grid; Records' name is
+  what the 8-point spacer and the four 50-point counts leave. Those declarations are pinned as the lists they are, in the
+  row grid and the header grid both, so a width changed in one of the two places a table declares fails as a list before
+  any column moves.
+- 110, 477 and 124 are what the declarations come to at the floors — 109.8, 477.3 and 123.6 — so they hold as
+  consequences of the markup on any machine whose window gives the content the comment's arithmetic assumes, and all
+  three move together when it does not, instead of the fact pinning a client width nothing declares.
+- Proved by editing declarations, each restored: the header's spacer 8→0 fails "the header's fixed columns are 130, 0,
+  82"; the row's 8→0 fails on the row's list and on the name/score gutter; a header star swapped for a fixed 128 fails on
+  the list, the star count and the heading's start; and Records' four counts at 44 fail "the row's fixed columns are 8,
+  44, 44, 44, 44".
+- 0.52.82 — 197 Core + 47 Overlay + 276 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The star pins hold their numbers exactly
 
 - The three-point slack is gone. `WindowSurface.AtContentWidth` gives the window's content the width those comments were
