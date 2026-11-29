@@ -246,11 +246,12 @@ public sealed class HistoryWindowTests
     }
 
     /// <summary>
-    /// The window narrowed, which nothing had checked: the rows keep their columns however wide the window is, so below
-    /// about 330 the Delete button beside a match is drawn past the content's edge with nothing to scroll to.
+    /// The window narrowed, which nothing had checked: the rows keep their columns however wide the window is, and the
+    /// sentence above them keeps its line. Below about 331 the Delete button beside a match is drawn past the content's
+    /// edge, and below about 408 the row's WON BY label is — with nothing to scroll to either way.
     /// </summary>
     [Fact]
-    public void TheDeleteButtonsStayInsideANarrowWindow()
+    public void TheRowsAndSubtitleStayInsideANarrowWindow()
     {
         using var folder = new TempFolder();
         SeedFolder(folder.Store);

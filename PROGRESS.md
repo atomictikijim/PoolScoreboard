@@ -304,6 +304,23 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — Reviewing the text work: a name that lied, and a break re-measured
+
+- The History fact was still called `TheDeleteButtonsStayInsideANarrowWindow` although it now checks the row's label and
+  the wrapping subtitle too, so it is `TheRowsAndSubtitleStayInsideANarrowWindow`, and its comment names all three again
+  (Delete from about 331, the WON BY label from about 408, and the sentence above them).
+- History's break was written as 406 without measuring it: with the floor lifted the label is still a point or two past
+  the content's edge at 406 and inside from 408, so the number is 408 and 420 leaves 12. Worth knowing when reading
+  that margin: the check compares against the grid's own edge, and the grid sits in a 20-point window margin, so a
+  couple of points of overflow is into the margin rather than off the window — the Delete button at 331 is the visible
+  fault, the label is the wider one.
+- No code or behaviour changed: the floor, the wrap and `Clipped` were re-read and left as they are. Both proofs were
+  re-run under the new name, reverted and rebuilt: History back at 340 ("the line starting 'WON BY' ends 308 across the
+  window's 286 wide content") and its subtitle unwrapped ("… 'Every match this app has…' ends 443 across the window's
+  366 wide content").
+- 0.52.45 — 197 Core + 47 Overlay + 258 Controller, 0 warnings.
+
+
 ### 2026-11-29 — Wrapping the text those windows were cutting, and the floors it sets
 
 - Swept with text in the measure rather than controls only: a box that wraps hides a word longer than it, so the

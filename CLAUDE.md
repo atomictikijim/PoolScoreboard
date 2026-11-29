@@ -236,13 +236,13 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   The other axis was swept too — every window from 1200 down to 260, 20 at a time and then at the break itself — and
   three of the six spill when narrowed. `MainWindow` has `MinWidth="1060"`: its setup table is fixed columns 1022
   across and below 1036 the AWAY column's box and Delete are drawn past the content's edge. `HistoryWindow` has
-  `MinWidth="420"`: a row's columns need 276 for its Delete and 348 for its WON BY label, so below 406 that label runs
-  past the edge, and the subtitle above the list now wraps instead of being cut at about 457. `RecordsWindow` has
+  `MinWidth="420"`: a row's Delete needs 276 and its WON BY label only reaches the content's edge at about 408, so the
+  340 first tried left that label 22 past it; the subtitle above the list now wraps instead of being cut at about 457. `RecordsWindow` has
   `MinWidth="420"`: the head-to-head pickers need 354 and below 408 the second is drawn past the edge, a pair that can
   no longer be changed. `HelpWindow` has `MinWidth="400"`: its page sits beside a fixed 190-point nav, so the page
   column is the content less 250, and wrapping cannot break a word — the widest, `PoolScoreboard`, needs 91 inside a
   bullet indented 12 and is painted past its box below 380. `FlagPickerWindow` gets none: its tiles wrap, so it loses
-  nothing at any width. The facts are one line each — `TheDeleteButtonsStayInsideANarrowWindow`,
+  nothing at any width. The facts are one line each — `TheRowsAndSubtitleStayInsideANarrowWindow`,
   `TheTwoPickersStayInsideANarrowWindow`, `TheSetupFormStaysInsideANarrowWindow` and
   `ThePageTextStaysInsideANarrowWindow` — over two shared helpers: `AtItsNarrowest` sets the width from `MinWidth` and
   refuses a window without one, and `Clipped` reports what a narrow window cuts — a control drawn past the content's
