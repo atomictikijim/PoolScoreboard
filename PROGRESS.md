@@ -304,6 +304,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The page's numbers read by selector, and a stale bar width cut
+
+- `OverlayPageNumberTests` found a rule by the first place its selector appeared and read to the next `{`. The
+  stylesheet's comments name the rules they explain, so that search could land in prose; it now strips comments first,
+  compares each rule's selector list whole, and reads every rule that names the selector together. The shape that
+  required exactly one match was wrong for this file and the green run said so: the seam's line is written twice, its
+  geometry in the shared rule and home's colour in its own, so the declarations are the two blocks added up.
+- Mutation-proved again, each restored: seam 3px→2px, ring 3px→2px, `.pill::after` renamed ("no rule for .pill::after"),
+  the shot clock's `remaining <= 5000`→4000, and `STALE_AFTER_MS` 4000→3000. Five facts, all green.
+- The shot clock's last five seconds is a new fact, because CLAUDE states the red twice and UAT's SC-2 asks an operator
+  to watch for it: it is `remaining <= 5000` in the page's own script.
+- CLAUDE's overlay paragraphs lost one number nothing held: "over 34px of a 556px bar" is now "over the 34px of the
+  bar's end" — 34 is the cap's width in the stylesheet, and 556 appears nowhere in the repository. The rest of that
+  section's numbers are in the assets it describes (the 3px ring and line, the 1px rim, 0.25, the ±18/−22 depth stops at
+  50, the 620 px minimum) or in the page's script (a tick four times a second, the 5000).
+- 0.52.77 — 197 Core + 47 Overlay + 270 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The page's numbers held, and UAT's widths put back
 
 - `OverlayPageNumberTests` reads `scoreboard.css` and `scoreboard.js` for the four numbers nothing else touches: the

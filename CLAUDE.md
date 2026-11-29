@@ -560,7 +560,7 @@ on the port the overlay was really served on rather than the default or a value 
   once. It is a layer above the fills, the band and the end caps (`.pill::after`, over `.center`), not an inset shadow on
   the pill: that paints under the pill's children, so the halves' fills covered it and only the band's slice of the rim
   ever showed. The caps are in it on purpose — the bar is one capsule, and a rim that stopped at them would break exactly
-  where its edge curves, over 34px of a 556px bar. The drop shadow stays put, being the bar standing off the page rather
+  where its edge curves, over the 34px of the bar's end. The drop shadow stays put, being the bar standing off the page rather
   than the light. `staleCueEnabled` is the opt-in mark for a dead stream: with it on, `scoreboard.js`
   waits four seconds after the `EventSource` errors — `source.onopen` and any frame cancel the wait, so a reconnect
   is never marked — and then dims the board, drains its colour and shows a `SIGNAL LOST` badge until a frame
@@ -785,9 +785,11 @@ live. `MatchArchiveTests` pins the archive call: a finished match is
   a live one.
 - The page's own numbers are held by `OverlayPageNumberTests`, which reads `scoreboard.css` and `scoreboard.js`
   rather than the render: the ring's `border: 3px` on either side, the seam line's `width: 3px`, the rim's
-  `inset 0 1px 0` fallback and `STALE_AFTER_MS = 4000`. Nothing else reads them — the HTTP tests drive payloads and
-  `rim-look` reads pixels — and UAT quotes all four in OL-3 to OL-6 and SC-16, so a width that moved would otherwise
-  be caught only by an operator's eye.
+  `inset 0 1px 0` fallback, the shot clock's red at `remaining <= 5000` and `STALE_AFTER_MS = 4000`. A rule is found by
+  its selector with the file's comments stripped and every rule naming it read together, because the seam's line is
+  written in two blocks. Nothing else reads these numbers — the HTTP tests drive payloads and `rim-look` reads pixels —
+  and UAT quotes all five in OL-3 to OL-6, SC-2 and SC-16, so one that moved would otherwise be caught only by an
+  operator's eye.
 - `.githooks/pre-push` mirrors CI (a parse of `tools/verify-live.ps1`, the Release build, then every test project)
   and is enabled per clone
   with `git config core.hooksPath .githooks`. `master` also has a required `build-and-test` check,
