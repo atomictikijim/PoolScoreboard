@@ -304,12 +304,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The last one-shot patcher, and an audit of the rest
+
+- `docs_width.py` goes the same way as the other two: it swapped text into `WindowFloorTests`' own note, a CLAUDE.md
+  paragraph, two UAT steps, a PROGRESS entry and the version line, and what it writes describes the 340/420 floors and a
+  `ControlsPastTheEdge` helper, none of which exist. No tracked file names it.
+- Audited every remaining tracked script for the same rot: `.githooks/pre-push` builds and parses, `tools/check-release-tag.ps1`
+  reads `Directory.Build.props`, and `tools/verify-live.ps1` writes only a temp holder script, a throwaway browser profile
+  and the app's own data folder, which it backs up and restores. None of them rewrites repository text, and nothing under
+  `docs/` is tracked.
+- 0.52.67 — no code changed; build clean, 0 warnings.
+
+
 ### 2026-11-29 — The two stale sweep scripts go
 
 - `width_axis.py` and `width_facts.py` were one-shot patchers from the width-floor commit, kept in the tree after they
   ran: they rewrite text that no longer exists — a `ControlsPastTheEdge` helper since folded into `Clipped` — and carry
   their own copy of the right-edge-only rule the sweep no longer holds. Nothing in the docs or the solution names either
-  file, so both are deleted rather than repaired. `docs_width.py`, the same species of patcher, is left alone.
+  file, so both are deleted rather than repaired.
 - 0.52.66 — no code changed; build clean, 0 warnings.
 
 
