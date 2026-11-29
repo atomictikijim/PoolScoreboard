@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using static PoolScoreboard.Controller.Tests.LookWindowSurface;
 
 namespace PoolScoreboard.Controller.Tests;
 
@@ -156,37 +157,6 @@ public sealed class LookWindowTests
                 block.FontWeight))
             .OrderBy(entry => entry.Top)
             .ToArray());
-
-    /// <summary>
-    /// Builds the window well off the visible desktop, shows it so its tree loads and its templates run, and hands it
-    /// to <paramref name="read"/> a layout later.
-    /// </summary>
-    private static T InWindow<T>(Func<LookWindow, T> read) => WpfTestThread.InvokeWithin(
-        () =>
-        {
-            var window = new LookWindow
-            {
-                WindowStartupLocation = WindowStartupLocation.Manual,
-                ShowActivated = false,
-                ShowInTaskbar = false,
-                Left = -20000,
-                Top = -20000,
-            };
-
-            try
-            {
-                // Showing it is what loads the tree: the group headings come from a template that only runs once the
-                // window has a handle, and the labels are bindings until then.
-                window.Show();
-                window.UpdateLayout();
-                return read(window);
-            }
-            finally
-            {
-                window.Close();
-            }
-        },
-        TimeSpan.FromSeconds(20));
 
     [Fact]
     public void EveryColourRowIsInsideThePanelThatScrollsItAtEitherWidth()
@@ -428,20 +398,6 @@ public sealed class LookWindowTests
              parent = VisualTreeHelper.GetParent(parent))
         {
             yield return parent;
-        }
-    }
-
-    /// <summary>Every TextBlock the window has drawn, its templates' contents included.</summary>
-    private static IEnumerable<TextBlock> TextBlocks(DependencyObject root)
-    {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
-        {
-            var child = VisualTreeHelper.GetChild(root, index);
-            if (child is TextBlock block)
-                yield return block;
-
-            foreach (var nested in TextBlocks(child))
-                yield return nested;
         }
     }
 

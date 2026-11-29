@@ -304,6 +304,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The render and the layout guards share one window
+
+- `LookWindowTests` and `LookWindowShots` each built the same offscreen window — same placement, same show-then-layout,
+  same close — and each had its own walk of the visual tree. Both go through `LookWindowSurface` now: one `InWindow`
+  (with an optional prepare step, for a `DataContext` that has to be there when the tree loads) and one
+  `Descendants`/`TextBlocks` pair. The renderer keeps only what a picture needs, the frame and the read-back.
+- The renderer's readout check is gone: it asked the hex boxes' question a second time, and asked it weaker — a
+  substring search over every label, which `100` or `50%` satisfies from any text. The hex check is the unbound-window
+  guard and stays, and the width check stays because it is the one thing a picture looked at cannot tell you: two files
+  named by width that hold the same width.
+- `Shot` lost `Texts` with it, and the file-existence assertion went too — `File.Create` and the encoder already fail
+  the test if the picture cannot be written, so it only restated them.
+- Proved after the merge, each reverted and cmp-checked: with nothing preparing the window fails "look-1000.png shows 0
+  hex boxes of 10"; drawing both at 1000 fails "the default-width picture is 1232 wide and the minimum-width one 1232".
+  The six layout guards pass unchanged through the shared surface. 0.52.26 — 197 Core + 47 Overlay + 245 Controller,
+  0 warnings.
+
+
 ### 2026-11-29 — The render's expectations come from the view model
 
 - `LookWindowShots` restated the theme's ten colours and the five readout strings as its own constants, so changing a
