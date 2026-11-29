@@ -304,6 +304,23 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — Containment asked at both edges, and the shot folders ignored
+
+- `WindowSurface.Clipped` only asked whether a control or a line ended past the content's right edge, so a box laid out
+  at a negative offset — off the window on the left — passed a sweep whose whole claim is containment. The live screen's
+  pictures are what showed it: its footer sits flush at x=0, one bad margin away from the side nothing was watching.
+- Both edges now come from one `PastTheEdge` rule. The right-edge message is unchanged; the left adds "'NEW RACK' starts
+  -380 in the window's 1046 wide content, so it is off the left edge". The same 0.5 tolerance applies, so the footer at 0
+  is contained and the whole suite stays green.
+- Proved on the live screen's footer row, given `HorizontalAlignment="Left"` and `Margin="-400,0,0,0"` at the 1060
+  floor: the narrow fact names all four boxes — "'NEW RACK' starts -380 …; 'RESET MATCH' starts -275 …; the line starting
+  'NEW RACK' starts -363 …; the line starting 'RESET MATCH' starts -258 …" — with both buttons' right edges at 20 and 121,
+  where the old right-edge rule passed. Reverted and cmp-checked, and the footer at 0 passes again.
+- The three shot folders `main-shots/`, `history-shots/` and `records-shots/` join `/screenshots/` in `.gitignore`, so
+  `git status` stops listing the renders the facts read back.
+- 0.52.64 — 197 Core + 47 Overlay + 264 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The live screen's guard cut back to what it proves
 
 - `LiveScreenSurface` no longer carries a `Room`/`Where` tuple through its readings, a `Shown`/`Expected` pair for the
