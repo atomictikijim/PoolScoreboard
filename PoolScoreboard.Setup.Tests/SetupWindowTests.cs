@@ -35,6 +35,29 @@ public sealed class SetupWindowTests
         Assert.False(removing.DeleteSavedData, "an uninstall offers to delete the operator's saved data by default");
     }
 
+    /// <summary>
+    /// A window that has not started yet says nothing and takes no room to say it. The line above the buttons used to
+    /// be an empty reserved one, which the first picture of this window showed as a band that read like something had
+    /// failed to load.
+    /// </summary>
+    [Fact]
+    public void TheStatusLineReservesNoRoomUntilItHasSomethingToSay()
+    {
+        var (text, visibility) = UiThread.Invoke(
+            () =>
+            {
+                var window = new SetupWindow(new SetupOptions());
+
+                return ReadWindow(window, w => (
+                    ((TextBlock)w.FindName("StatusText")).Text,
+                    ((TextBlock)w.FindName("StatusText")).Visibility));
+            },
+            TimeSpan.FromSeconds(20));
+
+        Assert.Equal(string.Empty, text);
+        Assert.Equal(Visibility.Collapsed, visibility);
+    }
+
     private static Form Read(SetupWindow window)
     {
         window.WindowStartupLocation = WindowStartupLocation.Manual;
@@ -57,6 +80,27 @@ public sealed class SetupWindowTests
                 ((CheckBox)window.FindName("StartMenuCheck")).IsChecked == true,
                 ((CheckBox)window.FindName("PurgeCheck")).IsChecked == true,
                 ((TextBlock)window.FindName("LocationText")).Text);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Shows the window off the visible desktop, reads it, and closes it — the frame every fact here shares.</summary>
+    private static T ReadWindow<T>(Window window, Func<Window, T> read)
+    {
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Left = -20000;
+        window.Top = -20000;
+        window.ShowInTaskbar = false;
+
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+
+            return read(window);
         }
         finally
         {

@@ -49,7 +49,7 @@ public partial class SetupWindow : Window
 
         PrimaryButton.Content = Uninstalling ? "Uninstall" : "Install";
         SecondaryButton.Content = "Cancel";
-        StatusText.Text = string.Empty;
+        ShowStatus(null);
     }
 
     private async void Primary_Click(object sender, RoutedEventArgs e)
@@ -78,8 +78,8 @@ public partial class SetupWindow : Window
         }
         catch (Exception failure)
         {
-            SetBusy(false, failure.Message);
-            StatusText.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x6B, 0x6B));
+            SetBusy(false, string.Empty);
+            ShowStatus(failure.Message, failed: true);
         }
     }
 
@@ -126,7 +126,7 @@ public partial class SetupWindow : Window
         UninstallPanel.Visibility = Visibility.Collapsed;
         DonePanel.Visibility = Visibility.Visible;
         SecondaryButton.Visibility = Visibility.Collapsed;
-        StatusText.Text = string.Empty;
+        ShowStatus(null);
 
         if (Uninstalling)
         {
@@ -166,8 +166,20 @@ public partial class SetupWindow : Window
         StartMenuCheck.IsEnabled = !busy;
         PurgeCheck.IsEnabled = !busy;
 
-        StatusText.Foreground = (Brush)FindResource("Secondary");
-        StatusText.Text = status;
+        ShowStatus(status);
+    }
+
+    /// <summary>
+    /// The one line under the form: hidden while there is nothing to say, so a window that has not started yet does
+    /// not carry an empty band above its buttons, and red when what it has to say is a failure.
+    /// </summary>
+    private void ShowStatus(string? status, bool failed = false)
+    {
+        StatusText.Text = status ?? string.Empty;
+        StatusText.Visibility = string.IsNullOrEmpty(status) ? Visibility.Collapsed : Visibility.Visible;
+        StatusText.Foreground = failed
+            ? new SolidColorBrush(Color.FromRgb(0xFF, 0x6B, 0x6B))
+            : (Brush)FindResource("Secondary");
     }
 
     private void Secondary_Click(object sender, RoutedEventArgs e)

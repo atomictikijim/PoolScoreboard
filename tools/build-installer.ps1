@@ -171,7 +171,24 @@ if ($NoSmokeCheck) {
         # below, and quietly pointing them at a temp folder that gets deleted is how the portable zip stops existing.
         $installedApp = Join-Path $probe 'PoolScoreboard.Controller.exe'
         $installedUninstaller = Join-Path $probe 'Uninstall PoolScoreboard.exe'
-        $running = [System.IO.File]::Open($installedApp, [System.IO.FileMode]::Open, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
+        # Retried for a few seconds: a just-written 146 MB exe can spend a moment open to something else - a virus
+        # scanner reading the binary it has never seen before is the usual one - and an exclusive open that fails for
+        # that reason proves nothing about the uninstaller. The check is what the uninstaller does while the app is
+        # open, not how quickly a scanner lets go.
+        $running = $null
+        $lockDeadline = (Get-Date).AddSeconds(15)
+        while ($null -eq $running -and (Get-Date) -lt $lockDeadline) {
+            try {
+                $running = [System.IO.File]::Open($installedApp, [System.IO.FileMode]::Open, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
+            }
+            catch [System.IO.IOException] {
+                Start-Sleep -Milliseconds 500
+            }
+        }
+
+        if ($null -eq $running) {
+            throw "Could not take an exclusive handle on $installedApp within 15 seconds, so the check that a removal refuses a running app could not be set up. Something outside this script is holding the installed exe open."
+        }
 
         try {
             $refusal = Start-Process -FilePath $installedUninstaller -Wait -PassThru -ArgumentList @('--quiet', '--uninstall')

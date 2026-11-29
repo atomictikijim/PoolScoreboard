@@ -308,6 +308,33 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The setup window, looked at for the first time
+
+- It had only ever been built in a test, so its appearance was unknown. `SetupWindowShots` now renders both forms —
+  install with both shortcuts offered, and uninstall — to PNGs, and they are the check: the assertions only keep them
+  honest (same width, and not the same picture twice).
+- The first render was wrong in a way worth writing down: drawing the content element alone loses the window's dark
+  background (the grid has none) and cuts the content's margin off the right and bottom, which hid the Change button
+  and the entire bottom row while the picture still looked like a window. The shot now paints the window's background
+  and adds the margin back, as the Controller's picture tests do.
+- Two things did read badly once the frame was right. The stock WPF check box is a white square with a black tick — on
+  the dark panel the brightest thing in the window, competing with the Install button — so the window now has its own:
+  a box on the panel's border, filled with the accent and ticked in the panel colour when it is on, dimmed when
+  disabled. And the status line reserved its height while empty, leaving a band above the buttons that read as
+  something failing to load; it is collapsed until it has something to say, and red when that something is a failure.
+- Guarded: `TheStatusLineReservesNoRoomUntilItHasSomethingToSay` pins the collapsed line, mutation-proved by making
+  `ShowStatus` always leave it visible (fails with "Expected: Collapsed, Actual: Visible") and then reverted. Setting
+  the XAML default back to visible does not fail it, which is right: the line is collapsed by `ShowStatus` on the way
+  in, so that is the rule the fact is pinning. The pictures are byte-different between the two forms, which
+  the shot test asserts as unequal heights so it cannot pass by drawing one form twice.
+- 200 Core + 47 Overlay + 278 Controller + 11 Setup, 0 warnings. 0.53.4.
+- The packaging script exposed a flake on its first run of the new exe: the exclusive handle it takes to imitate a
+  running app failed with "used by another process" on a binary written seconds earlier, with nothing having launched
+  it — a scanner reading a file it had never seen. The handle is now retried for up to fifteen seconds, and a failure
+  names the file and says something outside the script is holding it, rather than surfacing a raw IOException from
+  the middle of the smoke check. Rerun green.
+
+
 ### 2026-11-29 — One data-folder rule, pinned and shared with the uninstaller
 
 - The rule the launch check depends on was only ever exercised by launching the app, and the uninstaller still asked
