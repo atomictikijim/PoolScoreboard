@@ -790,6 +790,11 @@ live. `MatchArchiveTests` pins the archive call: a finished match is
   written in two blocks. Nothing else reads these numbers — the HTTP tests drive payloads and `rim-look` reads pixels —
   and UAT quotes all five in OL-3 to OL-6, SC-2 and SC-16, so one that moved would otherwise be caught only by an
   operator's eye.
+- The intervals the notes quote are held by `TimingDefaultTests`, because no test was reading any of them: the overlay
+  probe's 3 s cadence with its 2 s timeout and 250 ms confirming retry, the profile's 750 ms save debounce, the match
+  autosave's 500 ms, the shot-clock readout's 250 ms and the log's 1 MiB rotation. The probe's three are internal so the
+  facts can read them; the two that were inline timers in `App` and `GameViewModel` are constants now, which is what
+  the code runs on either way.
 - `.githooks/pre-push` mirrors CI (a parse of `tools/verify-live.ps1`, the Release build, then every test project)
   and is enabled per clone
   with `git config core.hooksPath .githooks`. `master` also has a required `build-and-test` check,

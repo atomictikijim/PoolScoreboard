@@ -15,6 +15,9 @@ namespace PoolScoreboard.Controller.ViewModels;
 
 public partial class GameViewModel : ObservableObject
 {
+    /// <summary>How often the header's clock readout is recomputed while a clock is showing; see the timer below.</summary>
+    internal static readonly TimeSpan ReadoutRefresh = TimeSpan.FromMilliseconds(250);
+
     private static readonly Dictionary<int, string> BaseBallColorHex = new()
     {
         [1] = "#F2C200",
@@ -424,7 +427,7 @@ public partial class GameViewModel : ObservableObject
         {
             var timer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher)
             {
-                Interval = TimeSpan.FromMilliseconds(250)
+                Interval = ReadoutRefresh
             };
             timer.Tick += (_, _) => RefreshShotClockReadout();
             timer.Start();

@@ -30,7 +30,10 @@ public partial class App : System.Windows.Application
     /// Coalesces the burst of changes a slider drag or a typed name produces into one file write,
     /// rather than rewriting the settings on every keystroke.
     /// </summary>
-    private readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(750) };
+    /// <summary>How long a burst of changes is gathered into one write of <c>settings.json</c>.</summary>
+    internal static readonly TimeSpan SaveDebounce = TimeSpan.FromMilliseconds(750);
+
+    private readonly DispatcherTimer _saveTimer = new() { Interval = SaveDebounce };
 
     /// <summary>
     /// Keeps <c>match.json</c> in step with the match in progress — debounced, deleted when the state is back at

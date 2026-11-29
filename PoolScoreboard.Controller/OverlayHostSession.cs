@@ -22,16 +22,16 @@ namespace PoolScoreboard.Controller;
 /// </summary>
 public sealed class OverlayHostSession : IOverlaySession
 {
-    private static readonly TimeSpan DefaultCheckInterval = TimeSpan.FromSeconds(3);
+    internal static readonly TimeSpan DefaultCheckInterval = TimeSpan.FromSeconds(3);
 
     /// <summary>How long one probe may take before the overlay counts as not answering.</summary>
-    private static readonly TimeSpan CheckTimeout = TimeSpan.FromSeconds(2);
+    internal static readonly TimeSpan CheckTimeout = TimeSpan.FromSeconds(2);
 
     /// <summary>
     /// Pause before a missing answer is checked again. One miss can be a busy moment, and the banner should
     /// mean the overlay is gone rather than that it was slow once.
     /// </summary>
-    private static readonly TimeSpan ConfirmDelay = TimeSpan.FromMilliseconds(250);
+    internal static readonly TimeSpan ConfirmDelay = TimeSpan.FromMilliseconds(250);
 
     private readonly object _gate = new();
     private readonly TimeSpan _checkInterval;

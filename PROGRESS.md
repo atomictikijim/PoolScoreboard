@@ -304,6 +304,22 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The five timing numbers held
+
+- `TimingDefaultTests` holds the intervals CLAUDE quotes and nothing read: the overlay probe's 3 s cadence, its 2 s
+  timeout and its 250 ms confirming retry; `App.SaveDebounce` at 750 ms; `MatchAutosave.DefaultDelay` at 500 ms;
+  `GameViewModel.ReadoutRefresh` at 250 ms; and `TraceLogFile.DefaultRotateBeyondBytes` at 1 MiB.
+- Two were literals inline in the thing that ran on them — `App`'s save timer and `GameViewModel`'s readout timer — and
+  are named constants now, used by the timer and read by the fact; the probe's three were private and are internal for
+  the same reason. Nothing about how the app behaves changed.
+- Mutation-proved one at a time, with a copy of the file for the revert: probe 3 s→4 s, confirm 250→300 ms, save
+  750→800 ms, autosave 500→600 ms, readout 250→300 ms and 1 MiB→512 KiB each failed its own fact with expected and
+  actual shown, and all six pass restored. The first attempt at the proofs hit the trap this log already records: a
+  `git checkout` revert took the uncommitted constants with it, and the stale binary then reported five of them
+  "passing".
+- 0.52.78 — 197 Core + 47 Overlay + 276 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The page's numbers read by selector, and a stale bar width cut
 
 - `OverlayPageNumberTests` found a rule by the first place its selector appeared and read to the next `{`. The
