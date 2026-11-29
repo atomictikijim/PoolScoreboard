@@ -208,6 +208,18 @@ internal static class WindowSurface
             .OrderByDescending(word => word.Width)
             .FirstOrDefault();
 
+    /// <summary>The width the block's whole text needs at its own font, whatever box it has been given.</summary>
+    internal static double TextWidth(TextBlock text) =>
+        new FormattedText(
+            text.Text,
+            CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight,
+            new Typeface(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch),
+            text.FontSize,
+            Brushes.Black,
+            VisualTreeHelper.GetDpi(text).PixelsPerDip)
+        .WidthIncludingTrailingWhitespace;
+
     private static double Measure(string word, TextBlock text) =>
         new FormattedText(
             word,

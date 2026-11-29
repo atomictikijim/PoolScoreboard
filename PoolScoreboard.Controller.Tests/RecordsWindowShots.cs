@@ -90,9 +90,22 @@ public sealed class RecordsWindowShots
             headers.Length == 5,
             $"the picture would show {headers.Length} of the table's five headers, so it is not the table the operator reads");
 
-        // The four count columns are what the re-lay changed from 70 to 52; read from the cells that hold them.
+        // The four count columns are what the re-lay changed — 70, then 52, now 50, the 8 points between them and the
+        // names coming out of each. Read from the cells that hold them, so a picture cannot show widths the markup no
+        // longer sets.
+        // Air beside each label first, because that is what the width is for: at 44 "PLAYED" needs 40.2 of it and its
+        // heading runs into "WON", a collision that would leave every box inside the window and nothing else reporting it.
+        foreach (var header in headers.Where(header => header.Text != "NAME"))
+        {
+            var air = header.ActualWidth - WindowSurface.TextWidth(header);
+
+            Assert.True(
+                air >= 8,
+                $"the {header.Text} header needs {Math.Round(WindowSurface.TextWidth(header))} of its {Math.Round(header.ActualWidth)}-point cell, leaving {Math.Round(air)}, so it runs into the heading beside it");
+        }
+
         var counts = headers.Where(header => header.Text != "NAME").Select(header => header.ActualWidth).ToArray();
-        Assert.All(counts, count => Assert.Equal(52, count, 1));
+        Assert.All(counts, count => Assert.Equal(50, count, 1));
 
         Assert.True(
             cell.ActualWidth >= WindowSurface.ReadableNameWidth,

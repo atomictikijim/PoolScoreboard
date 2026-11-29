@@ -304,6 +304,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — Records' name gutter paid for by the count columns
+
+- The 8 points after each Records name are a spacer column between NAME and PLAYED now, paid for by the four count
+  columns at 52 cut to 50 each, so the name keeps its 124 at 740 and its eighteen characters again — the margin had
+  left it 116 and an ellipsis at sixteen.
+- PLAYED alone paying was tried first, as asked: at 44 its header needs 40.2 and has 3.8 points before "WON", which the
+  picture showed as "PLAYED WON". Spreading the 8 over the four keeps 9.8 on the tightest label, so the split is 2 per
+  count rather than 8 off one. The shot now reads each count header's own text width against its cell.
+- Columns shift one to the right from PLAYED on — PLAYED 2, WON 3, LOST 4, WIN % 5 — in both grids, and the fact and
+  the shot follow them. The arithmetic floor stays 716; 740 is still 24 above it.
+- Measured at 740 and 820: name 123.6 / 203.6, counts 50 each, header air 9.8 (PLAYED) to 21.9 (WON).
+- Proved, each reverted cmp-clean and rebuilt: the spacer back to 0 fails on "the name cell ends 132 across and the
+  PLAYED cell starts 132, so a name that fills it reads as one word with the count" and nothing else; PLAYED at 44 fails
+  on "the PLAYED header needs 40 of its 44-point cell, leaving 4, so it runs into the heading beside it" and nothing
+  else; committed passes both facts.
+- 0.52.56 — 197 Core + 47 Overlay + 260 Controller, 0 warnings.
+
+
 ### 2026-11-29 — History's home gutter paid for by the score column
 
 - The 8 points between the home name and the score are now a spacer column between them, paid for by the score's own

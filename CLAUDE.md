@@ -247,15 +247,17 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   over the 100 the fact holds it to. No floor moved for either. The subtitle above the list still wraps rather than
   being cut at about 457. `RecordsWindow` has `MinWidth="740"` on the same
   argument: its name column is the star against four count columns, a 330-point head-to-head panel and the 24 beside it,
-  so the name column is the content less 562 — 124 at that floor, of which the 8-point margin after each name leaves 116.
-  That margin is the pictures' doing: without it a name that fills its column ran straight into the PLAYED count and
-  "Longname 3" read as one name. The floor did not move for the margin — 80 points of narrowing was worth more than the
-  last character — so a name longer than sixteen characters ellipsises at the floor, and the fact asks for 6 points of
-  clear space beside the name rather than for the seeded name to fit whole.
+  so the name column is the content less 562 — 124 at that floor, all of it the name's. Without a gap a name that fills
+  its column ran straight into the PLAYED count and "Longname 3" read as one name; the 8 points that separate them are a
+  spacer column, paid for by the four counts at 52 cut to 50 each. PLAYED alone was the first try and was wrong: at 44 its
+  40.2-point header has 3.8 points before "WON" and "PLAYED WON" reads as one heading, which is why the shot now holds
+  every count header to 8 points of air in its cell. The name keeps its eighteen characters at the floor and the fact
+  asks for 6 points of clear space beside it as well as the 100-point column.
   At 420 it was 10 points, one character. The counts were 70 points each until this review, and that is why the floor
   could not simply move: with 70s the column is the content less 634, so a 100-point name needs a 788-point window — 32
   points of the 820's width to narrow — and would have 52 points at 740. At 52 the arithmetic floor is 716 and 740 is
-  24 above it (their headers, PLAYED and WIN % included, still fit whole). `HelpWindow` has `MinWidth="660"`: its page sits beside a fixed 190-point nav and the 20
+  24 above it; the counts are 50 now, which pays for the name's gutter out of the same 716 (their headers, PLAYED and
+  WIN % included, still fit whole with 8 points to spare). `HelpWindow` has `MinWidth="660"`: its page sits beside a fixed 190-point nav and the 20
   beside it, so the page column is the content less 210 — 396 at that floor, about sixty characters of the 13px body
   text. That floor is not where the clipping stops: a floor of 400 (chosen when the question was whether a word was
   painted past its box) leaves the column 136, twenty characters a line — nothing cut, nothing readable — and the fact
@@ -430,10 +432,9 @@ on the port the overlay was really served on rather than the default or a value 
   window's. `RecordsWindowShots` is the one place it is looked at rather than measured: the real window over a seeded
   throwaway archive, drawn at the width it opens and at its own `MinWidth`, and the window read back before each PNG is
   saved — the seeded name in the first row and a name column at least `WindowSurface.ReadableNameWidth`, the table's
-  five headers with four 52-point count cells, and no word past its box — with the two pictures then checked to differ
+  five headers with four 50-point count cells, 8 points of air in each, and no word past its box — with the two pictures then checked to differ
   on the axis they were asked for (the floor narrower, the name column wider at the default), because a render that
-  ignored the requested width would describe one size twice. PNGs go to `%TEMP%\PoolScoreboard
-ecords-shots`, or
+  ignored the requested width would describe one size twice. PNGs go to `%TEMP%\PoolScoreboardecords-shots`, or
   `RECORDS_SHOT_DIR` when set.
 - `Diagnostics/TraceLogFile` appends every `Trace` line to `%AppData%\PoolScoreboard\controller.log`
   (attached first in `OnStartup`, disposed last in `OnExit`), so shutdown warnings can be read after the

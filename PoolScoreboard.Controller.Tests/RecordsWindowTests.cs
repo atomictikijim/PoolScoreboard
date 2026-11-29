@@ -258,10 +258,10 @@ public sealed class RecordsWindowTests
                 if (cell.ActualWidth < WindowSurface.ReadableNameWidth)
                     return new[] { $"the name column gets {Math.Round(cell.ActualWidth)} points, under the {WindowSurface.ReadableNameWidth} a fifteen-character name needs at 13px" };
 
-                // And room after it: column 1 of the row is the PLAYED count, and the two boxes must not meet. Both are
+                // And room after it: column 2 of the row is the PLAYED count, and the two boxes must not meet. Both are
                 // read as boxes, so the gap is the layout's whatever the row is called.
                 var content = (FrameworkElement)atNarrowest.Content;
-                var count = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 1);
+                var count = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 2);
                 var nameRight = WindowSurface.Bounds(cell, content).Right;
                 var countLeft = WindowSurface.Bounds(count, content).Left;
 

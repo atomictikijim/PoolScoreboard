@@ -3,13 +3,14 @@
      inside, with the records list's own view 191 tall beside it. -->
 <!--
     Narrow: the table's name column is the star, and the four count columns beside it plus the 330-point head-to-head
-    panel and its 24 gap take the rest, so the name column is the content less 562 — 124 at this floor, and the 8 after
-    each name leave 116. Without that 8 a name that fills its column ran into the PLAYED count and "Longname 3" read as
-    one name; the floor stayed here rather than moving for it, so a name longer than sixteen characters ellipsises. At
-    the 420 first set the column was 10 points, one character: nothing past the window's edge, and no name on it. The
-    counts are 52 rather than 70 because 70 put a 100-point name out at 788 — 32 points of the 820 left to narrow — and
-    would give it 52 here. At 52 the arithmetic floor is 716 and 740 is 24 above it, with the pickers' 354 and the
-    header labels inside their cells.
+    panel and its 24 gap take the rest, so the name column is the content less 562 — 124 at this floor. Without a gap a
+    name that fills its column ran into the PLAYED count and "Longname 3" read as one name; the 8 points that separate
+    them are a spacer column, paid for by the four counts at 52 cut to 50 each — PLAYED alone would have left 44, and
+    a 40.2-point header with 3.8 points of slack beside "WON" reads as one heading — so the name keeps its 124 and its
+    eighteen characters, and every count header keeps at least 9.8 points of air. At the 420 first set the column was 10 points, one character: nothing past the
+    window's edge, and no name on it. The counts were 70 before this review because 70 gave the name 52; at 70 the
+    arithmetic floor is 788 — 32 points of the 820 left to narrow — so the counts are 50, and the arithmetic floor is
+    716 with 740 24 above it, the pickers' 354 and the header labels inside their cells.
 -->
 <Window x:Class="PoolScoreboard.Controller.RecordsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -76,16 +77,20 @@
                 <Grid Grid.Row="0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="52" />
-                        <ColumnDefinition Width="52" />
-                        <ColumnDefinition Width="52" />
-                        <ColumnDefinition Width="52" />
+                        <!-- 8 points between the name and PLAYED, paid for by the four counts: 52 each is 50 each, and the
+                             name keeps every point of its column. PLAYED alone would have left 44, which is 3.8 points of
+                             slack beside a 40.2-point header — "PLAYED WON" read as one heading. -->
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="50" />
+                        <ColumnDefinition Width="50" />
+                        <ColumnDefinition Width="50" />
+                        <ColumnDefinition Width="50" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="NAME" Style="{StaticResource RecordsHeaderStyle}" />
-                    <TextBlock Grid.Column="1" Text="PLAYED" Style="{StaticResource RecordsHeaderStyle}" />
-                    <TextBlock Grid.Column="2" Text="WON" Style="{StaticResource RecordsHeaderStyle}" />
-                    <TextBlock Grid.Column="3" Text="LOST" Style="{StaticResource RecordsHeaderStyle}" />
-                    <TextBlock Grid.Column="4" Text="WIN %" Style="{StaticResource RecordsHeaderStyle}" />
+                    <TextBlock Grid.Column="2" Text="PLAYED" Style="{StaticResource RecordsHeaderStyle}" />
+                    <TextBlock Grid.Column="3" Text="WON" Style="{StaticResource RecordsHeaderStyle}" />
+                    <TextBlock Grid.Column="4" Text="LOST" Style="{StaticResource RecordsHeaderStyle}" />
+                    <TextBlock Grid.Column="5" Text="WIN %" Style="{StaticResource RecordsHeaderStyle}" />
                 </Grid>
 
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -96,20 +101,18 @@
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="52" />
-                                            <ColumnDefinition Width="52" />
-                                            <ColumnDefinition Width="52" />
-                                            <ColumnDefinition Width="52" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="50" />
+                                            <ColumnDefinition Width="50" />
+                                            <ColumnDefinition Width="50" />
+                                            <ColumnDefinition Width="50" />
                                         </Grid.ColumnDefinitions>
-                                        <!-- Eight points after the name: at the floor a name that fills its column otherwise
-                                             runs into the PLAYED count, and "Longname 3" reads as one name. -->
-                                        <TextBlock Grid.Column="0" Text="{Binding Name}"
-                                                   Style="{StaticResource RecordsCellStyle}" Margin="0,3,8,3" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Played}" Style="{StaticResource RecordsCellStyle}" />
-                                        <TextBlock Grid.Column="2" Text="{Binding Won}" Style="{StaticResource RecordsCellStyle}"
+                                        <TextBlock Grid.Column="0" Text="{Binding Name}" Style="{StaticResource RecordsCellStyle}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Played}" Style="{StaticResource RecordsCellStyle}" />
+                                        <TextBlock Grid.Column="3" Text="{Binding Won}" Style="{StaticResource RecordsCellStyle}"
                                                    Foreground="{StaticResource AccentBrush}" />
-                                        <TextBlock Grid.Column="3" Text="{Binding Lost}" Style="{StaticResource RecordsCellStyle}" />
-                                        <TextBlock Grid.Column="4" Text="{Binding Rate}" Style="{StaticResource RecordsCellStyle}"
+                                        <TextBlock Grid.Column="4" Text="{Binding Lost}" Style="{StaticResource RecordsCellStyle}" />
+                                        <TextBlock Grid.Column="5" Text="{Binding Rate}" Style="{StaticResource RecordsCellStyle}"
                                                    Foreground="{StaticResource TextSecondaryBrush}" />
                                     </Grid>
                                 </Border>
