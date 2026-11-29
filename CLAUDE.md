@@ -307,7 +307,12 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   change is caught wherever the suite runs. Each number is then an entry per scaling — 110 and 109, 477 and 476, 124 and
   122 — so the comment's figures are arithmetic on either machine rather than a 125%-only claim with the 100% ones
   appearing as a footnote after a red build.
-  History also pins Delete's column, the one input nothing declares, at the 56.6 its button comes to. The other four comments were brought to the same
+  History also pins Delete's column, the one input nothing declares, at the 56.6 its button comes to. The numbers those
+  two comments quote are read back rather than trusted: `WindowComment` takes each window's header and the numbers in it,
+  and `TheHeaderCommentQuotesTheNumbersItsFactsHold` holds them to the lists and the 125% figures the facts pin — both
+  ways, every number a fact holds still quoted and every number the prose puts against the floor one a fact holds — so a
+  comment edited on its own fails instead of drifting, which is how this review started. The 100% figures need not be
+  quoted: the comment belongs to the scaling it was measured at and the fact derives the other. The other four comments were brought to the same
   rule: each window's header quotes the numbers its facts hold
   — Help's 340-point page viewport, Look's 60-point box and slider with six whole rows at its floor, the flag picker's
   two rows — or those its markup declares, and the sweeps that chose each floor live in this log rather than beside the

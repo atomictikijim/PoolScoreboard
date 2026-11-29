@@ -359,6 +359,33 @@ public sealed class RecordsWindowTests
         Assert.True(problems.Length == 0, string.Join("; ", problems));
     }
 
+    /// <summary>
+    /// The header comment's numbers held to the ones the facts above measure: <c>RecordsWindow.xaml</c> explains the
+    /// window with 124 at its 740 floor, and with the four 50-point counts, the 8-point spacer, the 330-point panel and
+    /// its 24 gap its grids declare. A comment edited on its own is how this review started — it carried the old floor's
+    /// numbers and nothing failed — so the prose is read here rather than trusted.
+    /// </summary>
+    [Fact]
+    public void TheHeaderCommentQuotesTheNumbersItsFactsHold()
+    {
+        var header = WindowComment.Header("RecordsWindow.xaml");
+
+        var held = new[] { NameAtTheFloor[1.25] }.Concat(RowColumns).Concat(WindowColumns).ToArray();
+        var quoted = WindowComment.Numbers(header);
+
+        var unquoted = held.Distinct().Where(number => !quoted.Contains(number)).ToArray();
+        Assert.True(
+            unquoted.Length == 0,
+            $"the header comment no longer quotes {string.Join(", ", unquoted)}, which the window's facts hold");
+
+        // The other direction: a claim the comment makes has to be one a fact holds, so an edited number fails even if
+        // the original is still quoted elsewhere in the prose.
+        var unheld = WindowComment.AtTheFloor(header).Where(number => !held.Contains(number)).ToArray();
+        Assert.True(
+            unheld.Length == 0,
+            $"the header comment claims {string.Join(", ", unheld)} at its floor, which no fact holds");
+    }
+
     /// <summary>Records' table declares its columns in the row template: the spacer and the four 50-point counts.</summary>
     private static readonly double[] RowColumns = [8, 50, 50, 50, 50];
 

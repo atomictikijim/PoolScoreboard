@@ -406,6 +406,33 @@ public sealed class HistoryWindowTests
         Assert.True(problems.Length == 0, string.Join("; ", problems));
     }
 
+    /// <summary>
+    /// The header comment's numbers held to the ones the facts above measure: <c>HistoryWindow.xaml</c> explains the
+    /// window with 110 at its 660 floor and 477 for the WON BY heading, and with the 130, 8 and 82 its rows declare. A
+    /// comment edited on its own is how this review started — it carried the old floor's numbers and nothing failed —
+    /// so the prose is read here rather than trusted.
+    /// </summary>
+    [Fact]
+    public void TheHeaderCommentQuotesTheNumbersItsFactsHold()
+    {
+        var header = WindowComment.Header("HistoryWindow.xaml");
+
+        var held = new[] { HomeNameAtTheFloor[1.25], WonByAtTheFloor[1.25] }.Concat(HistoryColumns).ToArray();
+        var quoted = WindowComment.Numbers(header);
+
+        var unquoted = held.Distinct().Where(number => !quoted.Contains(number)).ToArray();
+        Assert.True(
+            unquoted.Length == 0,
+            $"the header comment no longer quotes {string.Join(", ", unquoted)}, which the window's facts hold");
+
+        // The other direction: a claim the comment makes has to be one a fact holds, so an edited number fails even if
+        // the original is still quoted elsewhere in the prose.
+        var unheld = WindowComment.AtTheFloor(header).Where(number => !held.Contains(number)).ToArray();
+        Assert.True(
+            unheld.Length == 0,
+            $"the header comment claims {string.Join(", ", unheld)} at its floor, which no fact holds");
+    }
+
     private static HistoryWindow CreateWindow(MatchHistoryStore store, Func<HistoryMatch, bool>? confirmDelete = null) =>
         new(store, confirmDelete)
         {

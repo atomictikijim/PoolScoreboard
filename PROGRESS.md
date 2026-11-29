@@ -304,6 +304,21 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The header comments read back and held to the facts
+
+- Both comments explain their windows with numbers the facts hold — 110 and 477 at History's floor, 124 at Records', and
+  the declarations each row makes — and only a human reading them kept the two agreeing. `WindowComment` now reads the
+  comment above each window's root and the numbers in it, and `TheHeaderCommentQuotesTheNumbersItsFactsHold` holds them to
+  the pinned lists and the 125% figures, both ways: every number a fact holds must still be quoted, and every number the
+  prose puts against the floor must be one a fact holds, so an edited claim fails even when the original is quoted
+  elsewhere.
+- Proved, each restored and cmp-checked: History's "which is 110 at the 660 floor" read as 112 fails "the header comment
+  no longer quotes 110, which the window's facts hold"; an added "The away name is 108 at that floor" fails "the header
+  comment claims 108 at its floor, which no fact holds"; and Records' "four 50-point counts" read as 55 fails "the header
+  comment no longer quotes 50, which the window's facts hold".
+- Full suite 197 Core + 47 Overlay + 278 Controller, 0 warnings. 0.52.89.
+
+
 ### 2026-11-29 — The floor's client width pinned per scaling
 
 - The three literals were asserted only at the 125% they were measured at: at 100% the same floors leave the content two
