@@ -304,6 +304,23 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The flag picker's floor reviewed, and its short-window number measured
+
+- The 0.52.39 entry said that at the height Windows lets a window be dragged to the view is 66. That was inferred from
+  the LOOK window's own fixed rows and was wrong twice: this window goes on down, and its content stops at its own 46
+  points (12px spacer plus Cancel). Swept with the floor lifted: view 84 at 200 tall, 74.8 at 190, 34.8 at 150, 14.8 at
+  130, 4.4 at 120 and 0 from 110 down. One whole 72.63 tile needs 189; the floor stays 320 for two whole rows.
+- Cut from the fact: a `.Where(row => row.Top < viewport)` that the `TakeWhile` after it already made unreachable, and a
+  tile height recomputed from the row boxes where the tile's own `ActualHeight` is what is being measured.
+  `FooterButton` lost its own "Close" default, since `AtItsFloor` is the one place that says which caption a screen has.
+- `FlagCatalog.Pack` and its assembly name stay: the type-derived name is what keeps the URIs right if the assembly is
+  ever renamed, and the comment above it is the only record of why the short form failed.
+- Proved four ways again after the change, each reverted, rebuilt and cmp-checked: "no minimum height"; at 200 "the view
+  is 84 tall and holds 0 of two whole flag rows, each 73 high"; tiles 68 points taller "the view is 204 tall and holds 1
+  of two whole flag rows, each 141 high"; Cancel height 0 "the Cancel button has no height, so its row is not laid out".
+- 0.52.40 — 197 Core + 47 Overlay + 253 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The flag picker measured, and given a floor
 
 - It could not be built offscreen because `FlagCatalog.Pack` made its URIs with no assembly in them, which WPF

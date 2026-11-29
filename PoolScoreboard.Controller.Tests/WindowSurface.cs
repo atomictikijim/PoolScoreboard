@@ -77,7 +77,7 @@ internal static class WindowSurface
     /// The footer button every screen has, found by its caption rather than by a name — Close on the five that dismiss
     /// a result, Cancel on the flag picker.
     /// </summary>
-    internal static Button? FooterButton(Window window, string caption = "Close") =>
+    internal static Button? FooterButton(Window window, string caption) =>
         Descendants((DependencyObject)window.Content)
             .OfType<Button>()
             .FirstOrDefault(button => button.Content as string == caption);
@@ -87,7 +87,11 @@ internal static class WindowSurface
     /// at all, and a Close button that was laid out. <paramref name="measure" /> is whatever that screen would otherwise
     /// lose, measured at the floor.
     /// </summary>
-    internal static string[] AtItsFloor(Window window, string name, Func<Window, string[]>? measure = null, string footer = "Close")
+    internal static string[] AtItsFloor(
+        Window window,
+        string name,
+        Func<Window, string[]>? measure = null,
+        string footer = "Close")
     {
         // Without a floor the window can be dragged until the screen's last content is gone, and no scroll position
         // brings back what has no height to be drawn in.

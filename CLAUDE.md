@@ -217,16 +217,16 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   not settable (`Application.ResourceAssembly = …` throws "cannot be changed after it has been set") — so the app found
   its flags and a test process found none. `FlagCatalog.Pack` now names the assembly it lives in, the correct form for a
   resource in a named assembly, and the picker builds in a test like any other screen: 305 tiles, 72.63 tall and 100
-  wide. Swept from 640 down to 200, its content is the window's height less 70 and its view that less 46 (a 12px spacer
-  and Cancel), the STATES heading ending 22 down, the first tile's box at 103 and a second row at 184. At the height
-  Windows lets a window be dragged to, the view is 66 — shorter than one 73-point tile, so no flag can be seen whole
-  however far the list is scrolled. `MinHeight="320"` gives two whole rows in a 204-tall view, over the break at 300
-  where the second row only just fits (0.8 to spare). `TwoWholeFlagRowsStayInAShortWindow` counts whole rows from the
+  wide. Swept from 640 down to the heights a window allows: its content is the window's height less 70 and its view
+  that less 46 (a 12px spacer and Cancel), the STATES heading ending 22 down, the first tile's box at 103 and a second
+  row at 184. The content then stops at the 46 points those fixed rows need and the view is 0 from about 110 tall — no
+  flag at all, at any scroll position, and one whole tile needs 189 — so the floor is 320: two whole rows in a
+  204-tall view, over the break at 300 where the second row only just fits (0.8 to spare). `TwoWholeFlagRowsStayInAShortWindow` counts whole rows from the
   top by the tiles' own boxes — the wrap panel lays out all 305, no virtualising — and `AtItsFloor` finds that screen's
   footer by the caption Cancel rather than Close. Proved four ways, each reverted and cmp-checked, with the mutant build
   rebuilt before believing the next run: without the floor "no minimum height"; at 200 "the view is 84 tall and holds 0
-  whole flag rows of 72"; tiles 68 points taller "the view is 204 tall and holds 1 whole flag rows of 140"; and Cancel
-  with `Height="0"` "the Cancel button has no height, so its row is not laid out".
+  of two whole flag rows, each 73 high"; tiles 68 points taller "the view is 204 tall and holds 1 of two whole flag rows,
+  each 141 high"; and Cancel with `Height="0"` "the Cancel button has no height, so its row is not laid out".
   Order is the window test's to prove alone — a second check that read the labels' positions out of the markup passed
   while the window laid the column out wrongly, which is why it no longer exists. Both read the column from one
   `LookColumn` list in the tests, so a row added to the screen is added in one place. The app's converters live in
