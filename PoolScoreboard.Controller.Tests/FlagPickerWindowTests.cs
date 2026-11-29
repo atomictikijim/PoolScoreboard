@@ -47,7 +47,14 @@ public sealed class FlagPickerWindowTests
                 return whole < 2
                     ? new[] { $"the view is {Math.Round(scroller.ViewportHeight)} tall and holds {whole} of two whole flag rows, each {tileHeight} high" }
                     : [];
-            }, "Cancel"));
+            }, "Cancel"),
+
+            // This one screen loads all 305 flag tiles inside its own work: nine seconds alone on a developer machine,
+            // thirteen to fourteen with four test processes on the same CPU. The shared twenty-second deadline was
+            // sized for a window that lays out in a fraction of a second, and it failed this fact twice in full-suite
+            // runs. Ninety seconds is six times the loaded cost and still bounded, so a call wedged in Show() fails the
+            // fact rather than holding the run open.
+            budget: TimeSpan.FromSeconds(90));
 
         Assert.True(problems.Length == 0, string.Join("; ", problems));
     }

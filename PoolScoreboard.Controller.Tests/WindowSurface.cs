@@ -29,7 +29,11 @@ internal static class WindowSurface
     /// layout later. <paramref name="prepare" /> runs before it is shown, where a binding has to be in place by the
     /// time the tree loads.
     /// </summary>
-    internal static T InWindow<TWindow, T>(Func<TWindow> make, Func<TWindow, T> read, Action<TWindow>? prepare = null)
+    internal static T InWindow<TWindow, T>(
+        Func<TWindow> make,
+        Func<TWindow, T> read,
+        Action<TWindow>? prepare = null,
+        TimeSpan? budget = null)
         where TWindow : Window =>
         WpfTestThread.InvokeWithin(
             () =>
@@ -56,7 +60,9 @@ internal static class WindowSurface
                     window.Close();
                 }
             },
-            TimeSpan.FromSeconds(20));
+            // A screen that has to load hundreds of things to lay itself out asks for a budget that fits it; the
+            // twenty seconds every other screen uses is over twenty times what one of them needs.
+            budget ?? TimeSpan.FromSeconds(20));
 
     /// <summary>Every element the window has drawn, its templates' contents included, nearest ancestor first.</summary>
     internal static IEnumerable<FrameworkElement> Descendants(DependencyObject root)

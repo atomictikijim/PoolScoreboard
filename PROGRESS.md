@@ -308,6 +308,27 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The flaky fact was the heaviest window, not the queue
+
+- Found it: five more full-suite runs reproduced the failure once, named this time —
+  `FlagPickerWindowTests.TwoWholeFlagRowsStayInAShortWindow`, "the WPF test thread did not run its work within 20s".
+  Measured before changing anything: nine seconds alone, thirteen to fourteen with four copies of the same fact on the
+  CPU, inside a twenty-second deadline. That screen loads all 305 flag tiles to lay itself out, when every other window
+  fact lays out in a fraction of a second; the deadline was sized for those.
+- Two changes, one for each half of the wait. `WpfTestThread` now waits in two parts — for a turn, bounded by two
+  minutes, then for the work, which is the only part the caller's deadline is spent on. That is the deadline's stated
+  purpose (a UI thread wedged in `Show()` must fail the fact that asked it), and it was counting the wait behind the
+  other ten window classes that queue on the same dispatcher. `WindowSurface.InWindow` takes an optional budget, and the
+  flag picker asks for ninety seconds: six times what that screen costs under load, and still bounded so a wedge fails
+  it. Every other screen keeps the twenty.
+- Guards: `WorkThatWaitsItsTurnIsNotBlamedForTheWait` sleeps on the thread ahead of a fact, then asks for work whose
+  deadline is shorter than the wait and requires it to run (and requires the wait to have really happened, so it cannot
+  pass on an empty queue); `WorkThatStartsAndNeverFinishesIsTheFaultItReports` requires work that starts and never
+  finishes to still fail, and to fail before it finishes. Both fail against the old one-part wait with the original
+  message — "did not run its work within 0s" — which is the mutation that proves them.
+- Then five full-suite runs green, and the packaging script green. 0.53.7.
+
+
 ### 2026-11-29 — The failure check starts where the failure starts
 
 - The fact added last change could not fail on its "form usable again" half: it called `ShowFailure` on a window that
