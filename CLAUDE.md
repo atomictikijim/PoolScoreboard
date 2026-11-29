@@ -822,11 +822,14 @@ on the waiter's own clocks, never on a verdict about anyone else. There used to 
 set when one fact's deadline expired, which failed every fact queued behind it on the spot. That failed facts that were
 about to run, because a `Show()` that has outlived one fact's budget has not necessarily died — the work keeps going and
 the next fact can have it. A real wedge now fails only the fact that asked: `AFactThatOutlivesItsOwnDeadlineFailsOnly-
-TheFactThatAsked` wedges the real thread for 600 ms behind a 100 ms deadline and shows the fact queued behind it waiting
-its turn and running, which fails under the old mark and passes without it. `WpfTestThreadTests` holds both sides and the
-bookkeeping (`Running`), with the state and both limits handed to `WaitForTurn` so every case is asked without wedging
-the shared thread. Nowhere in that file may a fact wedge the dispatcher on purpose: it would fail its neighbours, and a
-test that fails its neighbours is worse than no test. `MatchAutosaveTests` covers the autosave that used to live in `App`: a burst of
+TheFactThatAsked` wedges the real thread for 600 ms behind a 100 ms deadline, holds the failure to the budget that fact
+passed, and shows the fact queued behind it waiting its turn and running, which fails under the old mark and passes
+without it. That one fact is the whole of the deadline branch on purpose: the branch is a plain `Task.Wait` and says
+"within 0.3s" for itself, so a fact that reached it through a seam of its own, or waited on the task and timed the
+stopwatch, would be pinning the runtime rather than the queue. `WpfTestThreadTests` otherwise holds the turn rules and
+the bookkeeping (`Running`), with the state and both limits handed to `WaitForTurn` so every case is asked without
+wedging the shared thread. Nowhere in that file may a fact wedge the dispatcher on purpose unless showing what a wedge
+costs someone else is the claim, which it is once. `MatchAutosaveTests` covers the autosave that used to live in `App`: a burst of
 points becomes one snapshot, a reset deletes it instead of writing a blank one, the exit snapshot does not wait for
 the debounce, changes after dispose are ignored, changes before `Restore()` are not watched (so applying the profile
 cannot delete the match about to be resumed), a saved match is restored, a fresh install stays at setup, and an

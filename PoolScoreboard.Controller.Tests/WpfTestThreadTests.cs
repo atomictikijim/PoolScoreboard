@@ -49,10 +49,12 @@ public sealed class WpfTestThreadTests
     }
 
     /// <summary>
-    /// The fact at the centre of this: work that outlives the deadline of the fact that asked for it fails <em>that</em>
-    /// fact and nobody else. Asked end to end on the real thread, because the fault was a queue-wide verdict — the work
-    /// that expired a deadline kept running, and the fact queued behind it was turned away instantly instead of waiting
-    /// the half-second until the thread came back. It is still running here when the second fact asks for its turn.
+    /// The one fact that holds the deadline branch, and it holds it as the queue's behaviour rather than the runtime's:
+    /// work that outlives the budget of the fact that asked for it fails <em>that</em> fact — naming the budget it was
+    /// given — and nobody else. Asked end to end on the real thread, because the fault was a queue-wide verdict: the
+    /// work kept running and the fact queued behind it was turned away instead of waiting the half-second until the
+    /// thread came back. It is still running here when the second fact asks for its turn, which is the whole point.
+    /// A fact that waited on the task itself would be asking `Task.Wait` what it does; this asks the queue.
     /// </summary>
     [Fact]
     public void AFactThatOutlivesItsOwnDeadlineFailsOnlyTheFactThatAsked()
@@ -68,7 +70,7 @@ public sealed class WpfTestThreadTests
             },
             TimeSpan.FromMilliseconds(100)));
 
-        Assert.Contains("did not finish within", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("within 0.1s", failure.Message, StringComparison.Ordinal);
         Assert.True(inside.IsSet, "the work never started, so this fact proved nothing about a wedge");
 
         // Straight after, while that work is still on the thread: this has to wait for its turn and then run.
@@ -79,26 +81,6 @@ public sealed class WpfTestThreadTests
         Assert.True(
             waited.ElapsedMilliseconds >= 200,
             $"the work ran in {waited.ElapsedMilliseconds} ms, so it was not queued behind the wedge this fact is about");
-    }
-
-    /// <summary>
-    /// Work that starts and never finishes is still the thing that fails, and it says so without running on the shared
-    /// thread: the deadline branch is a plain wait, so a test can ask it with a <see cref="Task.Delay" /> and nothing on
-    /// the dispatcher. A test that has to wedge the thread to prove a wedge is a test that fails its neighbours.
-    /// </summary>
-    [Fact]
-    public void WorkThatStartsAndNeverFinishesFailsItsOwnWait()
-    {
-        var waited = Stopwatch.StartNew();
-
-        var finished = WpfTestThread.AwaitWork(
-            Task.Delay(TimeSpan.FromSeconds(30)),
-            TimeSpan.FromMilliseconds(100));
-
-        Assert.False(finished, "the deadline let work through that had not finished");
-        Assert.True(
-            waited.Elapsed < TimeSpan.FromSeconds(2),
-            $"the deadline waited for work that never finished ({waited.Elapsed.TotalSeconds:0.0}s), which is the fault it exists to prevent");
     }
 
     /// <summary>

@@ -308,6 +308,19 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The deadline branch loses its seam and its two vacuous facts
+
+- `AwaitWork` had become `work.Wait(timeout)`, a pass-through with a name that implied a rule, so it is gone and the
+  branch is written where it is read. The two facts that only asked it are gone with it: one timed a `Task.Delay` against
+  a deadline, which pins `Task.Wait` rather than anything about the queue, and the other asked whether a failed deadline
+  marked the queue — a claim that cannot fail now that there is no mark.
+- What is left is the one fact that pins the queue's own behaviour: the wedge fact, which now also holds the failure to
+  the budget the caller passed. That needed the message to be honest about it — `{timeout.TotalSeconds:0}` wrote
+  "within 0s" for a 100 ms budget — so it formats to `0.0#` and the fact reads "within 0.1s". `WpfTestThreadTests` keeps
+  six facts, 286 Controller in all; the second of the two removed here had already gone in the previous change.
+- 0.53.12.
+
+
 ### 2026-11-29 — A wedge fails the fact that asked it, and no one else
 
 - The queue-wide `Overdue` mark is gone. It was set when one fact's deadline expired, and it failed every fact queued

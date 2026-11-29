@@ -128,21 +128,13 @@ internal static class WpfTestThread
             started.Dispose();
         }
 
-        if (!AwaitWork(operation.Task, timeout))
+        if (!operation.Task.Wait(timeout))
             throw new InvalidOperationException(
-                $"the work on the WPF test thread did not finish within {timeout.TotalSeconds:0}s");
+                $"the work on the WPF test thread did not finish within {timeout.TotalSeconds:0.0#}s");
 
         // Rethrows the work's own exception rather than an AggregateException around it.
         return operation.Task;
     }
-
-    /// <summary>
-    /// Waits for work that has already started, and reports a deadline that expired before it finished — the branch a
-    /// wedged <c>Show()</c> takes. It tells nobody else: the facts queued behind are the work's own business, and they
-    /// wait for it.
-    /// </summary>
-    /// <returns>Whether the work finished in time.</returns>
-    internal static bool AwaitWork(Task work, TimeSpan timeout) => work.Wait(timeout);
 
     /// <summary>
     /// Waits for the work's turn on two clocks of its own, both about this fact rather than about anyone else: the
