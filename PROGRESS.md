@@ -308,6 +308,17 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The hang evidence is uploaded, because the runner takes it with it
+
+- CI kills a hung test run after ten minutes and writes a sequence file naming the test that was running — into each test
+  project's own `TestResults/<guid>/`, which was measured by hanging a fact on purpose behind a twenty-second timeout, not
+  assumed. Nothing kept it, so the evidence died with the runner.
+- `Upload the test results` now publishes that folder as the `test-results` artifact, `if: failure()` only, matching both
+  `TestResults/**` and `**/TestResults/**`; `if-no-files-found: ignore` so a failure in the build is not buried by an
+  upload that failed on the empty folder it left.
+- 0.53.17.
+
+
 ### 2026-11-29 — The pre-push hook names its failures, and CI bounds a hang
 
 - The hook ran `dotnet test` and printed its summary, which says "Failed: 1" and never which — how one flake blocked a

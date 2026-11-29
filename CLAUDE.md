@@ -969,7 +969,13 @@ live. `MatchArchiveTests` pins the archive call: a finished match is
   project's file — the one with the failure in it — was overwritten before it was read) and the hook lists the failed
   ones with the run's tail for their messages, since `dotnet test`'s summary says "Failed: 1" and never says which. CI's
   test step carries `--blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none`: a test wedged on the shared WPF
-  thread never finishes, and without it the job would spend its twenty minutes and end with a log that names nothing.
+  thread never finishes, and without it the job would spend its twenty minutes and end with a log that names nothing. The
+  sequence file that names the running test is written per project, to `PoolScoreboard.<project>.Tests/TestResults/<guid>/`
+  — measured here, not assumed: a deliberate five-minute sleep behind a twenty-second timeout aborted the run and wrote
+  it under `PoolScoreboard.Core.Tests` — so the step after it uploads `TestResults/**` and `**/TestResults/**` as the
+  `test-results` artifact, `if: failure()` only, since a runner is discarded when the job ends and that file is the whole
+  point of the timeout. `if-no-files-found: ignore` keeps a failure in the build (no results written at all) from being
+  buried by a step that failed on the empty folder.
 - `tools/verify-live.ps1` is what used to be hand-run in `%TEMP%` and vanished with it, so the five things a unit
   test cannot reach are now repeatable: `port-change` (the OVERLAY PORT field moves the overlay to 51241, the choice
   is saved and a relaunch comes back on it, the modal Help window opens and lists the overlay on 51241 and no longer

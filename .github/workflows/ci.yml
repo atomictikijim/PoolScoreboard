@@ -77,3 +77,19 @@ jobs:
           dotnet test PoolScoreboard.sln --configuration Release --no-build
           --logger "console;verbosity=normal"
           --blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none
+
+      # The hang collector writes its sequence file — the one that names the test that was running — into TestResults in
+      # the working directory, and a runner is thrown away the moment the job ends, so without this the evidence the
+      # timeout exists to produce dies with it. Only on failure: on a passing run the folder holds nothing worth keeping.
+      # `if-no-files-found: ignore` because a failure elsewhere in the job (the build, a script parse) leaves no results
+      # behind, and an upload step that fails on that would bury the failure it is meant to explain.
+      - name: Upload the test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            TestResults/**
+            **/TestResults/**
+          if-no-files-found: ignore
+          retention-days: 7
