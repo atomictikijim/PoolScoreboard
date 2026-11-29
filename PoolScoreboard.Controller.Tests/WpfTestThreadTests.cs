@@ -73,14 +73,15 @@ public sealed class WpfTestThreadTests
         Assert.Contains("within 0.1s", failure.Message, StringComparison.Ordinal);
         Assert.True(inside.IsSet, "the work never started, so this fact proved nothing about a wedge");
 
-        // Straight after, while that work is still on the thread: this has to wait for its turn and then run.
-        var waited = Stopwatch.StartNew();
-        var ran = WpfTestThread.InvokeWithin(() => true, TimeSpan.FromSeconds(20));
-
-        Assert.True(ran, "the fact behind a deadline that expired was turned away by it");
+        // Straight after, while that work is still on the thread: it is what stands in the way, and this has to wait for
+        // its turn and then run. Asked of the state rather than a stopwatch, which on a loaded machine can say the wrong
+        // thing about a 600 ms gap.
         Assert.True(
-            waited.ElapsedMilliseconds >= 200,
-            $"the work ran in {waited.ElapsedMilliseconds} ms, so it was not queued behind the wedge this fact is about");
+            WpfTestThread.State().Running,
+            "the work that overran its deadline had already finished, so nothing was in this fact's way");
+
+        var ran = WpfTestThread.InvokeWithin(() => true, TimeSpan.FromSeconds(20));
+        Assert.True(ran, "the fact behind a deadline that expired was turned away by it");
     }
 
     /// <summary>
@@ -200,52 +201,23 @@ public sealed class WpfTestThreadTests
     }
 
     /// <summary>
-    /// The check is the queue's, not the test's: it has to be made by <see cref="WpfTestThread.InvokeWithin" /> itself
-    /// when the work returns, or a window fact that leaves something behind says nothing and the fact after it pays.
-    /// Proved by leaving work on the thread deliberately — queued from inside this fact's own work, so it starts the
-    /// moment that work returns — and asking for the leftover not to be reported. Both of the check's failures name the
-    /// work by the method that queued it, which is this fact, so the message is the same either way.
+    /// The check is the queue's, not the test's: <see cref="WpfTestThread.Invoke" /> and
+    /// <see cref="WpfTestThread.InvokeWithin" /> have to make it themselves when the work returns, or a window fact that
+    /// leaves something behind says nothing and the fact after it pays. The two ways the check can fail are asked
+    /// directly, so what is left is that it is made at all — counted, rather than raced. An earlier version left work
+    /// parked on the thread for six seconds to catch the check in the act, which is a fact that holds the dispatcher and
+    /// depends on which of two things the thread does first.
     /// </summary>
     [Fact]
-    public async Task TheQueueChecksForWorkLeftOnTheThreadAfterTheCall()
+    public void TheQueueMakesTheIdleCheckAfterItsCall()
     {
-        using var go = new ManualResetEventSlim();
-        using var parked = new ManualResetEventSlim();
-        using var release = new ManualResetEventSlim();
+        var before = WpfTestThread.IdleChecks;
 
-        var leftover = Task.Run(() =>
-        {
-            go.Wait(TimeSpan.FromSeconds(10));
+        WpfTestThread.InvokeWithin(() => true, TimeSpan.FromSeconds(20));
+        Assert.Equal(before + 1, WpfTestThread.IdleChecks);
 
-            // Parks for longer than the idle check's probe is given, so the check reports it whether it sees the work
-            // running or finds the queue behind it.
-            WpfTestThread.Invoke(() =>
-            {
-                parked.Set();
-                release.Wait(TimeSpan.FromSeconds(6));
-            });
-        });
-
-        try
-        {
-            var failure = Assert.Throws<InvalidOperationException>(() => WpfTestThread.InvokeWithin(
-                () =>
-                {
-                    // Queued while this work holds the thread, so it is next in line when it returns.
-                    go.Set();
-                    Thread.Sleep(100);
-                    return true;
-                },
-                TimeSpan.FromSeconds(20)));
-
-            Assert.Contains(nameof(TheQueueChecksForWorkLeftOnTheThreadAfterTheCall), failure.Message, StringComparison.Ordinal);
-        }
-        finally
-        {
-            release.Set();
-            parked.Wait(TimeSpan.FromSeconds(10));
-            await leftover;
-        }
+        WpfTestThread.Invoke(() => true);
+        Assert.Equal(before + 2, WpfTestThread.IdleChecks);
     }
 
     /// <summary>

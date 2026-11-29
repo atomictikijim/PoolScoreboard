@@ -841,9 +841,11 @@ harness bugs came out of writing it: an unbounded `Invoke` returned its task wit
 after the work ran before the work had; and a work that started after its caller had given up threw on the disposed
 start signal before the counter was ever decremented, leaving a phantom in flight that every later fact would be told
 about — both now fixed, which is why `ExpectIdle` asks only work that ran to completion. That the check happens at all is
-pinned by `TheQueueChecksForWorkLeftOnTheThreadAfterTheCall`, which leaves work parked on the thread on purpose and holds
-`InvokeWithin` to reporting it: deleting the one line that calls `ExpectIdle` leaves every other fact green, because
-everything else asks the check directly. The work's name and start are one immutable record published through
+pinned by `TheQueueMakesTheIdleCheckAfterItsCall`, which counts the checks a call makes: deleting the one line that calls
+`ExpectIdle` leaves every other fact green, because everything else asks the check directly. Counting rather than catching
+it in the act is the point — the first version parked work on the thread for six seconds so the check would find it, which
+is a fact that holds the dispatcher and leans on which of two things the thread does first. The wedge fact likewise asks
+the queue's state (the overrun work is still in flight) rather than timing the gap with a stopwatch. The work's name and start are one immutable record published through
 `Interlocked`, so a reader on another thread gets both or neither and no message can name one fact's work beside another's
 clock. And a reported wedge costs the grace, not the turn limit: the fact whose turn ran out records the work that held
 it, and the facts behind it wait `WedgeGrace` (2 s) for the thread to come back before failing at once naming that work —

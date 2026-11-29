@@ -308,6 +308,21 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The idle check is pinned by a count, and the call-site fact stops parking work
+
+- The pre-push hook blocked a push on one Controller fact it did not name, and it did not come back: six full-suite runs
+  afterwards — two of them under six busy loops on the same machine — with a result file per run (291 results each, no
+  failures) could not reproduce it. So the fact is not identified; what could be done is remove the timing from the two
+  facts that could produce it.
+- `TheQueueChecksForWorkLeftOnTheThreadAfterTheCall` parked work on the dispatcher for six seconds and hoped the check
+  would catch it running rather than find the queue behind it. Replaced by `TheQueueMakesTheIdleCheckAfterItsCall`, which
+  counts the checks `Invoke` and `InvokeWithin` make — 2 ms, no work anywhere, and it still fails when the call site is
+  deleted ("Expected: 1, Actual: 0").
+- The wedge fact timed a 600 ms gap with a stopwatch; it now asserts the overrun work is still in flight, which is the
+  claim, and which a loaded machine cannot get wrong.
+- Eleven facts in `WpfTestThreadTests`; 291 Controller. 0.53.15.
+
+
 ### 2026-11-29 — The idle check is pinned, its record is atomic, and a wedge costs one fact
 
 - `TheQueueChecksForWorkLeftOnTheThreadAfterTheCall` parks work on the thread from inside its own work — so it is next

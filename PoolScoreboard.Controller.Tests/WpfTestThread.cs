@@ -90,6 +90,16 @@ internal static class WpfTestThread
     private static int _waiting;
 
     /// <summary>
+    /// How many times the idle check has been made, so a fact can show that the queue makes it at all: the check's two
+    /// failures are asked directly elsewhere, and what is left to pin is the call site, which a count pins without
+    /// needing work to be in flight at the right instant.
+    /// </summary>
+    private static int _idleChecks;
+
+    /// <summary>How many idle checks have been made since the process started.</summary>
+    internal static int IdleChecks => Volatile.Read(ref _idleChecks);
+
+    /// <summary>
     /// The work inside the dispatcher, name and start together in one object: a reader on another thread gets both or
     /// neither, so no message can name one fact's work and quote another's clock. Swapped by
     /// <see cref="MarkStarted"/> and cleared by <see cref="MarkFinished"/>, both on the dispatcher.
@@ -285,6 +295,8 @@ internal static class WpfTestThread
         // Nested: a fact's work calling back in has that fact's own work in flight, which is not a leftover.
         if (Thread.Value.CheckAccess())
             return;
+
+        Interlocked.Increment(ref _idleChecks);
 
         var state = queue();
 
