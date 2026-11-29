@@ -285,8 +285,14 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   on the page is painted past the box around it. Wrapping breaks between words and not inside one, so that fault comes
   in with the text — a URL, a path or a data URI pasted into a paragraph — and not with a narrow window; the floor's
   bullets have 384 points for a word at 660 and the 82-character token it was proved with needed 496. It is the LOOK window's argument again: 540 for six whole
-  rows rather than 245 for the last row that fits. `FlagPickerWindow` gets none: its tiles wrap, so it loses
-  nothing at any width. The facts are one line each — `TheMatchRowsKeepAReadableNameInANarrowWindow`,
+  rows rather than 245 for the last row that fits.   `FlagPickerWindow` gets none: its tiles wrap, so it loses
+  nothing at any width — and its tiles load their flags lazily, which is why the window is affordable at all: each tile
+  is a `SvgViewbox` whose `Source` is an SVG that SharpVectors parses when the source is set (13 to 40 ms each, measured),
+  and setting all 305 at once made opening it take twenty-odd seconds for the two rows an operator can see. `FlagTile`
+  holds the entry and a nullable source; the window loads the viewport on its first layout and half a screen either side
+  on idle and on every scroll, and a tile keeps its flag once it has one. Opening went from 23.7 s to about 3 s with 63
+  of 305 parsed, and `OnlyTheFlagsNearTheViewAreLoaded` holds it: nothing in the viewport may be blank, and not all of
+  them may be loaded. The facts are one line each — `TheMatchRowsKeepAReadableNameInANarrowWindow`,
   `TheRecordTableKeepsAReadableNameInANarrowWindow`, `TheSetupFormStaysInsideANarrowWindow` and
   `TheNarrowPageIsWideEnoughToReadAndFitsItsLongestWord` — and all but the setup form measure a width worth reading, 100
   points for a name (fifteen characters at 13px) or 340 for a line of the page, rather than what a narrow window clips —

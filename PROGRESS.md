@@ -308,6 +308,31 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — A stalled queue fails fast, and the flag picker stops parsing 305 SVGs to show two rows
+
+- The two-minute queue allowance was a flat wait, so a thread wedged in `Show()` failed one window fact every two
+  minutes and a run of ten took twenty. It is now progress-based: the dispatcher stamps whenever it starts a piece of
+  work, and a waiting fact gives up once nothing has started for twenty seconds — the whole queue fails a wedge in that
+  time instead of draining slowly. `WaitForTurn` takes the progress and the limit as arguments so the stalled case is
+  asked without wedging the shared thread the rest of the suite is using, which is what
+  `AQueueThatStartsNothingIsCalledStalled` and `AQueueThatKeepsStartingWorkIsWaitedOn` do.
+- The flag picker's nine seconds, measured rather than guessed: constructing the window is free and laying it out is
+  free, but `Show()` was 23.7 s, because every tile is an `SvgViewbox` and each parses its SVG when the source is set —
+  13 to 40 ms per flag, 305 of them, to show two rows. Also measured: the cost is linear in tiles, not a layout thrash.
+- `FlagTile` now holds the entry and a nullable source; the window gives the viewport its flags on the first layout and
+  half a screen either side on idle and on scroll, and a tile keeps what it has. Opening measured 3.1 s with 63 of 305
+  parsed, against 23.7 s before. `OnlyTheFlagsNearTheViewAreLoaded` requires nothing in the viewport to be blank and not
+  all of them to be loaded; the floor fact now counts `FlagTile` and its budget drops from ninety seconds to thirty,
+  which is five times what the screen costs.
+- The two queue facts are the proof of the change and are paired: one reports progress older than the limit and
+  requires the throw, the other keeps reporting current progress and requires a wait longer than the limit to end in
+  the work's turn rather than a stall. Both were run against the new code; the old shape had no seam to mutate, which
+  is why the stall rule is asked through `WaitForTurn`'s arguments instead. The lazy-load fact would fail against the
+  eager version by reporting all 305 loaded — that is the mutation to run if this is ever reopened.
+- 200 Core + 47 Overlay + 281 Controller (three new) + 16 Setup, 0 warnings; the Controller suite's own wall time fell
+  from about 55 s to 37 s with the picker no longer parsing every flag. 0.53.8.
+
+
 ### 2026-11-29 — The flaky fact was the heaviest window, not the queue
 
 - Found it: five more full-suite runs reproduced the failure once, named this time —

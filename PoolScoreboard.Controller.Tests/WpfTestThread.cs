@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Threading;
 
@@ -29,15 +30,20 @@ internal static class WpfTestThread
     private static readonly Lazy<Dispatcher> Thread = new(Start, LazyThreadSafetyMode.ExecutionAndPublication);
 
     /// <summary>
-    /// How long work may wait for its turn, as distinct from how long it may then take. Every window fact in this
-    /// assembly queues on one dispatcher while xunit runs the classes in parallel, so a fact near the back of the queue
-    /// waits for every window ahead of it — and the 20 s deadline used to cover that wait as well as the work, which is
-    /// how one fact whose own work takes milliseconds failed a full-suite run with "the WPF test thread did not run its
-    /// work within 20s". The wait is bounded at two minutes rather than left open, because a thread wedged by an earlier
-    /// fact never gets to this work at all and every fact queued behind it has to fail in a bounded time instead of
-    /// holding the run open.
+    /// How long the queue may go without starting anything before it is called stalled. This is about progress, not a
+    /// per-fact allowance: a fact near the back of a busy queue may wait a while, so long as the facts ahead of it keep
+    /// starting and finishing. A thread wedged in <c>Show()</c> starts nothing at all, so every fact behind it fails
+    /// within this — where a flat allowance turned one wedge into a fact failing every two minutes.
     /// </summary>
-    private static readonly TimeSpan QueueAllowance = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan StallLimit = TimeSpan.FromSeconds(20);
+
+    /// <summary>When the dispatcher last started a piece of work, which is what tells a waiting fact that the queue
+    /// is moving under it.</summary>
+    private static long _lastStarted = Stopwatch.GetTimestamp();
+
+    private static void MarkStarted() => Interlocked.Exchange(ref _lastStarted, Stopwatch.GetTimestamp());
+
+    private static TimeSpan SinceLastStart() => Stopwatch.GetElapsedTime(Interlocked.Read(ref _lastStarted));
 
     /// <summary>Runs <paramref name="action"/> on the UI thread and waits for it to finish.</summary>
     internal static T Invoke<T>(Func<T> action) => Thread.Value.Invoke(action);
@@ -72,15 +78,19 @@ internal static class WpfTestThread
         var started = new ManualResetEventSlim();
         var operation = Thread.Value.InvokeAsync(() =>
         {
+            MarkStarted();
             started.Set();
             return action();
         });
 
-        if (!started.Wait(QueueAllowance))
-            throw new InvalidOperationException(
-                $"the WPF test thread never got to this work within {QueueAllowance.TotalMinutes:0} minutes, so an earlier fact is holding it");
-
-        started.Dispose();
+        try
+        {
+            WaitForTurn(started);
+        }
+        finally
+        {
+            started.Dispose();
+        }
 
         if (!operation.Task.Wait(timeout))
             throw new InvalidOperationException(
@@ -88,6 +98,30 @@ internal static class WpfTestThread
 
         // Rethrows the work's own exception rather than an AggregateException around it.
         return operation.Task;
+    }
+
+    /// <summary>
+    /// Waits for the work's turn — and no longer than the queue can go without starting anything, because a queue that
+    /// has stopped moving is not going to reach this work at all.
+    /// </summary>
+    internal static void WaitForTurn(ManualResetEventSlim started) => WaitForTurn(started, SinceLastStart, StallLimit);
+
+    /// <summary>
+    /// The same question with the progress and the limit handed in, so it can be asked of a stalled queue without
+    /// wedging the shared thread the rest of the suite is using.
+    /// </summary>
+    internal static void WaitForTurn(ManualResetEventSlim started, Func<TimeSpan> sinceProgress, TimeSpan limit)
+    {
+        var slice = TimeSpan.FromMilliseconds(100);
+
+        while (!started.Wait(slice))
+        {
+            var stalled = sinceProgress();
+
+            if (stalled > limit)
+                throw new InvalidOperationException(
+                    $"the WPF test thread has started no work for {stalled.TotalSeconds:0.0}s (limit {limit.TotalSeconds:0}s), so an earlier fact is holding it");
+        }
     }
 
     private static Dispatcher Start()

@@ -32,7 +32,9 @@
                 </Button.Template>
                 <StackPanel Width="88">
                     <Border Width="64" Height="42" HorizontalAlignment="Center" Background="#0a0a0a" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1">
-                        <svgc:SvgViewbox Source="{Binding PackUri}" Stretch="Uniform" Margin="2" />
+                        <!-- Null until the tile comes near the view: each source is an SVG parsed when it is set, and
+                             all 305 of them at once is what made this window take twenty seconds to open. -->
+                        <svgc:SvgViewbox Source="{Binding Icon}" Stretch="Uniform" Margin="2" />
                     </Border>
                     <TextBlock Text="{Binding Label}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="11"
                                TextWrapping="Wrap" TextAlignment="Center" Margin="0,4,0,0" />
@@ -48,10 +50,10 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer x:Name="FlagsScroller" Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
                 <TextBlock Text="STATES" Style="{StaticResource LabelTextBlockStyle}" FontSize="14" Margin="0,0,0,8" />
-                <ItemsControl ItemsSource="{x:Static flags:FlagCatalog.States}" ItemTemplate="{StaticResource FlagTileTemplate}">
+                <ItemsControl x:Name="StatesList" ItemTemplate="{StaticResource FlagTileTemplate}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <WrapPanel />
@@ -60,7 +62,7 @@
                 </ItemsControl>
 
                 <TextBlock Text="COUNTRIES" Style="{StaticResource LabelTextBlockStyle}" FontSize="14" Margin="0,20,0,8" />
-                <ItemsControl ItemsSource="{x:Static flags:FlagCatalog.Countries}" ItemTemplate="{StaticResource FlagTileTemplate}">
+                <ItemsControl x:Name="CountriesList" ItemTemplate="{StaticResource FlagTileTemplate}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <WrapPanel />
