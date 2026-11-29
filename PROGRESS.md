@@ -304,6 +304,15 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The two stale sweep scripts go
+
+- `width_axis.py` and `width_facts.py` were one-shot patchers from the width-floor commit, kept in the tree after they
+  ran: they rewrite text that no longer exists — a `ControlsPastTheEdge` helper since folded into `Clipped` — and carry
+  their own copy of the right-edge-only rule the sweep no longer holds. Nothing in the docs or the solution names either
+  file, so both are deleted rather than repaired. `docs_width.py`, the same species of patcher, is left alone.
+- 0.52.66 — no code changed; build clean, 0 warnings.
+
+
 ### 2026-11-29 — One message form for both edges
 
 - The review cut `PastTheEdge` to one message shape: the left edge reads "'NEW RACK' starts -380 across the window's
