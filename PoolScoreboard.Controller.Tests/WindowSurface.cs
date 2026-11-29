@@ -148,9 +148,8 @@ internal static class WindowSurface
 
     /// <summary>
     /// Everything a narrow window can cut. A control or a line drawn past either edge of the content, because a grid
-    /// paints a row too wide for it over its neighbours rather than losing it, and a box laid out left of the content is
-    /// off the window as surely as one past its right edge; a text box whose line is wider than the window; and what
-    /// <see cref="OverlongWords" /> finds in the same blocks.
+    /// paints a row too wide for it over its neighbours rather than losing it; a text box whose line is wider than the
+    /// window; and what <see cref="OverlongWords" /> finds in the same blocks.
     /// </summary>
     internal static string[] Clipped(Window window)
     {
@@ -171,19 +170,18 @@ internal static class WindowSurface
     }
 
     /// <summary>
-    /// What a box drawn past the content's edges loses, from whichever side. A control laid out left of the content is
-    /// off the window as surely as one past its right edge — the live screen's footer sits at 0, where a sweep that had
-    /// been asking only about right edges called it contained while its picture showed how close it came.
+    /// The message for each edge of the content a box crosses, or none when it is inside both. Both are asked because a
+    /// box laid out left of the content is off the window as surely as one past its right edge — the live screen's
+    /// footer sits flush at 0, the side the sweep had called contained without asking.
     /// </summary>
-    private static string[] PastTheEdge(string caption, Rect box, double width) =>
-    [
-        .. box.Right > width + 0.5
-            ? new[] { $"{caption} ends {Math.Round(box.Right)} across the window's {Math.Round(width)} wide content" }
-            : [],
-        .. box.Left < -0.5
-            ? new[] { $"{caption} starts {Math.Round(box.Left)} in the window's {Math.Round(width)} wide content, so it is off the left edge" }
-            : [],
-    ];
+    private static IEnumerable<string> PastTheEdge(string caption, Rect box, double width)
+    {
+        if (box.Right > width + 0.5)
+            yield return $"{caption} ends {Math.Round(box.Right)} across the window's {Math.Round(width)} wide content";
+
+        if (box.Left < -0.5)
+            yield return $"{caption} starts {Math.Round(box.Left)} across the window's {Math.Round(width)} wide content";
+    }
 
     /// <summary>
     /// Words too long for the box that wraps them. Wrapping breaks between words and not inside one, so such a word is

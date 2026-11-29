@@ -309,9 +309,8 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   against the cell's own width, one message naming both numbers and the name that no longer fits. They run over two shared helpers: `AtItsNarrowest` sets the width from `MinWidth` and
   refuses a window without one, and `Clipped` reports what a narrow window cuts — a control or a line drawn past either
   edge of the content, because one laid out at a negative offset is off the window as surely as one past its right edge
-  (the live screen's footer sits flush at 0, which is why the sweep asks both), and a word too long for the box it wraps
-  in, which paints past that box without widening it, while text that trims on purpose (a long name in a table cell) is
-  left alone. `WindowFloorTests` stays a height guard on purpose: a
+  (the live screen's footer sits flush at 0), and a word too long for the box it wraps in, which paints past that box
+  without widening it, while text that trims on purpose (a long name in a table cell) is left alone. `WindowFloorTests` stays a height guard on purpose: a
   width floor is only owed by a screen whose content has a fixed width, so requiring one everywhere would invent
   numbers for the two windows that need none. Proved by removing each of the three `MinWidth`s in turn, which fails the
   fact that owns it, and by removing Records' `MinHeight`, which still fails the height guard.
