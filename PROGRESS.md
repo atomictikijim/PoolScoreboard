@@ -308,6 +308,23 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — One data-folder rule, pinned and shared with the uninstaller
+
+- The rule the launch check depends on was only ever exercised by launching the app, and the uninstaller still asked
+  the shell separately for the folder it offers to delete — so a process started with its own `APPDATA` would have had
+  the app write to one folder while the uninstall offered to delete another. It is now
+  `PoolScoreboard.Core.Persistence.AppDataFolder`, in Core because the app and the setup both need to agree about it;
+  the Controller's own copy is gone, its five stores and the log take the root from Core, and `InstallLocations`
+  (which is what the uninstaller deletes) does too.
+- Pinned by three facts in Core.Tests rather than by exporting `APPDATA`: the rule takes both candidate folders as
+  arguments, so set, unset and empty are all asked without a process-wide variable that would race every other test
+  class building a store in the same second. What the live `Root` reads is proved end to end by the packaging check,
+  which lists the operator's own folder around the launch and fails if it changed.
+- Proved by removing the override: `RootFor` returning the shell folder always fails "AnAppDataTheProcessWasStartedWithWins"
+  and leaves the other two green, then restored and cmp-checked.
+- 200 Core + 47 Overlay + 278 Controller + 9 Setup, 0 warnings. 0.53.3.
+
+
 ### 2026-11-29 — A release proves the app starts and serves
 
 - The packaging check proved the download installs and removes itself, and nothing more: a build whose overlay never

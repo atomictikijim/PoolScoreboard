@@ -448,12 +448,17 @@ running the app. `OverlayHostRunner.Start` returns null when the host cannot bin
   and a second launch sets a named event so the running window comes to the front, logs that it is exiting and
   shuts down before restoring or saving the profile — a duplicate must never write defaults over the running
   instance's `settings.json`/`roster.json`.
-- Everything the app saves lives under one root, `Persistence/AppDataFolder.Root`: `%APPDATA%\PoolScoreboard` as the
-  shell reports it, or as the `APPDATA` variable names it when the process was started with one. The variable is
+- Everything the app saves lives under one root, `PoolScoreboard.Core.Persistence.AppDataFolder`: `%APPDATA%\PoolScoreboard`
+  as the shell reports it, or as the `APPDATA` variable names it when the process was started with one. The variable is
   honoured because `Environment.GetFolderPath` asks the shell and ignores it, so a launch that names its own data folder
   - the packaging check starts the app on a temp one, so the check never opens the operator's settings - would otherwise
-  write into the operator's. With nothing set the two are the same folder. Its five stores, the icon folders and
-  `controller.log` all take the root from there rather than each combining the path again.
+  write into the operator's. With nothing set the two are the same folder. It lives in Core because two programs need
+  to agree: the Controller's five stores, the icon folders and `controller.log` take the root from there, and so does
+  the setup's uninstall, which offers to delete that folder — two copies of the rule would eventually mean an
+  uninstall that says it removed the saved data and did not. `RootFor(appDataVariable, shellFolder)` is the rule with
+  both folders handed in, which is how it is pinned in Core.Tests without exporting a process-wide variable the
+  parallel suite would share; `Root` is the single place the environment is read, and the packaging check proves that
+  end to end.
 - `Persistence/OperatorSettingsStore` reads/writes `%AppData%\PoolScoreboard\settings.json` plus the
   end-cap icon files; the saved profile carries the overlay port as well as the look and the last players. `App`
   applies the saved profile before the window exists and saves on a 750 ms debounce and on exit. The two steps that

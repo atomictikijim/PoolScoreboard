@@ -1,4 +1,6 @@
 using System.IO;
+using PoolScoreboard.Core.Persistence;
+
 namespace PoolScoreboard.Setup;
 
 /// <summary>
@@ -75,7 +77,7 @@ internal sealed class InstallLocations
         Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.Programs),
             $"{Installer.ProductName}.lnk"),
-        Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            Installer.ProductName));
+        // The app's own rule, from Core, so the folder an uninstall offers to delete is the folder the app wrote to
+        // even when the process was started with its own %APPDATA%.
+        AppDataFolder.Root);
 }

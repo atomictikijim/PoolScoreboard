@@ -29,6 +29,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- For AppDataFolder, the app's rule for where its saved data lives: the uninstall offers to delete that folder,
+         and the offer has to name the one the app really wrote to. -->
+    <ProjectReference Include="..\PoolScoreboard.Core\PoolScoreboard.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The install engine and its seams are internal: their tests live in a separate project so they can point
          every folder at a temp tree. -->
     <InternalsVisibleTo Include="PoolScoreboard.Setup.Tests" />
