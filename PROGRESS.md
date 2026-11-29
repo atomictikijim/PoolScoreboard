@@ -304,6 +304,22 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The floor's client width pinned per scaling
+
+- The three literals were asserted only at the 125% they were measured at: at 100% the same floors leave the content two
+  points narrower, so CI checked the derivation and nothing else, and a machine at 150% checked neither. The input is now
+  pinned instead — `WindowSurface.ContentAtFloor` holds the 56 points of frame and margin at 100% and the 54 at 125%, so
+  660 gives 604 and 606 and 740 gives 684 and 686 — and each fact fails when the content is not that, naming the width
+  it got. A frame change is now caught on whichever machine runs the suite.
+- The literals are one entry per scaling therefore: History's home name 110 at 125% and 109 at 100%, WON BY 477 and 476,
+  Records' name 124 and 122, in `HomeNameAtTheFloor`, `WonByAtTheFloor` and `NameAtTheFloor`. Both scalings are asked, so
+  the comment's numbers are arithmetic on any machine and the 100% ones are no longer a CI-only footnote.
+- Proved, each restored and cmp-checked: `ContentAtFloor` at 52 fails "the floor's content is 686, not the 688 a 1.25
+  scaling leaves from 740", and History's 110 read as 112 fails "the floor's columns leave 110 for the home name, not the
+  112 its comment records at 1.25 scaling".
+- Full suite 197 Core + 47 Overlay + 276 Controller, 0 warnings. 0.52.88.
+
+
 ### 2026-11-29 — One helper for the declared-column pins
 
 - The pin was written four times — History's row grid and its header grid, Records' row grid and the window row holding

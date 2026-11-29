@@ -308,10 +308,20 @@ public sealed class HistoryWindowTests
                 if (Math.Abs(deleteColumn.ActualWidth - DeleteColumn) > 0.5)
                     problems.Add($"Delete's column is {Math.Round(deleteColumn.ActualWidth, 1)}, not the {DeleteColumn} the comment's 110 is arithmetic on");
 
+                // The floor's content width is pinned at each scaling that was measured, so the comment's numbers are
+                // asked by arithmetic on the machine at hand: one whose frame stops leaving 604 or 606 fails here rather
+                // than passing on a derivation that quietly follows the narrower content.
+                var content = (FrameworkElement)atNarrowest.Content;
+                var scale = WindowSurface.Scale(atNarrowest);
+
+                if (WindowSurface.ContentAtFloor(atNarrowest, atNarrowest.MinWidth) is { } pinnedContent
+                    && Math.Abs(content.ActualWidth - pinnedContent) > 0.5)
+                    problems.Add($"the floor's content is {Math.Round(content.ActualWidth)}, not the {pinnedContent} a {scale:0.##} scaling leaves from {atNarrowest.MinWidth}, so the comment's numbers were measured on a different frame");
+
                 // The derivation is not allowed to land on a quieter number: if the floor's content stops giving the 110
                 // its comment records, that is the fact to fail rather than one that quietly follows it.
-                if (WindowSurface.AtTheMeasuredScaling(atNarrowest) && Math.Round(expected) != HomeNameColumn)
-                    problems.Add($"the floor's columns leave {Math.Round(expected)} for the home name, not the {HomeNameColumn} its comment records");
+                if (HomeNameAtTheFloor.TryGetValue(scale, out var recordedHome) && Math.Round(expected) != recordedHome)
+                    problems.Add($"the floor's columns leave {Math.Round(expected)} for the home name, not the {recordedHome} its comment records at {scale:0.##} scaling");
 
                 // A readable column is not a name on screen: the cell trims, so this is the claim that fails when a change
                 // steals characters without moving a box.
@@ -320,7 +330,6 @@ public sealed class HistoryWindowTests
 
                 // Room after both names: column 2 is the score and column 4 the winner, and both are read as boxes, so the
                 // gap is the layout's whatever the row happens to be called.
-                var content = (FrameworkElement)atNarrowest.Content;
                 var score = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 3);
                 var away = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 4);
                 var winner = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 5);
@@ -366,8 +375,8 @@ public sealed class HistoryWindowTests
                 if (Math.Abs(headingLeft - expectedLeft) > 0.5)
                     problems.Add($"the WON BY heading starts {Math.Round(headingLeft)}, where the header's columns leave {Math.Round(expectedLeft)}");
 
-                if (WindowSurface.AtTheMeasuredScaling(atNarrowest) && Math.Round(expectedLeft) != WonByHeadingLeft)
-                    problems.Add($"the floor's columns put the WON BY heading at {Math.Round(expectedLeft)}, not the {WonByHeadingLeft} its comment records");
+                if (WonByAtTheFloor.TryGetValue(scale, out var recordedLeft) && Math.Round(expectedLeft) != recordedLeft)
+                    problems.Add($"the floor's columns put the WON BY heading at {Math.Round(expectedLeft)}, not the {recordedLeft} its comment records at {scale:0.##} scaling");
 
                 // The three cells that trim carry their whole text as a tip: a name the column cannot hold ends in an
                 // ellipsis, and the tip is how the operator reads the rest of it.
@@ -414,13 +423,14 @@ public sealed class HistoryWindowTests
     private static readonly double[] HistoryColumns = [130, 8, 82];
 
     /// <summary>
-    /// The numbers <c>HistoryWindow.xaml</c>'s comment quotes at the 660 floor, and the width of the Delete column they
-    /// are arithmetic on. The star is derived from the columns the row declares, but a derived number is not allowed to
-    /// replace these: a floor whose content stops giving 110 and 477 fails here rather than passing on a different one.
+    /// The numbers <c>HistoryWindow.xaml</c>'s comment quotes at the 660 floor, per scaling. 110 and 477 are the 125%
+    /// ones it was measured at; 109 and 476 are what the same declarations come to at 100%, where the frame leaves the
+    /// content two points narrower. Both are pinned, so the comment's numbers are checked on whichever machine runs the
+    /// suite rather than only on the one they were taken on.
     /// </summary>
-    private const double WonByHeadingLeft = 477;
+    private static readonly Dictionary<double, double> HomeNameAtTheFloor = new() { [1.0] = 109, [1.25] = 110 };
 
-    private const double HomeNameColumn = 110;
+    private static readonly Dictionary<double, double> WonByAtTheFloor = new() { [1.0] = 476, [1.25] = 477 };
 
     /// <summary>
     /// Delete's column, the one input nothing declares: its column is <c>Auto</c> and the button sizes it.

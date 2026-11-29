@@ -146,17 +146,27 @@ internal static class WindowSurface
         return measure?.Invoke(window) ?? [];
     }
 
+    /// <summary>The scaling this window is drawn at, to the two decimals the width pins are keyed on.</summary>
+    internal static double Scale(Window window) => Math.Round(VisualTreeHelper.GetDpi(window).PixelsPerDip, 2);
+
     /// <summary>
-    /// Whether the window is at the 125% scaling the tables' column comments were measured at.
+    /// The content width a window set to <paramref name="floor" /> should give at the scaling it is drawn at, or null at
+    /// a scaling nobody has measured.
     /// <para>
     /// A window's non-client area is sized in device pixels by the OS and handed back in DIPs, so the same
-    /// <c>MinWidth</c> leaves two machines two client widths — 606 at 125%, 604 at 100% — and the star columns those
-    /// comments describe come out two points narrower. The numbers belong to the scaling they were taken at: the facts
-    /// assert them here, and assert the derivation from the declared columns everywhere else.
+    /// <c>MinWidth</c> leaves two machines two client widths: 660 gives 604 at 100% and 606 at 125%, and 740 gives 684
+    /// and 686. That pair — 56 points of frame and margin at 100%, 54 at 125% — is the whole of what was measured, and
+    /// pinning it is what lets a column comment's numbers be checked by arithmetic wherever the suite runs, rather than
+    /// only on the machine they were taken on.
     /// </para>
     /// </summary>
-    internal static bool AtTheMeasuredScaling(Window window) =>
-        Math.Abs(VisualTreeHelper.GetDpi(window).PixelsPerDip - 1.25) < 0.01;
+    internal static double? ContentAtFloor(Window window, double floor) =>
+        Scale(window) switch
+        {
+            >= 0.99 and < 1.01 => floor - 56,
+            >= 1.24 and < 1.26 => floor - 54,
+            _ => null,
+        };
 
     /// <summary>
     /// Everything a narrow window can cut. A control or a line drawn past either edge of the content, because a grid

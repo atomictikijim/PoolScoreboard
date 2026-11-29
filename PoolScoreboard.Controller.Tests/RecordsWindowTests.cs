@@ -16,10 +16,11 @@ namespace PoolScoreboard.Controller.Tests;
 public sealed class RecordsWindowTests
 {
     /// <summary>
-    /// The width <c>RecordsWindow.xaml</c>'s comment records at the 740 floor (measured 123.6). The name column is derived
-    /// from the row's declarations, but not so that a different number could take this one's place.
+    /// The width <c>RecordsWindow.xaml</c>'s comment records at the 740 floor (measured 123.6), per scaling: 124 at the
+    /// 125% it was measured at, and 122 at 100%, where the frame leaves the content two points narrower. The name column
+    /// is derived from the row's declarations, but not so that a different number could take these ones' place.
     /// </summary>
-    private const double NameColumn = 124;
+    private static readonly Dictionary<double, double> NameAtTheFloor = new() { [1.0] = 122, [1.25] = 124 };
 
     private static readonly DateTimeOffset At = new(2026, 11, 27, 21, 30, 0, TimeSpan.FromHours(1));
 
@@ -300,11 +301,20 @@ public sealed class RecordsWindowTests
                 if (Math.Abs(cell.ActualWidth - expected) > 0.5)
                     problems.Add($"the name column is {Math.Round(cell.ActualWidth)}, where the row's own columns leave {Math.Round(expected)}");
 
+                // The floor's content width is pinned at each scaling that was measured, so the comment's numbers are
+                // asked by arithmetic on the machine at hand: one whose frame stops leaving 684 or 686 fails here rather
+                // than passing on a derivation that quietly follows the narrower content.
+                var content = (FrameworkElement)atNarrowest.Content;
+                var scale = WindowSurface.Scale(atNarrowest);
+
+                if (WindowSurface.ContentAtFloor(atNarrowest, atNarrowest.MinWidth) is { } pinnedContent
+                    && Math.Abs(content.ActualWidth - pinnedContent) > 0.5)
+                    problems.Add($"the floor's content is {Math.Round(content.ActualWidth)}, not the {pinnedContent} a {scale:0.##} scaling leaves from {atNarrowest.MinWidth}, so the comment's numbers were measured on a different frame");
+
                 // The derivation is not allowed to land on a quieter number: a floor that stops giving the 124 the comment
-                // records fails here rather than passing on whatever it does give — at the scaling that number belongs
-                // to, with the derivation the claim elsewhere (see <see cref="WindowSurface.AtTheMeasuredScaling"/>).
-                if (WindowSurface.AtTheMeasuredScaling(atNarrowest) && Math.Round(expected) != NameColumn)
-                    problems.Add($"the floor's columns leave {Math.Round(expected)} for the name, not the {NameColumn} its comment records");
+                // records fails here rather than passing on whatever it does give.
+                if (NameAtTheFloor.TryGetValue(scale, out var recordedName) && Math.Round(expected) != recordedName)
+                    problems.Add($"the floor's columns leave {Math.Round(expected)} for the name, not the {recordedName} its comment records at {scale:0.##} scaling");
 
                 // Readable is not the same as on screen: the cell trims, so a width change can steal characters without
                 // moving a box.
@@ -313,7 +323,6 @@ public sealed class RecordsWindowTests
 
                 // And room after it: column 2 of the row is the PLAYED count, and the two boxes must not meet. Both are
                 // read as boxes, so the gap is the layout's whatever the row is called.
-                var content = (FrameworkElement)atNarrowest.Content;
                 var count = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 2);
                 var nameRight = WindowSurface.Bounds(cell, content).Right;
                 var countLeft = WindowSurface.Bounds(count, content).Left;

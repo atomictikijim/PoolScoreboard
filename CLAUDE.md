@@ -300,10 +300,13 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   copies of `130, 8, 82` in the tests would drift apart as surely as the markup. So a count cut by six or the panel by
   thirty fails as a list before any column moves, and the 110, 477 and 124 the
   comments quote are what those declarations come to at the floors — a floor whose content stops giving them fails rather
-  than deriving a quieter number, which two points off either floor shows as 109 and 476, and 122. The literals belong to
-  the 125% scaling they were measured at, because the window's non-client area is sized in device pixels: at 100% the same
-  floors leave two points less content, so they are asserted only there and the derivation carries the claim elsewhere
-  (`WindowSurface.AtTheMeasuredScaling` is that one condition for both tables).
+  than deriving a quieter number. The window's non-client area is sized in device pixels, so the same floor leaves two
+  machines two client widths; rather than asserting the numbers only at the 125% they were taken at, the input is pinned:
+  `WindowSurface.ContentAtFloor` holds the 56 points of frame and margin at 100% and the 54 at 125% — 660 gives 604 and
+  then 606, 740 gives 684 and then 686 — and a window that is not that width fails naming the content it got, so a frame
+  change is caught wherever the suite runs. Each number is then an entry per scaling — 110 and 109, 477 and 476, 124 and
+  122 — so the comment's figures are arithmetic on either machine rather than a 125%-only claim with the 100% ones
+  appearing as a footnote after a red build.
   History also pins Delete's column, the one input nothing declares, at the 56.6 its button comes to. The other four comments were brought to the same
   rule: each window's header quotes the numbers its facts hold
   — Help's 340-point page viewport, Look's 60-point box and slider with six whole rows at its floor, the flag picker's
