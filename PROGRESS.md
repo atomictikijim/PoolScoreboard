@@ -304,6 +304,20 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — History's names get the gutter too
+
+- `HOME` and `AWAY` each carry `Margin="0,3,8,3"`, the same 8 points Records' name took. The narrow fact holds both gaps
+  to `WindowSurface.MinimumGutter` (6) — home cell to SCORE, and away cell to WON BY — which Records' fact now shares
+  instead of keeping its own literal.
+- No floor move: 8 points off a 109.8 column leaves 101.8, over the 100 the fact asks. The names ellipsise a character
+  earlier at 660 ("Alexandra Long…"), and the pictures show the score and the winner's name clear of them at both 660
+  and 780.
+- Proved three ways, each reverted cmp-clean and rebuilt: both margins removed reports both faults ("the home name cell
+  ends 240 across and the SCORE cell starts 240 …; the away name cell ends 440 across and the WON BY cell starts 440 …"),
+  the away margin alone reports only the second, and the committed window passes.
+- 0.52.54 — 197 Core + 47 Overlay + 260 Controller, 0 warnings.
+
+
 ### 2026-11-29 — History drawn at 660 and 780
 
 - `RecordsWindowShots.Shot` lost the `Name` field nothing read.

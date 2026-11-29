@@ -525,8 +525,8 @@ still on it, and the flag picker with the STATES heading and two whole rows of f
 Narrowed, Records stops while a name in its table still reads as a name — sixteen characters of one down the name
 column, a long one ending in an ellipsis with clear space before the PLAYED count, and both head-to-head pickers beside
 it — and History while each match's two names still read,
-sixteen characters of each, with every **Delete** and **WON BY** inside the window and the sentence above the list
-wrapped onto two lines rather than cut off, the main window with the whole setup table still on it, and Help stopping
+fifteen characters of each with clear space before the score and before the winner's name, every **Delete** and
+**WON BY** inside the window and the sentence above the list wrapped onto two lines rather than cut off, the main window with the whole setup table still on it, and Help stopping
 with its page beside the nav still a column you can read — lines of around sixty characters rather than three words —
 while the flag picker goes narrower still, its tile grid giving way rather than anything being cut off. Before the
 readability pass, History's floor left four characters of a name and Records' one; nothing was cut off, and nothing on

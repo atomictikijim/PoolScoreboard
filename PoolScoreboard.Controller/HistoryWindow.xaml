@@ -6,7 +6,9 @@
     Narrow: a row keeps its fixed columns — 130 for the time, 90 for the score, the Delete button — and the three stars
     between them split what is left, so a narrow window takes the two name columns first. At the 420 first set they were
     30 points, four characters of a name: nothing painted outside the window, and no name inside it either. 660 gives
-    them 110, sixteen characters, and puts Delete (331) and the WON BY label (408) far inside the edge they set.
+    them 110, sixteen characters, and puts Delete (331) and the WON BY label (408) far inside the edge they set. Each
+    name cell has 8 points after it: the columns are flush, so a name that fills its cell would otherwise run into the
+    score, and the away name into the winner's. That leaves the names 102 here, still over the 100 they are held to.
 -->
 <Window x:Class="PoolScoreboard.Controller.HistoryWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -121,9 +123,13 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding When}" Style="{StaticResource HistoryCellStyle}"
                                                Foreground="{StaticResource TextSecondaryBrush}" />
-                                    <TextBlock Grid.Column="1" Text="{Binding Home}" Style="{StaticResource HistoryCellStyle}" />
+                                    <!-- Eight points after each name: the columns are flush, so a name that fills its cell runs
+                                         into the score, and the away name into the winner's, with nothing between them. -->
+                                    <TextBlock Grid.Column="1" Text="{Binding Home}"
+                                               Style="{StaticResource HistoryCellStyle}" Margin="0,3,8,3" />
                                     <TextBlock Grid.Column="2" Text="{Binding Score}" Style="{StaticResource HistoryCellStyle}" />
-                                    <TextBlock Grid.Column="3" Text="{Binding Away}" Style="{StaticResource HistoryCellStyle}" />
+                                    <TextBlock Grid.Column="3" Text="{Binding Away}"
+                                               Style="{StaticResource HistoryCellStyle}" Margin="0,3,8,3" />
                                     <TextBlock Grid.Column="4" Text="{Binding Winner}" Style="{StaticResource HistoryCellStyle}"
                                                Foreground="{StaticResource AccentBrush}" />
                                     <Button Grid.Column="5" Content="Delete" Tag="{Binding}" Click="DeleteMatch_Click"

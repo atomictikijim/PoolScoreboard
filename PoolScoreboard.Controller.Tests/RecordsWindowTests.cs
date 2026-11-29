@@ -265,7 +265,7 @@ public sealed class RecordsWindowTests
                 var nameRight = WindowSurface.Bounds(cell, content).Right;
                 var countLeft = WindowSurface.Bounds(count, content).Left;
 
-                return countLeft - nameRight < 6
+                return countLeft - nameRight < WindowSurface.MinimumGutter
                     ? new[] { $"the name cell ends {Math.Round(nameRight)} across and the PLAYED cell starts {Math.Round(countLeft)}, so a name that fills it reads as one word with the count" }
                     : [];
             }));

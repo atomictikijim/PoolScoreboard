@@ -19,6 +19,12 @@ internal static class WindowSurface
     internal const double ReadableNameWidth = 100;
 
     /// <summary>
+    /// How much clear space a cell owes its neighbour before the two read as one word: the margin these rows set, less
+    /// what sub-pixel layout can take.
+    /// </summary>
+    internal const double MinimumGutter = 6;
+
+    /// <summary>
     /// Builds the window, shows it so its tree loads and its templates run, and hands it to <paramref name="read" /> a
     /// layout later. <paramref name="prepare" /> runs before it is shown, where a binding has to be in place by the
     /// time the tree loads.

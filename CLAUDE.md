@@ -239,8 +239,11 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   `MinWidth="660"`: a row keeps fixed columns — 130 for the time, 90 for the score, Delete — and splits the rest between
   three stars, so the two name columns are what a narrow window takes first. At the 420 first set, chosen for Delete's
   276 and the WON BY label's 408, they were 30 points, four characters of a name: nothing outside the edge, and no name
-  inside it either. 660 gives them 110, sixteen characters, and puts both of those measurements far inside. The subtitle
-  above the list still wraps rather than being cut at about 457. `RecordsWindow` has `MinWidth="740"` on the same
+  inside it either. 660 gives them 110, sixteen characters, and puts both of those measurements far inside. Each name cell also has 8
+  points after it: the row's columns are flush, so a name that fills its cell ran into the score — and the away name
+  into the winner's — with nothing between them, which only the ellipsis hid for the seeded names. That leaves the names
+  102 at the floor, over the 100 they are held to, so the gutter cost no floor. The subtitle above the list still wraps
+  rather than being cut at about 457. `RecordsWindow` has `MinWidth="740"` on the same
   argument: its name column is the star against four count columns, a 330-point head-to-head panel and the 24 beside it,
   so the name column is the content less 562 — 124 at that floor, of which the 8-point margin after each name leaves 116.
   That margin is the pictures' doing: without it a name that fills its column ran straight into the PLAYED count and
@@ -412,8 +415,9 @@ on the port the overlay was really served on rather than the default or a value 
   read back before each PNG (the seeded home name in the first row and a name column at least
   `WindowSurface.ReadableNameWidth`, the row's five headers, no word past its box) and checked to differ on the axis
   asked for. Its record also carries, and asserts nothing about, the distance from the home cell to the SCORE cell and
-  from AWAY to WON BY: both are 0 at 660 and at 780, which the ellipsis hides for the seeded names and a name that fits
-  its column exactly would show.
+  from AWAY to WON BY: both were 0 at 660 and at 780 before the margin, which the ellipsis hid for the seeded names and
+  a name that fits its column exactly showed; the margin makes them 8 and the narrow fact holds them to
+  `WindowSurface.MinimumGutter`.
 - **Records**, beside History on the top bar, is the archive read for a question rather than a list: a row per
   name that has played (matches, won, lost, win %) from `MatchArchive.PlayerRecords()`, and a head-to-head
   between two picks — "Alice 1 – 1 Bob", how many matches, and how the last of them went — from

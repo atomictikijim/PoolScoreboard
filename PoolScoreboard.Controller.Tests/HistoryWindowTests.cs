@@ -249,8 +249,11 @@ public sealed class HistoryWindowTests
     /// The window narrowed, which nothing had checked, and then narrowed further than containment asks: a window wide
     /// enough to paint every column inside its edge still gave the names 30 points — four characters — because the row's
     /// three stars split what its fixed columns leave. What is asked here is that a name can be read: 100 points, about
-    /// fifteen characters at 13px. Delete and the WON BY label, the earlier measurements at 331 and 408, are far inside
-    /// the edge at this floor, which is why the claim is the name rather than the edge.
+    /// fifteen characters at 13px, and that both names have clear space beside them: the home name 6 points before the
+    /// score, the away name 6 before the winner's. The row's columns are flush, so a name that fills its cell would
+    /// otherwise meet the next one with nothing between them, which is what the pictures at 660 and 780 showed. Delete
+    /// and the WON BY label, the earlier measurements at 331 and 408, are far inside the edge at this floor, which is
+    /// why the claim is the name rather than the edge.
     /// </summary>
     [Fact]
     public void TheMatchRowsKeepAReadableNameInANarrowWindow()
@@ -271,9 +274,27 @@ public sealed class HistoryWindowTests
                 var home = ((HistoryMatch)list.Items[0]).Home;
                 var name = WindowSurface.TextBlocks(row).First(block => block.Text == home);
 
-                return name.ActualWidth < WindowSurface.ReadableNameWidth
-                    ? new[] { $"the home name gets {Math.Round(name.ActualWidth)} points, under the {WindowSurface.ReadableNameWidth} a fifteen-character name needs at 13px" }
-                    : [];
+                if (name.ActualWidth < WindowSurface.ReadableNameWidth)
+                    return new[] { $"the home name gets {Math.Round(name.ActualWidth)} points, under the {WindowSurface.ReadableNameWidth} a fifteen-character name needs at 13px" };
+
+                // Room after both names: column 2 is the score and column 4 the winner, and both are read as boxes, so the
+                // gap is the layout's whatever the row happens to be called.
+                var content = (FrameworkElement)atNarrowest.Content;
+                var score = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 2);
+                var away = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 3);
+                var winner = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 4);
+
+                var problems = new List<string>();
+
+                var nameToScore = WindowSurface.Bounds(score, content).Left - WindowSurface.Bounds(name, content).Right;
+                if (nameToScore < WindowSurface.MinimumGutter)
+                    problems.Add($"the home name cell ends {Math.Round(WindowSurface.Bounds(name, content).Right)} across and the SCORE cell starts {Math.Round(WindowSurface.Bounds(score, content).Left)}, so a name that fills it reads as one word with the score");
+
+                var awayToWinner = WindowSurface.Bounds(winner, content).Left - WindowSurface.Bounds(away, content).Right;
+                if (awayToWinner < WindowSurface.MinimumGutter)
+                    problems.Add($"the away name cell ends {Math.Round(WindowSurface.Bounds(away, content).Right)} across and the WON BY cell starts {Math.Round(WindowSurface.Bounds(winner, content).Left)}, so the two names read as one");
+
+                return problems.ToArray();
             }));
 
         Assert.True(problems.Length == 0, string.Join("; ", problems));
