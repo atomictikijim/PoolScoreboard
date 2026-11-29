@@ -29,6 +29,13 @@ namespace PoolScoreboard.Controller.Tests;
 /// says which one is. The name is the calling method's — <c>[CallerMemberName]</c> — so the fact is named without
 /// being asked to describe itself.
 /// </para>
+/// <para>
+/// A wedge is told once and then costs the grace, not the turn limit. One fact sitting out its whole turn limit proves
+/// the thread is not coming back; the facts behind it are not the ones to prove it again, so they wait
+/// <see cref="WedgeGrace"/> for the thread to recover and then fail at once, naming the work the first fact failed on.
+/// The wedge is forgotten the moment the thread goes idle, so a <c>Show()</c> that was merely very slow costs the
+/// grace and nothing else.
+/// </para>
 /// </summary>
 internal static class WpfTestThread
 {
@@ -57,8 +64,14 @@ internal static class WpfTestThread
     private static readonly TimeSpan TurnLimit = TimeSpan.FromSeconds(120);
 
     /// <summary>
+    /// How long a fact waits for a thread another fact has already reported wedged — long enough for a slow
+    /// <c>Show()</c> to come back, short enough that a run does not pay the turn limit once per fact behind it.
+    /// </summary>
+    private static readonly TimeSpan WedgeGrace = TimeSpan.FromSeconds(2);
+
+    /// <summary>
     /// How long the thread is given to answer a probe queued behind whatever a fact left, which is the check that a
-    /// window fact closed the door behind it. Short next to any budget here, and only ever paid when something is wrong.
+    /// window fact closed the door behind it.
     /// </summary>
     private static readonly TimeSpan DrainLimit = TimeSpan.FromSeconds(5);
 
@@ -69,17 +82,37 @@ internal static class WpfTestThread
     /// <summary>How many pieces of work are inside the dispatcher right now.</summary>
     private static int _running;
 
-    /// <summary>What that work is, for a failure that has to name it: the method that asked for it.</summary>
-    private static string? _current;
-
-    /// <summary>When that work started, so a message can say how long it has been in there.</summary>
-    private static long _runningSince = Stopwatch.GetTimestamp();
+    /// <summary>
+    /// How many callers are waiting for a turn. A caller that finishes while another is still waiting is queued work, not
+    /// leftover work — the idle check is about a fact that stopped waiting and left something behind, so it stands down
+    /// while anyone else is in this queue.
+    /// </summary>
+    private static int _waiting;
 
     /// <summary>
-    /// The last piece of work seen, kept after it finishes: work that a probe finds still queued has no name of its own
-    /// by the time the probe returns, and the one before it is the answer.
+    /// The work inside the dispatcher, name and start together in one object: a reader on another thread gets both or
+    /// neither, so no message can name one fact's work and quote another's clock. Swapped by
+    /// <see cref="MarkStarted"/> and cleared by <see cref="MarkFinished"/>, both on the dispatcher.
     /// </summary>
-    private static string? _lastWork;
+    private static Work? _current;
+
+    /// <summary>The last work seen, kept after it finishes: work that a probe finds still queued has no name of its
+    /// own by the time the probe returns, and the one before it is the answer.</summary>
+    private static Work? _lastWork;
+
+    /// <summary>
+    /// The work an earlier fact reported as wedged, or null. Set by the fact whose turn ran out and cleared the moment
+    /// the thread goes idle again, so it only ever describes a wedge still in progress.
+    /// </summary>
+    private static string? _wedge;
+
+    /// <summary>One piece of work as a reader outside the dispatcher sees it: an immutable pair, published whole.</summary>
+    private sealed class Work(string? name)
+    {
+        internal string? Name { get; } = name;
+
+        internal long StartedAt { get; } = Stopwatch.GetTimestamp();
+    }
 
     /// <summary>What a waiting fact can see of the queue, with the work's name when there is work to name.</summary>
     internal readonly record struct QueueState(
@@ -90,31 +123,40 @@ internal static class WpfTestThread
 
     internal static QueueState State()
     {
-        var running = Volatile.Read(ref _running) > 0;
+        var sinceStart = Stopwatch.GetElapsedTime(Interlocked.Read(ref _lastStarted));
 
-        return new QueueState(
-            Stopwatch.GetElapsedTime(Interlocked.Read(ref _lastStarted)),
-            running,
-            running ? _current : null,
-            running ? Stopwatch.GetElapsedTime(Interlocked.Read(ref _runningSince)) : TimeSpan.Zero);
+        // The count says whether anything is in flight; the record says what. Between the decrement and the clear a
+        // reader can see the count at zero with a name still standing, which only ever costs a message its precision.
+        if (Volatile.Read(ref _running) == 0)
+            return new QueueState(sinceStart, false, null, TimeSpan.Zero);
+
+        var work = Volatile.Read(ref _current);
+
+        return work is null
+            ? new QueueState(sinceStart, true, null, TimeSpan.Zero)
+            : new QueueState(sinceStart, true, work.Name, Stopwatch.GetElapsedTime(work.StartedAt));
     }
+
+    /// <summary>The work an earlier fact gave up on, while it is still holding the thread.</summary>
+    internal static string? Wedge => Volatile.Read(ref _wedge);
 
     private static void MarkStarted(string? work)
     {
+        Interlocked.Exchange(ref _current, new Work(work));
         Interlocked.Increment(ref _running);
         Interlocked.Exchange(ref _lastStarted, Stopwatch.GetTimestamp());
-        Interlocked.Exchange(ref _runningSince, Stopwatch.GetTimestamp());
-
-        // The last write wins, which is right for one thread doing one thing at a time.
-        _current = work;
     }
 
     private static void MarkFinished()
     {
-        Interlocked.Exchange(ref _lastWork, _current);
+        if (Volatile.Read(ref _current) is { } finished)
+            Interlocked.Exchange(ref _lastWork, finished);
 
         if (Interlocked.Decrement(ref _running) == 0)
-            _current = null;
+        {
+            Interlocked.Exchange(ref _current, null);
+            Volatile.Write(ref _wedge, null);
+        }
     }
 
     /// <summary>Runs <paramref name="action"/> on the UI thread and waits for it to finish.</summary>
@@ -153,7 +195,8 @@ internal static class WpfTestThread
     /// <summary>
     /// Waits in two parts, because the two waits are about different faults: first for a turn, which is the queue's
     /// business and bounded only by <see cref="TurnLimit" />, then for the work, which is where a UI thread wedged in
-    /// <c>Show()</c> shows up and which is the only wait <paramref name="timeout" /> is spent on.
+    /// <c>Show()</c> shows up and which is the only wait <paramref name="timeout" /> is spent on. The idle check that
+    /// follows is what makes a fact answerable for what it leaves on the thread.
     /// </summary>
     /// <param name="timeout">The budget for the work once it starts; null for none, as the two original calls had.</param>
     /// <param name="work">The calling method, which every message about this work names.</param>
@@ -178,12 +221,15 @@ internal static class WpfTestThread
             }
         });
 
+        Interlocked.Increment(ref _waiting);
+
         try
         {
             WaitForTurn(started);
         }
         finally
         {
+            Interlocked.Decrement(ref _waiting);
             started.Dispose();
         }
 
@@ -209,7 +255,10 @@ internal static class WpfTestThread
         // The fact's own work is done, so the thread should be idle behind it: work still in there, or a queue that will
         // not answer, belongs to a fact that left it there — and this is where that gets named, rather than in the next
         // fact's turn wait. Only completed work is asked: a work that threw is its own fact's failure, not a leftover.
-        if (operation.Task.Status == TaskStatus.RanToCompletion)
+        // A caller that has given up on a budget is the last thing its fact put here, so its thread has to be idle; an
+        // unbounded call can be one of two a fact is pipelining — the wait test runs exactly that — so it stands down
+        // while another thread is still waiting for its turn.
+        if (operation.Task.Status == TaskStatus.RanToCompletion && (timeout is not null || Volatile.Read(ref _waiting) == 0))
             ExpectIdle(work);
 
         // Rethrows the work's own exception rather than an AggregateException around it.
@@ -249,7 +298,7 @@ internal static class WpfTestThread
         var stuck = queue();
 
         throw new InvalidOperationException(
-            $"the WPF test thread did not answer for {DrainLimit.TotalSeconds:0}s after {after ?? "this fact"} finished, so the work of {stuck.RunningWork ?? _lastWork ?? "an unnamed fact"} is holding it");
+            $"the WPF test thread did not answer for {DrainLimit.TotalSeconds:0}s after {after ?? "this fact"} finished, so the work of {stuck.RunningWork ?? Volatile.Read(ref _lastWork)?.Name ?? "an unnamed fact"} is holding it");
     }
 
     /// <summary>
@@ -267,18 +316,25 @@ internal static class WpfTestThread
     /// flight, so it is waited on; so is the work left behind by a fact whose own deadline expired.
     /// </summary>
     internal static void WaitForTurn(ManualResetEventSlim started) =>
-        WaitForTurn(started, State, StallLimit, TurnLimit);
+        WaitForTurn(started, State, StallLimit, TurnLimit, Wedge, culprit => Volatile.Write(ref _wedge, culprit));
 
     /// <summary>
-    /// The same question with the queue's state and both limits handed in, so every case can be asked without wedging
-    /// the shared thread the rest of the suite is using. Both failures name the work holding the thread, since the fact
-    /// that is told is never the fact that is holding it.
+    /// The same question with the queue's state, both limits and the wedge handed in, so every case can be asked
+    /// without wedging the shared thread the rest of the suite is using.
     /// </summary>
+    /// <param name="wedge">
+    /// The work an earlier fact already reported as wedged, or null. A fact behind one of those waits
+    /// <see cref="WedgeGrace" /> for the thread to come back and then fails at once, rather than spending the whole turn
+    /// limit proving what has already been proved.
+    /// </param>
+    /// <param name="onWedged">Called with the work holding the thread when this fact's own turn limit ran out.</param>
     internal static void WaitForTurn(
         ManualResetEventSlim started,
         Func<QueueState> queue,
         TimeSpan stallLimit,
-        TimeSpan turnLimit)
+        TimeSpan turnLimit,
+        string? wedge = null,
+        Action<string>? onWedged = null)
     {
         var slice = TimeSpan.FromMilliseconds(100);
         var waiting = Stopwatch.StartNew();
@@ -291,11 +347,21 @@ internal static class WpfTestThread
             // Nothing in flight and nothing started: nothing is going to arrive, whoever is to blame.
             if (!state.Running && state.SinceLastStart > stallLimit)
                 throw new InvalidOperationException(
-                    $"the WPF test thread has started no work for {state.SinceLastStart.TotalSeconds:0.0}s (limit {stallLimit.TotalSeconds:0}s), so an earlier fact is holding it; the last work seen was \"{_lastWork ?? "none"}\"");
+                    $"the WPF test thread has started no work for {state.SinceLastStart.TotalSeconds:0.0}s (limit {stallLimit.TotalSeconds:0}s), so an earlier fact is holding it; the last work seen was \"{Volatile.Read(ref _lastWork)?.Name ?? "none"}\"");
+
+            // A wedge another fact has already reported: the thread gets its grace and then this fact stops paying for
+            // it. The name is the earlier fact's evidence, not a guess of this one's.
+            if (wedge is not null && waiting.Elapsed > WedgeGrace)
+                throw new InvalidOperationException(
+                    $"the WPF test thread is still wedged in \"{wedge}\", which an earlier fact reported after waiting {turnLimit.TotalSeconds:0}s, so this fact's work cannot run (waited {waiting.Elapsed.TotalSeconds:0.0}s of a {WedgeGrace.TotalSeconds:0}s grace)");
 
             if (waiting.Elapsed > turnLimit)
+            {
+                onWedged?.Invoke(holder);
+
                 throw new InvalidOperationException(
                     $"the WPF test thread gave this fact no turn within {turnLimit.TotalSeconds:0}s, so the work of \"{holder}\" is holding it ({state.RunningFor.TotalSeconds:0.0}s inside)");
+            }
         }
     }
 

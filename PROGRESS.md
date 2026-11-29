@@ -308,6 +308,22 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The idle check is pinned, its record is atomic, and a wedge costs one fact
+
+- `TheQueueChecksForWorkLeftOnTheThreadAfterTheCall` parks work on the thread from inside its own work — so it is next
+  in line the moment that work returns — and holds `InvokeWithin` to reporting it. Proved by deleting the call: no
+  exception is thrown, and no other fact notices.
+- The work's name and start are one immutable record swapped through `Interlocked`, like the counters, so a reader on
+  another thread cannot name one fact's work beside another's clock; `_wedge` is read and written the same way.
+- A reported wedge is worth the grace, not the turn limit: the fact whose turn ran out records the work that held it,
+  and later facts wait 2 s for recovery before failing at once naming that work. The record is cleared when the thread
+  goes idle again. Proved by stretching the grace: the fact then waits its whole 30s turn limit and fails on that.
+- The check had to learn one exception, and it is the honest one: a fact that pipelines two calls is not leaving work
+  behind, and the first full-suite run failed `WorkThatWaitsItsTurnIsNotBlamedForTheWait` for exactly that. A bounded
+  `InvokeWithin` always checks; an unbounded `Invoke` stands down while another thread is still waiting for its turn.
+- Eleven facts in `WpfTestThreadTests`; 291 Controller, two consecutive full-suite runs green. 0.53.14.
+
+
 ### 2026-11-29 — A wedge says whose work it is, and a window fact proves it left none behind
 
 - Every message about the queue names the work: the calling method's name comes through `[CallerMemberName]`, is held

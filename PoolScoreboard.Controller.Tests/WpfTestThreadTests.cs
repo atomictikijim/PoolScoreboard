@@ -200,6 +200,87 @@ public sealed class WpfTestThreadTests
     }
 
     /// <summary>
+    /// The check is the queue's, not the test's: it has to be made by <see cref="WpfTestThread.InvokeWithin" /> itself
+    /// when the work returns, or a window fact that leaves something behind says nothing and the fact after it pays.
+    /// Proved by leaving work on the thread deliberately — queued from inside this fact's own work, so it starts the
+    /// moment that work returns — and asking for the leftover not to be reported. Both of the check's failures name the
+    /// work by the method that queued it, which is this fact, so the message is the same either way.
+    /// </summary>
+    [Fact]
+    public async Task TheQueueChecksForWorkLeftOnTheThreadAfterTheCall()
+    {
+        using var go = new ManualResetEventSlim();
+        using var parked = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+
+        var leftover = Task.Run(() =>
+        {
+            go.Wait(TimeSpan.FromSeconds(10));
+
+            // Parks for longer than the idle check's probe is given, so the check reports it whether it sees the work
+            // running or finds the queue behind it.
+            WpfTestThread.Invoke(() =>
+            {
+                parked.Set();
+                release.Wait(TimeSpan.FromSeconds(6));
+            });
+        });
+
+        try
+        {
+            var failure = Assert.Throws<InvalidOperationException>(() => WpfTestThread.InvokeWithin(
+                () =>
+                {
+                    // Queued while this work holds the thread, so it is next in line when it returns.
+                    go.Set();
+                    Thread.Sleep(100);
+                    return true;
+                },
+                TimeSpan.FromSeconds(20)));
+
+            Assert.Contains(nameof(TheQueueChecksForWorkLeftOnTheThreadAfterTheCall), failure.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            release.Set();
+            parked.Wait(TimeSpan.FromSeconds(10));
+            await leftover;
+        }
+    }
+
+    /// <summary>
+    /// One wedge is reported once, and the facts behind it pay the grace rather than the turn limit each. Asked with
+    /// the wedge handed in, so no fact has to wedge anything: a turn limit of thirty seconds and a wedge already
+    /// reported means the failure comes at the grace, naming the work the earlier fact failed on.
+    /// </summary>
+    [Fact]
+    public void AWedgeAnotherFactReportedCostsTheGraceAndNoMore()
+    {
+        using var never = new ManualResetEventSlim();
+        var waited = Stopwatch.StartNew();
+
+        var failure = Assert.Throws<InvalidOperationException>(() =>
+            WpfTestThread.WaitForTurn(
+                never,
+                () => new WpfTestThread.QueueState(
+                    TimeSpan.FromMinutes(5),
+                    Running: true,
+                    RunningWork: "AFactThatOutlivesItsOwnDeadlineFailsOnlyTheFactThatAsked",
+                    RunningFor: TimeSpan.FromMinutes(2)),
+                TimeSpan.FromSeconds(20),
+                TimeSpan.FromSeconds(30),
+                wedge: "AFactThatOutlivesItsOwnDeadlineFailsOnlyTheFactThatAsked"));
+
+        waited.Stop();
+
+        Assert.Contains("is still wedged in", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("AFactThatOutlivesItsOwnDeadlineFailsOnlyTheFactThatAsked", failure.Message, StringComparison.Ordinal);
+        Assert.True(
+            waited.Elapsed < TimeSpan.FromSeconds(10),
+            $"the fact behind a reported wedge waited {waited.Elapsed.TotalSeconds:0.0}s, which is the turn limit it was meant to be spared");
+    }
+
+    /// <summary>
     /// The other failure the same check can make, asked without a wedge: the thread that answers nothing is named by the
     /// last work seen in it, because the work still queued has no name of its own until it starts — and a run that stops
     /// answering never lets it start.
