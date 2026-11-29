@@ -311,8 +311,11 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   label cell, one definition in each of the ten colour rows, is 128px now, so the longest label has 8px of room.
 - The hex box is what caps the widening rather than the column: at the 560 minimum the colour column is 237 wide, so
   the 128px label, two 8px gaps and 24px swatch leave the box 69 — 9px above the 60px floor the width check holds it
-  to, and 51px inside its border and padding for the seven characters' 30. 124 would have been the other end of the
-  range (box 65); 137 is where the box reaches exactly its floor. The style rows keep their 90px cell (71-73 needed).
+  to, and 51px inside its border and padding for the seven characters' 30. That fixes the cell's own range at about
+  120 to 137: 120 is the lowest it goes before Centre Background's 119 clips, and 137 is where the box reaches its 60px
+  floor (69 - 9). 128 splits that range, within a pixel of its middle — 8px above the label's need, 9px below the
+  box's floor — so neither side of the row is the one being squeezed. The style rows keep their 90px cell (71-73
+  needed).
 - Proved two ways, each reverted and cmp-checked: the cell at 116 fails \"Centre Background: the label needs 119 of its
   116 wide cell\", and at 140 every colour row fails \"hex box is only 57 wide\" while the label rule still passes — so 128
   is bounded by the box's floor, not by the label's own fit. 0.52.23 — 197 Core + 47 Overlay + 244 Controller,
