@@ -44,6 +44,12 @@ internal static class Program
             if (options.Uninstall && !options.DirectoryGiven)
                 options = options with { Directory = InstallLocations.InstalledAt(Self()) };
 
+            // Asked here as well as inside the removal, because an uninstall hands its work to another process and
+            // exits: this is the copy the operator ran, so this is where the answer has to come from. Without it a
+            // quiet uninstall answers 0 while the %TEMP% copy refuses a moment later, and nothing says why.
+            if (options.Uninstall)
+                Installer.RefuseIfRunning(options.Locations, uninstalling: true);
+
             // That copy cannot delete the folder it is running from, so it hands the work to a copy of itself in
             // %TEMP% and leaves; that copy waits for this one to exit before removing anything.
             if (options.Uninstall && !options.HandedOff && RunningFrom(options.Locations))

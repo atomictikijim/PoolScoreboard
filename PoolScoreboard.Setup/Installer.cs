@@ -31,14 +31,7 @@ internal static class Installer
         string version,
         DateTimeOffset installedAt)
     {
-        // Replacing a copy that is running fails with a file-in-use error that says nothing about the cause, so the
-        // lock is asked about first: Windows will not let the app's own image be opened for writing while it is up.
-        // The process list is deliberately not used — it names no folder, and a scoreboard running from another
-        // install has nothing to do with this one.
-        if (IsLocked(locations))
-            throw new InvalidOperationException(
-                $"{ProductName} is running from {locations.InstallDirectory}. Close it, then run setup again — it "
-                + "will not replace a copy that is in use.");
+        RefuseIfRunning(locations, uninstalling: false);
 
         Directory.CreateDirectory(locations.InstallDirectory);
         Extract(payload, locations);
@@ -72,6 +65,11 @@ internal static class Installer
         IUninstallRegistration registration,
         bool deleteUserData)
     {
+        // Before the first thing is removed, not after: the entry and the shortcuts go first and the folder last, so
+        // a copy that is running would leave a half-removed install — listed nowhere, with no uninstaller to run
+        // again and a folder nobody can delete until the app is closed.
+        RefuseIfRunning(locations, uninstalling: true);
+
         // The registration goes first: a removal that failed halfway and still listed itself in Settings → Apps is
         // worse than a folder left behind, because only one of the two can be seen and fixed by the operator.
         registration.Delete();
@@ -132,9 +130,32 @@ internal static class Installer
     }
 
     /// <summary>
+    /// Refuses to touch an install whose app is up. Replacing or removing a copy that is running fails with a
+    /// file-in-use error that says nothing about the cause, and in a removal it fails <em>after</em> the Settings
+    /// entry and the shortcuts have gone — so the lock is asked about first, and asked before anything is changed.
+    /// </summary>
+    /// <remarks>
+    /// The process list is deliberately not used: it names no folder, and a scoreboard running from another install
+    /// has nothing to do with this one. The lock is about the exact file being replaced or deleted, which is what
+    /// <see cref="IsLocked" /> reads.
+    /// </remarks>
+    internal static void RefuseIfRunning(InstallLocations locations, bool uninstalling)
+    {
+        if (!IsLocked(locations))
+            return;
+
+        var then = uninstalling
+            ? "Close it, then try again — it will not remove a copy that is in use."
+            : "Close it, then run setup again — it will not replace a copy that is in use.";
+
+        throw new InvalidOperationException($"{ProductName} is running from {locations.InstallDirectory}. {then}");
+    }
+
+    /// <summary>
     /// Whether the app at this install's own path is running: a mapped image cannot be opened for writing, which is
-    /// the one fact the copy about to happen depends on. A path this account may not write is not a running app, and
-    /// the copy that follows says so in its own words rather than this check guessing.
+    /// the one fact the copy about to happen and the removal about to happen both depend on. A path this account may
+    /// not write is not a running app, and the change that follows says so in its own words rather than this check
+    /// guessing.
     /// </summary>
     private static bool IsLocked(InstallLocations locations)
     {

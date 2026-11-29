@@ -308,6 +308,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — A refused uninstall, before it removes anything
+
+- A removal goes entry, shortcuts, folder. With PoolScoreboard open the first two went and the last failed on the
+  locked exe, leaving the app unlisted, unshortcutted, with no uninstaller left to run and a folder only the operator
+  could delete. `Installer.RefuseIfRunning` now asks the app's own file for an exclusive write before the first thing
+  is removed, and answers with the installer's own words: "PoolScoreboard is running from <folder>. Close it, then try
+  again - it will not remove a copy that is in use."
+- It is asked twice on purpose: in the installed copy before it hands the work to `%TEMP%`, because that is the
+  process the operator ran and a quiet uninstall must answer 1 rather than 0, and again inside the removal itself so
+  no caller can slip past it.
+- Proved both ways. The tests hold the installed exe open for writing: the removal throws, and the Settings entry, both
+  shortcuts and the folder are all still there; the same call goes through once the file is closed. The packaging
+  script does that against the real download too - locks the installed exe, expects the uninstaller to refuse with
+  everything still listed, unlocks, and removes it for real - because a second Controller on this machine would exit at
+  the single-instance guard and lock nothing.
+- 197 Core + 47 Overlay + 278 Controller + 9 Setup, 0 warnings. 0.53.1.
+
+
 ### 2026-11-29 — A self-installing exe, with an uninstaller and the two shortcuts
 
 - Releases shipped a zip holding one exe, which everyone unzipped somewhere by hand and removed by hand. There is now

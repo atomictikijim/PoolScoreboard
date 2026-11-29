@@ -110,6 +110,38 @@ public sealed class InstallerTests : IDisposable
     }
 
     /// <summary>
+    /// A removal is a sequence, and the folder comes last: with the app running, the only thing that would fail is
+    /// the delete, so an uninstall that started anyway would leave the install unlisted, unshortcutted and still on
+    /// disk with nothing left to run. It has to refuse before the first thing is removed.
+    /// </summary>
+    [Fact]
+    public void AnUninstallOfARunningCopyIsRefusedBeforeAnythingIsRemoved()
+    {
+        var installer = WriteInstaller();
+        Installer.Install(Locations, desktopShortcut: true, startMenuShortcut: true, Payload(), installer,
+            _shortcuts, _registration, "9.9.9", At);
+
+        // A mapped image cannot be opened for writing; this is that from the uninstaller's side.
+        using (new FileStream(Locations.AppPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            var refused = Assert.Throws<InvalidOperationException>(() =>
+                Installer.Uninstall(Locations, _shortcuts, _registration, deleteUserData: false));
+
+            Assert.Contains("Close it", refused.Message);
+        }
+
+        Assert.False(_registration.Deleted, "the Settings entry was removed before the running copy was noticed");
+        Assert.Empty(_shortcuts.Deleted);
+        Assert.True(Directory.Exists(Locations.InstallDirectory), "the install folder went while the app was running");
+        Assert.True(File.Exists(Locations.AppPath));
+
+        // And once it is closed, the same uninstall goes through: the refusal is about state, not a broken removal.
+        Installer.Uninstall(Locations, _shortcuts, _registration, deleteUserData: false);
+        Assert.True(_registration.Deleted);
+        Assert.False(Directory.Exists(Locations.InstallDirectory));
+    }
+
+    /// <summary>
     /// The one failure worth naming rather than discovering later: a payload that carries no app would install an
     /// empty folder, write a shortcut into it, and leave an uninstall entry for something that cannot start.
     /// </summary>

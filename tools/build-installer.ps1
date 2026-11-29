@@ -161,10 +161,39 @@ if ($NoSmokeCheck) {
             throw "The uninstall entry says version $($listed.DisplayVersion), and this build is $version."
         }
 
+        # A removal with the app open must refuse before it touches anything: the folder delete is the last step, so a
+        # removal that started anyway would unlist the app and then fail on the locked exe. The running app is
+        # imitated the way Windows presents one - the image held open for writing - because a second Controller here
+        # would exit at the single-instance guard and lock nothing.
+        # Named for the probe, not $appExe and $uninstaller: those are the published files this script still needs
+        # below, and quietly pointing them at a temp folder that gets deleted is how the portable zip stops existing.
+        $installedApp = Join-Path $probe 'PoolScoreboard.Controller.exe'
+        $installedUninstaller = Join-Path $probe 'Uninstall PoolScoreboard.exe'
+        $running = [System.IO.File]::Open($installedApp, [System.IO.FileMode]::Open, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
+
+        try {
+            $refusal = Start-Process -FilePath $installedUninstaller -Wait -PassThru -ArgumentList @('--quiet', '--uninstall')
+            if ($refusal.ExitCode -eq 0) {
+                throw 'The uninstaller removed an install whose app was open, so it fails halfway instead of saying to close it.'
+            }
+
+            foreach ($file in @('PoolScoreboard.Controller.exe', 'Uninstall PoolScoreboard.exe')) {
+                if (-not (Test-Path -LiteralPath (Join-Path $probe $file))) {
+                    throw "The refused uninstall removed '$file' anyway."
+                }
+            }
+
+            if (-not (Test-Path -LiteralPath $entry)) {
+                throw 'The refused uninstall removed the Settings entry anyway, so the app is still on disk and listed nowhere.'
+            }
+        }
+        finally {
+            $running.Dispose()
+        }
+
         # Run the copy the install left behind, from inside the folder it has to delete: the hand-off to %TEMP% is
         # part of the path this proves.
-        $uninstaller = Join-Path $probe 'Uninstall PoolScoreboard.exe'
-        $removal = Start-Process -FilePath $uninstaller -PassThru -ArgumentList @('--quiet', '--uninstall')
+        $removal = Start-Process -FilePath $installedUninstaller -PassThru -ArgumentList @('--quiet', '--uninstall')
         $removal.WaitForExit(30000) | Out-Null
         if ($removal.HasExited -and $removal.ExitCode -ne 0) {
             throw "The uninstaller exited $($removal.ExitCode)."

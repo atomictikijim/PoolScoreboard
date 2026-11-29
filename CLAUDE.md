@@ -563,13 +563,18 @@ on the port the overlay was really served on rather than the default or a value 
   quietly destroyed a season of results would be the worse mistake of the two.
 - `--quiet --install` / `--quiet --uninstall` (`--dir=`, `--desktop=`, `--startmenu=`, `--purge`) do the same with no
   window and answer with the exit code, which is how the download is checked before it ships: the packaging script
-  installs into a temp folder, confirms the files and the version in the Settings entry, then runs that installed
+     installs into a temp folder, confirms the files and the version in the Settings entry, then holds the installed
+  exe open for writing and expects the uninstaller to refuse with everything still in place, then runs that installed
   uninstaller and waits for the folder and the entry to go. It waits for the end state because the installed copy
   exits as soon as it has handed the work over, and PowerShell does not wait for a windowed exe it launches.
-- It also refuses to install over a copy that is running: it asks the app's own file for an exclusive write and says
-  "PoolScoreboard is running from …" rather than letting the copy fail with a file-in-use error that names nothing.
-  The process list is deliberately not used — a scoreboard running from another install has nothing to do with this
-  one, and the lock is about the exact file being replaced.
+- It also refuses to install over — and to uninstall — a copy that is running: it asks the app's own file for an
+  exclusive write and says "PoolScoreboard is running from …" rather than letting the change fail with a file-in-use
+  error that names nothing. For a removal that ordering is the whole point: the entry and the shortcuts go first and
+  the folder last, so a copy that was running would otherwise be unlisted and unshortcutted while its folder stayed,
+  with no uninstaller left to run. The check is made in the installed copy before it hands the work to `%TEMP%` — that
+  is the process the operator ran, and a quiet uninstall has to answer 1 rather than 0 — and again inside the removal,
+  so no caller gets past it. The process list is deliberately not used — a scoreboard running from another install
+  has nothing to do with this one, and the lock is about the exact file being replaced or deleted.
 
 ### PoolScoreboard.Overlay (ASP.NET Core, hosted in-process by Controller)
 
