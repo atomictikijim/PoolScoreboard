@@ -14,7 +14,7 @@ namespace PoolScoreboard.Controller.Tests;
 /// <para>
 /// A picture proves nothing on its own, so each one is taken only after the window has been read back: the first row's
 /// name cell holds the seeded name and is at least the 100 points the narrow fact holds it to, the five headers are the
-/// table's own and the four count cells are 52 wide, and no word on the window is painted past its box. The two
+/// table's own with air beside each count label, and no word on the window is painted past its box. The two
 /// pictures must also differ along the axis they were asked for — the floor narrower than the default, and a wider name
 /// column at the default — because a render that ignored the requested width would describe one size twice, which no
 /// picture can show by itself.
@@ -22,8 +22,8 @@ namespace PoolScoreboard.Controller.Tests;
 /// <para>
 /// Repeatable: <c>dotnet test --filter FullyQualifiedName~RecordsWindowShots</c>. The pictures go to
 /// <c>%TEMP%\PoolScoreboard\records-shots</c>, or to <c>RECORDS_SHOT_DIR</c> when that is set. What they are for is the
-/// hand check a measurement cannot do: the four count columns at 52 beside a name column that actually reads, which is
-/// the change UAT PR-4 asks an operator to look at.
+/// hand check a measurement cannot do: the count columns beside a name column that actually reads, which is the change
+/// UAT PR-4 asks an operator to look at.
 /// </para>
 /// </summary>
 public sealed class RecordsWindowShots
@@ -90,22 +90,18 @@ public sealed class RecordsWindowShots
             headers.Length == 5,
             $"the picture would show {headers.Length} of the table's five headers, so it is not the table the operator reads");
 
-        // The four count columns are what the re-lay changed — 70, then 52, now 50, the 8 points between them and the
-        // names coming out of each. Read from the cells that hold them, so a picture cannot show widths the markup no
-        // longer sets.
-        // Air beside each label first, because that is what the width is for: at 44 "PLAYED" needs 40.2 of it and its
-        // heading runs into "WON", a collision that would leave every box inside the window and nothing else reporting it.
-        foreach (var header in headers.Where(header => header.Text != "NAME"))
+        // Air beside each count label, which is the one fault of a narrowed count cell that leaves every box inside the
+        // window: at 44 "PLAYED" needs 40.2 of it and its heading runs into "WON". The widths themselves are not
+        // restated — the name column below and this air are what the 50 is for.
+        foreach (var count in headers.Where(header => header.Text != "NAME"))
         {
-            var air = header.ActualWidth - WindowSurface.TextWidth(header);
+            var text = WindowSurface.TextWidth(count);
+            var air = count.ActualWidth - text;
 
             Assert.True(
                 air >= 8,
-                $"the {header.Text} header needs {Math.Round(WindowSurface.TextWidth(header))} of its {Math.Round(header.ActualWidth)}-point cell, leaving {Math.Round(air)}, so it runs into the heading beside it");
+                $"the {count.Text} header needs {Math.Round(text)} of its {Math.Round(count.ActualWidth)}-point cell, leaving {Math.Round(air)}, so it runs into the heading beside it");
         }
-
-        var counts = headers.Where(header => header.Text != "NAME").Select(header => header.ActualWidth).ToArray();
-        Assert.All(counts, count => Assert.Equal(50, count, 1));
 
         Assert.True(
             cell.ActualWidth >= WindowSurface.ReadableNameWidth,

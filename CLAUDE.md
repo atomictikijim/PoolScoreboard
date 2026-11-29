@@ -420,7 +420,7 @@ on the port the overlay was really served on rather than the default or a value 
   `WindowSurface.ReadableNameWidth`, the row's five headers, no word past its box) and checked to differ on the axis
   asked for. Its record also carries, and asserts nothing about, the distance from the home cell to the SCORE cell and
   from AWAY to WON BY: both were 0 at 660 and at 780 before the margin, which the ellipsis hid for the seeded names and
-  a name that fits its column exactly showed; the margin makes them 8 and the narrow fact holds them to
+  a name that fits its column exactly showed; the spacer and the margin make them 8 and the narrow fact holds them to
   `WindowSurface.MinimumGutter`.
 - **Records**, beside History on the top bar, is the archive read for a question rather than a list: a row per
   name that has played (matches, won, lost, win %) from `MatchArchive.PlayerRecords()`, and a head-to-head
@@ -432,9 +432,9 @@ on the port the overlay was really served on rather than the default or a value 
   window's. `RecordsWindowShots` is the one place it is looked at rather than measured: the real window over a seeded
   throwaway archive, drawn at the width it opens and at its own `MinWidth`, and the window read back before each PNG is
   saved — the seeded name in the first row and a name column at least `WindowSurface.ReadableNameWidth`, the table's
-  five headers with four 50-point count cells, 8 points of air in each, and no word past its box — with the two pictures then checked to differ
+  five headers with air beside each count label, and no word past its box — with the two pictures then checked to differ
   on the axis they were asked for (the floor narrower, the name column wider at the default), because a render that
-  ignored the requested width would describe one size twice. PNGs go to `%TEMP%\PoolScoreboardecords-shots`, or
+  ignored the requested width would describe one size twice. PNGs go to `%TEMP%\PoolScoreboard\records-shots`, or
   `RECORDS_SHOT_DIR` when set.
 - `Diagnostics/TraceLogFile` appends every `Trace` line to `%AppData%\PoolScoreboard\controller.log`
   (attached first in `OnStartup`, disposed last in `OnExit`), so shutdown warnings can be read after the

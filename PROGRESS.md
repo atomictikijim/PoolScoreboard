@@ -304,6 +304,21 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — Records gutter review: less assertion, one measurement
+
+- Cut the shot's `Assert.Equal(50, …)` on the four count cells. It restated the markup, and the two things the 50 is
+  for were already checked beside it: the name column's 100 points and the air each count label keeps in its cell. The
+  number stays in the XAML comment and the CLAUDE paragraph, where it is the decision rather than a test of it.
+- `WindowSurface.TextWidth` was a second copy of the `FormattedText` construction `Measure` already had; it is now a
+  one-line call to it, so a font or DPI detail is read in one place.
+- Two doc comments still said 52 and one still called the gap the name cell's own margin, and CLAUDE's
+  `%TEMP%\PoolScoreboardecords-shots` had lost its `r` to an escape. All three corrected.
+- The air rule re-proved after the refactor, since it now reads through `Measure`: PLAYED at 44 still fails with "the
+  PLAYED header needs 40 of its 44-point cell, leaving 4, so it runs into the heading beside it", reverted cmp-clean;
+  committed passes.
+- 0.52.57 — 197 Core + 47 Overlay + 260 Controller, 0 warnings.
+
+
 ### 2026-11-29 — Records' name gutter paid for by the count columns
 
 - The 8 points after each Records name are a spacer column between NAME and PLAYED now, paid for by the four count

@@ -77,9 +77,9 @@
                 <Grid Grid.Row="0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <!-- 8 points between the name and PLAYED, paid for by the four counts: 52 each is 50 each, and the
-                             name keeps every point of its column. PLAYED alone would have left 44, which is 3.8 points of
-                             slack beside a 40.2-point header — "PLAYED WON" read as one heading. -->
+                        <!-- 8 points between the name and PLAYED, paid for by the four counts at 50 rather than 52, so the
+                             name keeps its column. PLAYED alone would be 44, where its 40.2-point header leaves 3.8 before
+                             "WON" and the two headings read as one. -->
                         <ColumnDefinition Width="8" />
                         <ColumnDefinition Width="50" />
                         <ColumnDefinition Width="50" />

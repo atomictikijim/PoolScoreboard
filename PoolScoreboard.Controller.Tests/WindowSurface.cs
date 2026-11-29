@@ -209,16 +209,7 @@ internal static class WindowSurface
             .FirstOrDefault();
 
     /// <summary>The width the block's whole text needs at its own font, whatever box it has been given.</summary>
-    internal static double TextWidth(TextBlock text) =>
-        new FormattedText(
-            text.Text,
-            CultureInfo.InvariantCulture,
-            FlowDirection.LeftToRight,
-            new Typeface(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch),
-            text.FontSize,
-            Brushes.Black,
-            VisualTreeHelper.GetDpi(text).PixelsPerDip)
-        .WidthIncludingTrailingWhitespace;
+    internal static double TextWidth(TextBlock text) => Measure(text.Text, text);
 
     private static double Measure(string word, TextBlock text) =>
         new FormattedText(

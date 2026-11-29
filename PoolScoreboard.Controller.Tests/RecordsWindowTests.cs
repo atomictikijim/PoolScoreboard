@@ -228,9 +228,9 @@ public sealed class RecordsWindowTests
     /// name column is the star, and the four count columns beside it plus the 330-point head-to-head panel took so much
     /// that at the 420 first set the names had 10 points — one character — with the pickers' 354 still inside the window.
     /// What is asked here is that a name can be read: 100 points, about fifteen characters at 13px, with the count
-    /// beside it 6 points clear rather than running into it — "Longname 3" reads as one name. The clear space is the
-    /// name cell's own margin, so it is measured in the layout and not in the data: a short name in the same cell has
-    /// the same 6 points beside it.
+    /// beside it 6 points clear rather than running into it — "Longname 3" reads as one name. The clear space is a
+    /// spacer column between them, so it is measured in the layout and not in the data: a short name in the same cell
+    /// has the same 6 points beside it.
     /// </summary>
     [Fact]
     public void TheRecordTableKeepsAReadableNameInANarrowWindow()
