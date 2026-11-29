@@ -28,6 +28,11 @@ public sealed class LookWindowTests
     private const string LongestHexValue = "#ffffff";
 
     /// <summary>
+    /// What the window's own comment claims its floor shows before anything is scrolled: this many whole colour rows.
+    /// </summary>
+    private const int WholeColourRowsAtTheFloor = 6;
+
+    /// <summary>
     /// The two columns and their rows, named by the labels the screen gives them: the colour column's eleven, and the
     /// style column's five slider rows — the check box and the two pickers beneath them stretch with the column and
     /// have no fixed part to lose.
@@ -420,10 +425,11 @@ public sealed class LookWindowTests
     /// <summary>
     /// What the floor holds before anything is scrolled, which the reach guard cannot see: that one asks whether the
     /// panel can be scrolled to its last row, not whether a window nobody has touched shows a useful part of the
-    /// column. Two things the window's own comment claims a 540 floor buys, and the reasons 420 and 480 were turned
-    /// down: six whole colour rows from the top, and the style column's last control in view. The rows are counted as
-    /// the ones carrying a hex box and the control is the lowest one in the style column, so both are found rather than
-    /// named and a row added to the screen is measured without this being told about it.
+    /// column. Two things the window's own comment claims the floor buys, and the reasons a lower one was turned down:
+    /// six whole colour rows from the top, and the style column's last control in view. The rows are the colour
+    /// column's own children that carry a hex box — the headings carry none — and the control is the last the style
+    /// column holds, so both are found rather than named and a row added to the screen is measured without this being
+    /// told about it.
     /// </summary>
     [Fact]
     public void TheFloorShowsSixWholeColourRowsAndTheStyleColumnsLastControl()
@@ -435,54 +441,54 @@ public sealed class LookWindowTests
             window.UpdateLayout();
 
             var found = new List<string>();
-            var blocks = TextBlocks(window).ToArray();
-            var labels = blocks.Where(block => LookColumn.InDrawnOrder.Contains(block.Text)).ToArray();
-            var scroller = Ancestors(labels[0]).OfType<ScrollViewer>().First();
-            var panel = (FrameworkElement)scroller.Content;
+            var scroller = Ancestors(TextBlocks(window).First(block => block.Text == LookColumn.Labels[0]))
+                .OfType<ScrollViewer>()
+                .First();
+            var panel = (Grid)scroller.Content;
 
             // From the top, where the window opens: scrolled to its end it shows the last rows, which says nothing
             // about how much of the column a short window gives up front.
             scroller.ScrollToTop();
             window.UpdateLayout();
 
-            // The colour rows are the rows that carry a hex box — the section heading and the three group headings
-            // have none, which is what keeps the headings out of the count.
-            var rows = labels
-                .Select(label => (label.Text, Box: (FrameworkElement)RowOf(label)))
-                .Where(row => row.Box is Panel parent && parent.Children.OfType<TextBox>().Any())
-                .Select(row => (row.Text, Top: Bounds(row.Box, panel).Top, Bottom: Bounds(row.Box, panel).Bottom))
-                .OrderBy(row => row.Top)
+            // The panel's two columns, then the colour rows in order: from the top nothing starts above the panel, so
+            // a row is whole exactly when its bottom is inside the view.
+            var columns = panel.Children.OfType<Panel>().ToArray();
+            var rows = columns[0].Children
+                .OfType<Panel>()
+                .Where(row => row.Children.OfType<TextBox>().Any())
+                .Select(row => (Label: row.Children.OfType<TextBlock>().First().Text, Box: Bounds(row, panel)))
+                .OrderBy(row => row.Box.Top)
                 .ToArray();
 
             var view = scroller.ViewportHeight;
-            var whole = rows.Where(row => row.Top >= -0.5 && row.Bottom <= view + 0.5).ToArray();
+            var whole = rows.Where(row => row.Box.Bottom <= view + 0.5).ToArray();
 
-            if (whole.Length != 6)
+            if (whole.Length != WholeColourRowsAtTheFloor)
             {
                 found.Add(
-                    $"the {Math.Round(view)} tall view at the floor holds {whole.Length} whole colour rows, where the window's comment says six ({string.Join(", ", whole.Select(row => row.Text))})");
+                    $"the {Math.Round(view)} tall view at the floor holds {whole.Length} whole colour rows, where the window's comment says {WholeColourRowsAtTheFloor} ({string.Join(", ", whole.Select(row => row.Label))})");
             }
-            else if (rows.Length > 6 && rows[6].Top < view - 0.5)
+
+            // And no row may be sliced by the fold: six whole is what the comment claims, and a seventh drawn half a
+            // swatch tall still looks broken.
+            var cut = rows.Where(row => row.Box.Top < view - 0.5 && row.Box.Bottom > view + 0.5).ToArray();
+            if (cut.Length > 0)
             {
-                // Six whole is half the claim: the sixth has to end in the gap, not be followed by the top of the
-                // seventh — a fold through a row is what 480 did to a swatch.
                 found.Add(
-                    $"the seventh row, {rows[6].Text}, starts {Math.Round(rows[6].Top)} down the {Math.Round(view)} tall view, so the fold cuts a row rather than landing in the gap after one");
+                    $"the fold cuts through {cut[0].Label}, which ends {Math.Round(cut[0].Box.Bottom)} down the {Math.Round(view)} tall view");
             }
 
-            // The style column's last control: the lowest one, found rather than named, because which control is last
-            // is the markup's to change. The five sliders, the gloss box and the two pickers are all of them.
-            var column = (FrameworkElement)VisualTreeHelper.GetParent(
-                blocks.First(block => block.Text == Columns[1].Heading))!;
-            var last = Descendants(column)
-                .Where(element => element is Slider or CheckBox or ComboBox)
-                .MaxBy(element => Bounds(element, panel).Bottom);
+            // The style column's last control, which is simply the last one it holds: the five sliders sit in rows of
+            // their own, so what is left in the column itself is the gloss box and the two pickers.
+            var last = columns[^1].Children.OfType<Control>().Last();
+            var lastBottom = Bounds(last, panel).Bottom;
 
-            if (last is null)
-                found.Add("the style column has no control in it, so the window never laid out");
-            else if (Bounds(last, panel).Bottom > view + 0.5)
+            if (lastBottom > view + 0.5)
+            {
                 found.Add(
-                    $"the style column's last control ends {Math.Round(Bounds(last, panel).Bottom)} down the {Math.Round(view)} tall view, so it is cut off at the floor");
+                    $"the style column's last control ends {Math.Round(lastBottom)} down the {Math.Round(view)} tall view, so it is cut off at the floor");
+            }
 
             return found.ToArray();
         });

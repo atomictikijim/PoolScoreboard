@@ -304,6 +304,28 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The floor fact, trimmed
+
+- Fresh eyes on the fact: the rows were walked from the drawn-order list through `RowOf` and then filtered on a hex
+  box, and the style column was found by looking up SCOREBOARD STYLE by text. Both columns now come from the panel's
+  two children, and the rows are the colour column's children that carry a hex box, named by their own label — so
+  the headings cannot enter the count and the tuple juggling and heading string are gone.
+- The style column's last control is `Children.OfType<Control>().Last()`: the five sliders sit in rows of their own,
+  so what the column itself holds is the gloss box and the two pickers, and the last of those is the lowest. That
+  replaced a subtree walk with a bounds `MaxBy`, and the "no control found" branch went with the walk.
+- The seventh-row index became "no row is sliced by the fold", which is the claim the window's comment makes and
+  needs no `rows.Length > 6` special case. It also fires at 480 and on stretched rows, naming the sliced row.
+- The renderer's `atFloor` flag and its height parameter went: the floor shot is its own `InWindow` with the height
+  set in the prepare, from `window.MinHeight`, before it is shown. 540 now appears nowhere in the tests — only in
+  the XAML that defines it and the comment that explains it.
+- Proved five ways, each reverted and cmp-checked: 480 fails all three rules ("holds 4 whole colour rows"; "the
+  fold cuts through Away Background, which ends 287 down the 274 tall view"; "last control ends 312"); stretched
+  rows give five whole and a fold through Away Accent; the picker 60px down fails alone; 560 gives "the fold cuts
+  through Away Text, which ends 375 down the 354 tall view"; and the floor shot with its height line removed is
+  903 tall rather than 628.
+- 0.52.35 — 197 Core + 47 Overlay + 248 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The floor's six rows, asserted at last
 
 - The renderer's floor shot takes its height from `window.MinHeight` instead of a restated 540, so moving the floor

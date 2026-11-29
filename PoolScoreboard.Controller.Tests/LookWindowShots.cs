@@ -17,7 +17,8 @@ namespace PoolScoreboard.Controller.Tests;
 /// A picture of an unbound window is worse than none: every box, swatch and readout is empty, so it looks like a screen
 /// with nothing on it rather than a screen nobody filled in. That is what the first renders here were, which is why the
 /// pictures are taken only once the ten hex boxes have been read back as the view model's own ten colours in the
-/// column's order, and the two widths have been checked to be two different pictures. Those two facts are the guard;
+/// column's order, and each picture has been checked to differ from its neighbour along the axis it was asked for —
+/// the default width wider than the minimum, the floor shorter than the full-height 560. Those facts are the guard;
 /// the PNGs are the tool.
 /// </para>
 /// <para>
@@ -41,20 +42,22 @@ public sealed class LookWindowShots
 
         var colours = ColoursInRowOrder(viewModel);
 
-        // The floor is the shortest the window can be dragged, where the panel shows six of its eleven rows at a time:
-        // the one picture that can show the scroll the other three do without. Its height is the window's own
-        // MinHeight rather than a number here, so moving the floor moves the picture with it instead of leaving a
-        // picture of a size the window no longer allows.
-        var shots = new[]
-            {
-                (Width: 1000, AtFloor: false, File: "look-1000.png"),
-                (Width: 560, AtFloor: false, File: "look-560.png"),
-                (Width: 560, AtFloor: true, File: "look-560-floor.png"),
-            }
+        var shots = new[] { (Width: 1000, File: "look-1000.png"), (Width: 560, File: "look-560.png") }
             .Select(shot => InWindow(
-                window => Render(window, shot.Width, shot.AtFloor, Path.Combine(folder, shot.File)),
+                window => Render(window, shot.Width, Path.Combine(folder, shot.File)),
                 window => window.DataContext = viewModel))
             .ToList();
+
+        // The floor is the shortest the window can be dragged, and the one picture that can show the scroll the others
+        // do without. Its height is the window's own MinHeight, set before it is shown, so moving the floor moves the
+        // picture with it rather than leaving one of a size the window no longer allows.
+        shots.Add(InWindow(
+            window => Render(window, 560, Path.Combine(folder, "look-560-floor.png")),
+            window =>
+            {
+                window.DataContext = viewModel;
+                window.Height = window.MinHeight;
+            }));
 
         // A lean squares the bar's own ends and greys the Roundness slider out, and its negative end is what makes a
         // readout longer ("-12°" rather than "0°"); a scale past the default lengthens another. Neither is a fact a
@@ -62,7 +65,7 @@ public sealed class LookWindowShots
         viewModel.SkewAngleDegrees = -12;
         viewModel.OverallScale = 175;
         shots.Add(InWindow(
-            window => Render(window, 560, atFloor: false, Path.Combine(folder, "look-560-lean.png")),
+            window => Render(window, 560, Path.Combine(folder, "look-560-lean.png")),
             window => window.DataContext = viewModel));
 
         foreach (var shot in shots)
@@ -103,16 +106,12 @@ public sealed class LookWindowShots
     ];
 
     /// <summary>
-    /// Draws the shown window at <paramref name="width" /> — shortened to its own minimum when
-    /// <paramref name="atFloor" />, so the floor is never a number restated here — and reads back the colours it shows.
+    /// Draws the shown window at <paramref name="width" /> and reads back the colours it is showing.
     /// </summary>
-    private static Shot Render(LookWindow window, int width, bool atFloor, string path)
+    private static Shot Render(LookWindow window, int width, string path)
     {
         // Set after the window is shown, so the 560 picture is that window resized rather than a different one.
         window.Width = width;
-        if (atFloor)
-            window.Height = window.MinHeight;
-
         window.UpdateLayout();
 
         var content = (FrameworkElement)window.Content;
