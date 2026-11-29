@@ -236,20 +236,29 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   The other axis was swept too — every window from 1200 down to 260, 20 at a time and then at the break itself — and
   three of the six spill when narrowed. `MainWindow` has `MinWidth="1060"`: its setup table is fixed columns 1022
   across and below 1036 the AWAY column's box and Delete are drawn past the content's edge. `HistoryWindow` has
-  `MinWidth="420"`: a row's Delete needs 276 and its WON BY label only reaches the content's edge at about 408, so the
-  340 first tried left that label 22 past it; the subtitle above the list now wraps instead of being cut at about 457. `RecordsWindow` has
-  `MinWidth="420"`: the head-to-head pickers need 354 and below 408 the second is drawn past the edge, a pair that can
-  no longer be changed. `HelpWindow` has `MinWidth="660"`: its page sits beside a fixed 190-point nav and the 20
+  `MinWidth="660"`: a row keeps fixed columns — 130 for the time, 90 for the score, Delete — and splits the rest between
+  three stars, so the two name columns are what a narrow window takes first. At the 420 first set, chosen for Delete's
+  276 and the WON BY label's 408, they were 30 points, four characters of a name: nothing outside the edge, and no name
+  inside it either. 660 gives them 110, sixteen characters, and puts both of those measurements far inside. The subtitle
+  above the list still wraps rather than being cut at about 457. `RecordsWindow` has `MinWidth="740"` on the same
+  argument: its name column is the star against four count columns, a 330-point head-to-head panel and the 24 beside it,
+  so the name column is the content less 562 — 124 at that floor, the eighteen-character name it is seeded with in full.
+  At 420 it was 10 points, one character. The counts were 70 points each until this review, and that is why the floor
+  could not simply move: with 70s the column opened only at 800, above the 820 the window opens at, so the rows were
+  re-laid to 52 (their headers, PLAYED and WIN % included, still fit whole). `HelpWindow` has `MinWidth="660"`: its page sits beside a fixed 190-point nav and the 20
   beside it, so the page column is the content less 210 — 396 at that floor, about sixty characters of the 13px body
   text. That floor is not where the clipping stops: a floor of 400 (chosen when the question was whether a word was
   painted past its box) leaves the column 136, twenty characters a line — nothing cut, nothing readable — and the fact
-  was rewritten to ask for the column instead, `ThePageKeepsAColumnWideEnoughToReadInANarrowWindow` holding it to 340
-  points, about fifty characters. It is the LOOK window's argument again: 540 for six whole rows rather than 245 for the
-  last row that fits. `FlagPickerWindow` gets none: its tiles wrap, so it loses
-  nothing at any width. The facts are one line each — `TheRowsAndSubtitleStayInsideANarrowWindow`,
-  `TheTwoPickersStayInsideANarrowWindow`, `TheSetupFormStaysInsideANarrowWindow` and
-  `ThePageKeepsAColumnWideEnoughToReadInANarrowWindow` — the last of them measuring the page's own column rather than
-  what it clips — over two shared helpers: `AtItsNarrowest` sets the width from `MinWidth` and
+  was rewritten to ask for the column instead, `ThePageKeepsAColumnWideEnoughToReadInANarrowWindow` holding its viewport
+  — the box less whatever bar the page needs — to 340 points, about fifty characters, and finding that scroller from the
+  panel the page holds rather than as the first one on screen. It is the LOOK window's argument again: 540 for six whole
+  rows rather than 245 for the last row that fits. `FlagPickerWindow` gets none: its tiles wrap, so it loses
+  nothing at any width. The facts are one line each — `TheMatchRowsKeepAReadableNameInANarrowWindow`,
+  `TheRecordTableKeepsAReadableNameInANarrowWindow`, `TheSetupFormStaysInsideANarrowWindow` and
+  `ThePageKeepsAColumnWideEnoughToReadInANarrowWindow` — and all but the setup form measure a width worth reading, 100
+  points for a name (fifteen characters at 13px) or 340 for a line of the page, rather than what a narrow window clips:
+  the setup form keeps the containment claim because its table is fixed 1022 across and cannot be squeezed at any
+  width, so there is nothing to read there that a floor could improve. They run over two shared helpers: `AtItsNarrowest` sets the width from `MinWidth` and
   refuses a window without one, and `Clipped` reports what a narrow window cuts — a control drawn past the content's
   edge, a line wider than the window, and a word too long for the box it wraps in, which paints past that box without
   widening it, while text that trims on purpose (a long name in a table cell) is left alone. `WindowFloorTests` stays a height guard on purpose: a

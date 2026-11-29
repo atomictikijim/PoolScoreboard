@@ -3,8 +3,10 @@
      empty history with no bar to say otherwise. MinHeight 360 gives the view 77 — two whole rows — and keeps Close in
      its footer. -->
 <!--
-    Narrow: a row's Delete button needs 276 and its WON BY label sits at the content's edge only from about 408, so at the
-    340 first tried that label ended 22 past it; 420 leaves 12. The subtitle above the list wraps rather than clipping.
+    Narrow: a row keeps its fixed columns — 130 for the time, 90 for the score, the Delete button — and the three stars
+    between them split what is left, so a narrow window takes the two name columns first. At the 420 first set they were
+    30 points, four characters of a name: nothing painted outside the window, and no name inside it either. 660 gives
+    them 110, sixteen characters, and puts Delete (331) and the WON BY label (408) far inside the edge they set.
 -->
 <Window x:Class="PoolScoreboard.Controller.HistoryWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -13,7 +15,7 @@
         Height="560"
         Width="780"
         MinHeight="360"
-        MinWidth="420"
+        MinWidth="660"
         Background="{StaticResource BackgroundBrush}"
         WindowStartupLocation="CenterOwner">
     <Window.Resources>

@@ -224,11 +224,13 @@ public sealed class RecordsWindowTests
     }
 
     /// <summary>
-    /// The window narrowed, which nothing had checked: the two head-to-head pickers are fixed beside each other, so
-    /// below about 408 the second is drawn past the content's edge — a pair the operator can no longer change.
+    /// The window narrowed, which nothing had checked, and then narrowed further than the pickers' edge asks: the table's
+    /// name column is the star, and the four count columns beside it plus the 330-point head-to-head panel took so much
+    /// that at the 420 first set the names had 10 points — one character — with the pickers' 354 still inside the window.
+    /// What is asked here is that a name can be read: 100 points, about fifteen characters at 13px.
     /// </summary>
     [Fact]
-    public void TheTwoPickersStayInsideANarrowWindow()
+    public void TheRecordTableKeepsAReadableNameInANarrowWindow()
     {
         using var folder = new TempFolder();
 
@@ -239,7 +241,21 @@ public sealed class RecordsWindowTests
 
         var problems = WindowSurface.InWindow(
             () => new RecordsWindow(folder.Store),
-            window => WindowSurface.AtItsNarrowest(window, "records", WindowSurface.Clipped));
+            window => WindowSurface.AtItsNarrowest(window, "records", atNarrowest =>
+            {
+                var list = (ItemsControl)atNarrowest.FindName("RecordsList");
+                var row = list.ItemContainerGenerator.ContainerFromIndex(0) as FrameworkElement;
+                if (row is null)
+                    return new[] { "the table has no row to measure, so nothing was laid out" };
+
+                // The player's own name in that row, found by the text the row was given.
+                var name = ((PlayerRecordRow)list.Items[0]).Name;
+                var cell = WindowSurface.TextBlocks(row).First(block => block.Text == name);
+
+                return cell.ActualWidth < 100
+                    ? new[] { $"the name column gets {Math.Round(cell.ActualWidth)} points, under the 100 a fifteen-character name needs at 13px" }
+                    : [];
+            }));
 
         Assert.True(problems.Length == 0, string.Join("; ", problems));
     }

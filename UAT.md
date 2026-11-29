@@ -522,11 +522,14 @@ four nav buttons — and **Close** still on the window in every case. Before thi
 with no bar, half a head-to-head panel, or a nav button sliced in two. The main window stops with its top bar, the form
 still scrolling behind it and **START MATCH** on the window, and during a match with **NEW RACK** and **RESET MATCH**
 still on it, and the flag picker with the STATES heading and two whole rows of flags above **Cancel**.
-Narrowed, Records stops with both head-to-head pickers still inside it, History with every match's **Delete** and its
-**WON BY** label still inside it and the sentence above its list wrapped onto two lines rather than cut off, the main
-window with the whole setup table still on it, and Help stopping with its page beside the nav still a column you can read — lines of
-around sixty characters rather than three words — while the flag picker goes narrower still, its tile grid giving way
-rather than anything being cut off.
+Narrowed, Records stops while a name in its table still reads as a name — eighteen characters of one down the name
+column, with the counts and both head-to-head pickers beside it — and History while each match's two names still read,
+sixteen characters of each, with every **Delete** and **WON BY** inside the window and the sentence above the list
+wrapped onto two lines rather than cut off, the main window with the whole setup table still on it, and Help stopping
+with its page beside the nav still a column you can read — lines of around sixty characters rather than three words —
+while the flag picker goes narrower still, its tile grid giving way rather than anything being cut off. Before the
+readability pass, History's floor left four characters of a name and Records' one; nothing was cut off, and nothing on
+either row could be read.
 
 ## Overlay look
 

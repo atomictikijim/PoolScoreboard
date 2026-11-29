@@ -304,6 +304,30 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — Width floors moved to what reads: History 660, Records 740
+
+- The review that started at Help's floor, asked of the other three: what is a floor for? History and Records were
+  only unspilled. Measured at their 420 floors, a History name column was **30 points — four characters** and a Records
+  name column **10 points — one character**: every control inside the window's edge, no name readable on either.
+- History 420 → 660: 110 points, sixteen characters of "Alexandra Longname". Delete (331) and the WON BY label (408),
+  the reasons the 420 was chosen, sit far inside.
+- Records 420 → 740, and its four count columns 70 → 52. The width alone could not be right with 70s: the name column is
+  the content less (4×70 + 330 + 24), so it only opened at 800 — above the 820 the window opens at. At 52 the column is
+  124 at 740, the full eighteen-character name, and the headers PLAYED and WIN % still fit their cells whole (6 of 6 and
+  5 of 5).
+- `TheRowsAndSubtitleStayInsideANarrowWindow` → `TheMatchRowsKeepAReadableNameInANarrowWindow` and
+  `TheTwoPickersStayInsideANarrowWindow` → `TheRecordTableKeepsAReadableNameInANarrowWindow`: both now find the first
+  row and the name cell the row was given, and hold it to 100 points (fifteen characters at 13px), as Help's does for
+  its page column.
+- Help's fact reviewed too: it reads the scroller's **viewport** rather than its box, so a page taller than the window
+  has the bar taken off the measure, and it finds that scroller by walking up from `OverviewPanel` instead of taking
+  the first visible one — a page that gains a scroller would otherwise measure the wrong one.
+- Proved by mutation, each reverted cmp-clean and rebuilt: Help 660 → 400 "the page column is 119 wide, under the 340 a
+  readable line needs at 13px"; History 660 → 420 "the home name gets 30 points"; Records 740 → 420 "the name column
+  gets 10 points"; and the count columns back at 70 with the floor left at 740 "the name column gets 52 points".
+- 0.52.47 — 197 Core + 47 Overlay + 258 Controller, 0 warnings.
+
+
 ### 2026-11-29 — Help's floor moved to where its page can be read
 
 - 400 was a containment floor: it stopped the widest word being painted past its box, and left the page column 136

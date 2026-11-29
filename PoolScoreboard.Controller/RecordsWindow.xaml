@@ -1,9 +1,12 @@
-<!-- The head-to-head panel sits in the star row and has no scroller of its own, so a short window clips its last line
+﻿<!-- The head-to-head panel sits in the star row and has no scroller of its own, so a short window clips its last line
      instead of offering it: below about 368 the panel's border leaves the window. MinHeight 400 keeps the whole panel
      inside, with the records list's own view 191 tall beside it. -->
 <!--
-    Narrow: the head-to-head pair of pickers needs 354, and below 408 they are drawn past the content's edge — a pair
-    the operator can no longer change. 420 leaves 12 clear.
+    Narrow: the table's name column is the star, and the four count columns beside it plus the 330-point head-to-head
+    panel and its 24 gap take the rest, so the name column is the content less 562 — 124 at this floor, the
+    eighteen-character name in full. At the 420 first set it was 10 points, one character: nothing past the window's edge, and no name on it.
+    The counts are 52 rather than 70 because 70 left the starved column unreachable — the width it needed was 800, above
+    the 820 the window opens at. 740 is 80 under that, with the pickers' 354 and the header labels inside their cells.
 -->
 <Window x:Class="PoolScoreboard.Controller.RecordsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -12,7 +15,7 @@
         Height="520"
         Width="820"
         MinHeight="400"
-        MinWidth="420"
+        MinWidth="740"
         Background="{StaticResource BackgroundBrush}"
         WindowStartupLocation="CenterOwner">
     <Window.Resources>
@@ -70,10 +73,10 @@
                 <Grid Grid.Row="0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="70" />
-                        <ColumnDefinition Width="70" />
-                        <ColumnDefinition Width="70" />
-                        <ColumnDefinition Width="70" />
+                        <ColumnDefinition Width="52" />
+                        <ColumnDefinition Width="52" />
+                        <ColumnDefinition Width="52" />
+                        <ColumnDefinition Width="52" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="NAME" Style="{StaticResource RecordsHeaderStyle}" />
                     <TextBlock Grid.Column="1" Text="PLAYED" Style="{StaticResource RecordsHeaderStyle}" />
@@ -90,10 +93,10 @@
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="70" />
-                                            <ColumnDefinition Width="70" />
-                                            <ColumnDefinition Width="70" />
-                                            <ColumnDefinition Width="70" />
+                                            <ColumnDefinition Width="52" />
+                                            <ColumnDefinition Width="52" />
+                                            <ColumnDefinition Width="52" />
+                                            <ColumnDefinition Width="52" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="{Binding Name}" Style="{StaticResource RecordsCellStyle}" />
                                         <TextBlock Grid.Column="1" Text="{Binding Played}" Style="{StaticResource RecordsCellStyle}" />

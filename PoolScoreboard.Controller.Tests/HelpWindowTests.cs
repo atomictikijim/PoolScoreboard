@@ -27,13 +27,16 @@ public sealed class HelpWindowTests
             () => new HelpWindow(BaseUrl),
             window => WindowSurface.AtItsNarrowest(window, "help", atNarrowest =>
             {
-                // The page's own scroller, found as the one the window shows: the nav is a column of buttons beside it.
-                var page = WindowSurface.Descendants((FrameworkElement)atNarrowest.Content)
+                // The page's scroller, found from the panel it holds rather than as the first one on screen: the nav
+                // beside it is buttons today, but nothing says the page will stay the window's only scroller.
+                var page = WindowSurface.Ancestors((FrameworkElement)atNarrowest.FindName("OverviewPanel"))
                     .OfType<ScrollViewer>()
-                    .First(scroller => scroller.IsVisible);
+                    .First();
 
-                return page.ActualWidth < 340
-                    ? new[] { $"the page column is {Math.Round(page.ActualWidth)} wide, under the 340 a readable line needs at 13px" }
+                // Its viewport, not its box: when the page is taller than the window the bar takes its points out of the
+                // text, and it is the text's measure that has to be readable.
+                return page.ViewportWidth < 340
+                    ? new[] { $"the page column is {Math.Round(page.ViewportWidth)} wide, under the 340 a readable line needs at 13px" }
                     : [];
             }));
 

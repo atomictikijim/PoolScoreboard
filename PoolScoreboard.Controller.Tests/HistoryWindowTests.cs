@@ -246,19 +246,35 @@ public sealed class HistoryWindowTests
     }
 
     /// <summary>
-    /// The window narrowed, which nothing had checked: the rows keep their columns however wide the window is, and the
-    /// sentence above them keeps its line. Below about 331 the Delete button beside a match is drawn past the content's
-    /// edge, and below about 408 the row's WON BY label is — with nothing to scroll to either way.
+    /// The window narrowed, which nothing had checked, and then narrowed further than containment asks: a window wide
+    /// enough to paint every column inside its edge still gave the names 30 points — four characters — because the row's
+    /// three stars split what its fixed columns leave. What is asked here is that a name can be read: 100 points, about
+    /// fifteen characters at 13px. Delete and the WON BY label, the earlier measurements at 331 and 408, are far inside
+    /// the edge at this floor, which is why the claim is the name rather than the edge.
     /// </summary>
     [Fact]
-    public void TheRowsAndSubtitleStayInsideANarrowWindow()
+    public void TheMatchRowsKeepAReadableNameInANarrowWindow()
     {
         using var folder = new TempFolder();
         SeedFolder(folder.Store);
 
         var problems = WindowSurface.InWindow(
             () => new HistoryWindow(folder.Store),
-            window => WindowSurface.AtItsNarrowest(window, "history", WindowSurface.Clipped));
+            window => WindowSurface.AtItsNarrowest(window, "history", atNarrowest =>
+            {
+                var list = (ItemsControl)atNarrowest.FindName("MatchesList");
+                var row = list.ItemContainerGenerator.ContainerFromIndex(0) as FrameworkElement;
+                if (row is null)
+                    return new[] { "the list has no row to measure, so nothing was laid out" };
+
+                // The home name in that row, found by the text the row was given rather than by which column it is in.
+                var home = ((HistoryMatch)list.Items[0]).Home;
+                var name = WindowSurface.TextBlocks(row).First(block => block.Text == home);
+
+                return name.ActualWidth < 100
+                    ? new[] { $"the home name gets {Math.Round(name.ActualWidth)} points, under the 100 a fifteen-character name needs at 13px" }
+                    : [];
+            }));
 
         Assert.True(problems.Length == 0, string.Join("; ", problems));
     }
