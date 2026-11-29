@@ -1,3 +1,9 @@
+<!--
+    The floor: the flag grid is the star row, so dragging the window short shrinks it — at the height Windows lets a
+    window be dragged to, the view is 66 points and the shortest tile 73, so no flag can be seen whole however far the
+    list is scrolled. 320 shows the STATES heading and two whole rows of tiles from the top, the second ending 184 down
+    a 204-tall view, over the break at 300 where that row only just fits.
+-->
 <Window x:Class="PoolScoreboard.Controller.FlagPickerWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -6,6 +12,7 @@
         Title="Choose a Flag"
         Height="640"
         Width="820"
+        MinHeight="320"
         Background="{StaticResource BackgroundBrush}"
         WindowStartupLocation="CenterOwner">
     <Window.Resources>

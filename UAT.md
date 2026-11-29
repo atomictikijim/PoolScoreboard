@@ -520,8 +520,7 @@ border and both lines, still inside it; History with two match rows and their De
 four nav buttons — and **Close** still on the window in every case. Before this, dragging could leave a blank history
 with no bar, half a head-to-head panel, or a nav button sliced in two. The main window stops with its top bar, the form
 still scrolling behind it and **START MATCH** on the window, and during a match with **NEW RACK** and **RESET MATCH**
-still on it. Dragging the flag picker short should leave **Cancel** on it, since it is a list with nothing beneath it
-but that button.
+still on it, and the flag picker with the STATES heading and two whole rows of flags above **Cancel**.
 rather than counting a name against itself.
 
 ## Overlay look

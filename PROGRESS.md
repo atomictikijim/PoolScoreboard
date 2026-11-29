@@ -304,6 +304,28 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The flag picker measured, and given a floor
+
+- It could not be built offscreen because `FlagCatalog.Pack` made its URIs with no assembly in them, which WPF
+  resolves against `Application.ResourceAssembly` — the entry assembly, taken once and not settable (pointing it at
+  the Controller throws "cannot be changed after it has been set"), so the app found its flags and a test process
+  found none. The catalogue now names the assembly it lives in, the correct form for a resource in a named assembly,
+  and the picker builds in a test like any other window: 305 tiles, 72.63 tall.
+- Swept 640 down to 200: content = height − 70, view = content − 46 (12px spacer + Cancel), STATES heading ending 22
+  down, the first tile's box at 103, a second row at 184. At Windows' own minimum window height the view is 66 —
+  shorter than one 73-point tile, so no flag can be seen whole at any scroll position. That replaces the reading the
+  last entry recorded, and the 112 points borrowed from the LOOK window with it.
+- `MinHeight="320"`: two whole rows in a 204-tall view, over the break at 300 where the second row only just fits.
+  New fact `TwoWholeFlagRowsStayInAShortWindow`, counting whole rows from their own boxes (the wrap panel lays out all
+  305), and `AtItsFloor` takes the footer's caption so this screen's Cancel is found the way the others' Close is.
+- Proved four ways, each reverted and cmp-checked: floor removed ("no minimum height"), floor at 200 ("the view is 84
+  tall and holds 0 whole flag rows of 72"), tiles 68 points taller ("holds 1 whole flag rows of 140"), Cancel height 0
+  ("the Cancel button has no height, so its row is not laid out"). The first full run after these failed on the mutant
+  build still in the output directory — restoring the XAML is not restoring the BAML — so each restore is rebuilt
+  before the next run is believed.
+- 0.52.39 — 197 Core + 47 Overlay + 253 Controller, 0 warnings.
+
+
 ### 2026-11-29 — Flag picker: the claim, not the sweep
 
 - The entry below and the CLAUDE paragraph said `FlagPickerWindow` was swept and left without a floor on a "78 in

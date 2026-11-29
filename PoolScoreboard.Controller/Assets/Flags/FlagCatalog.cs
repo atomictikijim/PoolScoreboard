@@ -19,8 +19,11 @@ public record FlagIconEntry(string Label, FlagGroup Group, Uri PackUri);
 /// </summary>
 public static class FlagCatalog
 {
+    // Named, not the short form: an assembly-less pack URI is resolved against Application.ResourceAssembly, which WPF
+    // takes from the entry assembly once and will not change — the Controller when the app runs, the test host when a
+    // test builds the picker, where every tile then failed to load.
     private static Uri Pack(string folder, string fileName) =>
-        new($"pack://application:,,,/Assets/Flags/{folder}/{Uri.EscapeDataString(fileName)}.svg", UriKind.Absolute);
+        new($"pack://application:,,,/{typeof(FlagCatalog).Assembly.GetName().Name};component/Assets/Flags/{folder}/{Uri.EscapeDataString(fileName)}.svg", UriKind.Absolute);
 
     public static readonly IReadOnlyList<FlagIconEntry> States = new List<FlagIconEntry>
     {

@@ -73,18 +73,21 @@ internal static class WindowSurface
         }
     }
 
-    /// <summary>The footer button every screen has, found by its caption rather than by a name.</summary>
-    internal static Button? CloseButton(Window window) =>
+    /// <summary>
+    /// The footer button every screen has, found by its caption rather than by a name — Close on the five that dismiss
+    /// a result, Cancel on the flag picker.
+    /// </summary>
+    internal static Button? FooterButton(Window window, string caption = "Close") =>
         Descendants((DependencyObject)window.Content)
             .OfType<Button>()
-            .FirstOrDefault(button => button.Content as string == "Close");
+            .FirstOrDefault(button => button.Content as string == caption);
 
     /// <summary>
     /// Puts the window at its own minimum size and asks the two things every screen owes a window dragged short: a floor
     /// at all, and a Close button that was laid out. <paramref name="measure" /> is whatever that screen would otherwise
     /// lose, measured at the floor.
     /// </summary>
-    internal static string[] AtItsFloor(Window window, string name, Func<Window, string[]>? measure = null)
+    internal static string[] AtItsFloor(Window window, string name, Func<Window, string[]>? measure = null, string footer = "Close")
     {
         // Without a floor the window can be dragged until the screen's last content is gone, and no scroll position
         // brings back what has no height to be drawn in.
@@ -100,11 +103,11 @@ internal static class WindowSurface
             problems.AddRange(measure(window));
 
         // The footer is the grid's last row, so what a short window takes from it is the row itself.
-        var close = CloseButton(window);
-        if (close is null)
-            problems.Add("the window has no Close button");
-        else if (close.ActualHeight <= 0)
-            problems.Add("the Close button has no height, so its row is not laid out");
+        var button = FooterButton(window, footer);
+        if (button is null)
+            problems.Add($"the window has no {footer} button");
+        else if (button.ActualHeight <= 0)
+            problems.Add($"the {footer} button has no height, so its row is not laid out");
 
         return problems.ToArray();
     }
