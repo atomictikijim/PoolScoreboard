@@ -783,6 +783,11 @@ live. `MatchArchiveTests` pins the archive call: a finished match is
   met.
 - Overlay/control-API endpoints should be tested against a `GameManager` test instance, not
   a live one.
+- The page's own numbers are held by `OverlayPageNumberTests`, which reads `scoreboard.css` and `scoreboard.js`
+  rather than the render: the ring's `border: 3px` on either side, the seam line's `width: 3px`, the rim's
+  `inset 0 1px 0` fallback and `STALE_AFTER_MS = 4000`. Nothing else reads them — the HTTP tests drive payloads and
+  `rim-look` reads pixels — and UAT quotes all four in OL-3 to OL-6 and SC-16, so a width that moved would otherwise
+  be caught only by an operator's eye.
 - `.githooks/pre-push` mirrors CI (a parse of `tools/verify-live.ps1`, the Release build, then every test project)
   and is enabled per clone
   with `git config core.hooksPath .githooks`. `master` also has a required `build-and-test` check,

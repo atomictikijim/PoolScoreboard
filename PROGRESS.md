@@ -304,6 +304,22 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The page's numbers held, and UAT's widths put back
+
+- `OverlayPageNumberTests` reads `scoreboard.css` and `scoreboard.js` for the four numbers nothing else touches: the
+  ring's `border: 3px` on either side, the seam line's `width: 3px`, the rim's `inset 0 1px 0` fallback and
+  `STALE_AFTER_MS = 4000`. Each width is read from the block its own selector begins, so a declaration that moved to
+  another rule is caught rather than found anywhere in the file.
+- Mutation-proved one at a time — the guard reads source text, so no rebuild was needed — ring 3px→2px, seam 3px→2px,
+  rim 1px→2px and 4000→3000 each failed its own fact with the block quoted, and all four pass again restored.
+- UAT gets its widths back — "3px of that side's accent", "a single 3px line", "3px wide all the way", "1px rim
+  light" — because they are held now, which is the only reason last change took them out.
+- The sweep of the other scenarios turned up one more unheld measurement: SC-16's "about four seconds", now the
+  guard's fourth fact instead of a soft number. Left alone: slider values, the waits the tester is asked to make, the
+  1.5 MB icon cap (`EndCapIconFileTests`) and the dated `*Result*` pixel readings.
+- 0.52.76 — 197 Core + 47 Overlay + 269 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The colour count corrected, and UAT's overlay numbers cut
 
 - Re-reading the cuts: the sentences read cleanly and every held number is still there — 110, 477, 124/562, 340, the
