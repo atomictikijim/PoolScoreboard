@@ -198,9 +198,11 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   `TheHeadToHeadPanelStaysInAShortWindow` measures the panel's border rather than its text, because clipping the
   border and both lines still passes on the text; `EveryNavButtonStaysInAShortWindow` walks the nav column it
   finds from the first button, so the labels and the page count stay the markup's; and
-  `TheSetupScreenKeepsItsStartButtonInAShortWindow` measures START MATCH by its caption. The live screen had none of
-  this, because showing a running match asks Windows for the global chords: `MainWindow`'s internal constructor now takes
-  the `IHotkeyRegistration` its `GlobalHotkeySession` was hard-wiring, so `FakeHotkeyRegistration` takes nothing and the
+  `TheSetupScreenKeepsItsStartButtonInAShortWindow` measures START MATCH by its caption, as
+  `TheLiveScreenKeepsItsRackButtonsInAShortWindow` does NEW RACK and RESET MATCH: the two screens' bottom rows sit at
+  different heights, so each has its own fact, and both go through one `BottomRowAtTheFloor`. A live one was impossible
+  while showing a running match asked Windows for the global chords: `MainWindow`'s internal constructor now takes the
+  `IHotkeyRegistration` its `GlobalHotkeySession` was hard-wiring, so `FakeHotkeyRegistration` takes nothing and the
   screen can be built. `TheLiveScreenKeepsItsReadingsAtTheNarrowestWindow` then asks `LiveScreenSurface` for the five
   readings it owes — both names and both scores found by automation id, because "1" is also a ball on the tracker — and
   holds each to the box it sits in through `WindowSurface.Overflow`. That is the one place the box matters rather than the
@@ -215,8 +217,8 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   found by its caption — so each fact is only its own measurement; and each builds its window directly, the
   `InWindow` placement being the only thing that makes it offscreen. The main window needs one seam for that: its
   parameterless constructor reads `App`'s services, so `internal MainWindow(GameViewModel, IHotkeyRegistration)` takes
-  the view model and the registration its keys go to, both constructors sharing `Initialise`. The live screen's bottom row is left to the sweep that chose the
-  floor: showing a running match registers the machine's global chords, which a test must not take.
+  the view model and the registration its keys go to, both constructors sharing `Initialise`. Both screens' bottom rows
+  are measured at the floor, the live one included, each over a window that takes no chords.
   Those floors were proved six
   ways, each reverted and cmp-checked: without the three floors each says "no minimum height"; at 280/320/280
   the three name what is cut (a 0-tall list view for 70 of two rows, the panel ending 292 down a 242-tall content,

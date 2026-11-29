@@ -6,13 +6,12 @@ using PoolScoreboard.Controller.ViewModels;
 namespace PoolScoreboard.Controller.Tests;
 
 /// <summary>
-/// The main window dragged short, which nothing had checked: the top bar, the setup heading with its preset row, and
-/// the bottom row that holds START MATCH are all fixed, and only the form between them scrolls — so a short window
-/// pushes the one button that begins a match off the window instead of scrolling to it.
+/// The main window on both axes. Dragged short, the top bar, the setup heading with its preset row and the bottom row
+/// are all fixed, and only the form between them scrolls — so a short window pushes a screen's last row off instead of
+/// scrolling to it. Narrowed, the setup table's fixed columns paint past the content's edge.
 ///
-/// The live screen's bottom row sits lower than this one (the sweep that chose the floor put it about 54 down), and is
-/// left to that sweep rather than measured here: showing a running match registers the machine's global chords, which
-/// a test has no business taking.
+/// Both screens are measured. The live screen builds over `FakeHotkeyRegistration`, so showing a running match no longer
+/// takes the machine's global chords — which is what used to leave its bottom row to the sweep that chose the floor.
 /// </summary>
 public sealed class MainWindowTests
 {
@@ -21,32 +20,64 @@ public sealed class MainWindowTests
     {
         var problems = WindowSurface.InWindow(
             () => new MainWindow(ThrowawayLookViewModel.Create(), new FakeHotkeyRegistration()),
-            window =>
-            {
-                // Without a floor the window can be dragged until the screen's last content is gone.
-                if (window.MinHeight <= 0)
-                    return new[] { "the main window has no minimum height" };
-
-                window.Height = window.MinHeight;
-                window.UpdateLayout();
-
-                var content = (FrameworkElement)window.Content;
-                var start = WindowSurface.Descendants(content)
-                    .OfType<Button>()
-                    .First(button => button.Content as string == "START MATCH");
-                var bottom = WindowSurface.Bounds(start, content).Bottom;
-
-                return bottom > content.ActualHeight + 0.5
-                    ? new[] { $"START MATCH ends {Math.Round(bottom)} down the window's {Math.Round(content.ActualHeight)} tall content, so it is off the window" }
-                    : [];
-            });
+            window => BottomRowAtTheFloor(window, "START MATCH"));
 
         Assert.True(problems.Length == 0, string.Join("; ", problems));
     }
 
     /// <summary>
-    /// The same window narrowed: the setup table's columns are fixed, 1022 across, so below 1036 the AWAY column's box
-    /// and its Delete are drawn past the content's edge. The live screen has its own fact below, over a registration that
+    /// The live screen's bottom row at the same floor, which the sweep that chose 360 had left unmeasured: it sits lower
+    /// than the setup screen's, so the height at which NEW RACK and RESET MATCH go off the window is its own fact.
+    /// </summary>
+    [Fact]
+    public void TheLiveScreenKeepsItsRackButtonsInAShortWindow()
+    {
+        var problems = WindowSurface.InWindow(
+            () => LiveScreenSurface.Window(LiveScreenSurface.StartedMatch()),
+            window => BottomRowAtTheFloor(window, "NEW RACK", "RESET MATCH"));
+
+        Assert.True(problems.Length == 0, string.Join("; ", problems));
+    }
+
+    /// <summary>
+    /// Sets the window to its own minimum height and asks that each named button is still on it. The rows above the
+    /// form are fixed, so what a window dragged short takes is the row those buttons sit in.
+    /// </summary>
+    private static string[] BottomRowAtTheFloor(Window window, params string[] captions)
+    {
+        // Without a floor the window can be dragged until the screen's last content is gone.
+        if (window.MinHeight <= 0)
+            return new[] { "the main window has no minimum height" };
+
+        window.Height = window.MinHeight;
+        window.UpdateLayout();
+
+        var content = (FrameworkElement)window.Content;
+        var problems = new List<string>();
+
+        foreach (var caption in captions)
+        {
+            var button = WindowSurface.Descendants(content)
+                .OfType<Button>()
+                .FirstOrDefault(candidate => candidate.Content as string == caption);
+
+            if (button is null)
+            {
+                problems.Add($"the window has no {caption} button");
+                continue;
+            }
+
+            var bottom = WindowSurface.Bounds(button, content).Bottom;
+            if (bottom > content.ActualHeight + 0.5)
+                problems.Add($"'{caption}' ends {Math.Round(bottom)} down the window's {Math.Round(content.ActualHeight)} tall content, so it is off the window");
+        }
+
+        return problems.ToArray();
+    }
+
+    /// <summary>
+    /// The same window narrowed: the setup table's columns are fixed, so a narrow window paints the AWAY column's box
+    /// and its Delete past the content's edge. The live screen has its own width fact below, over a registration that
     /// takes no chords.
     /// </summary>
     [Fact]

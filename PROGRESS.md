@@ -304,6 +304,22 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The live screen's bottom row measured at the floor
+
+- Main's comment said 360 keeps both screens' bottom rows on the window, and only the setup screen had a fact behind it.
+  The seam that builds the live screen over `FakeHotkeyRegistration` makes the other one possible, so
+  `TheLiveScreenKeepsItsRackButtonsInAShortWindow` now sets the window to its `MinHeight` and holds NEW RACK and RESET
+  MATCH on it. Both facts share one `BottomRowAtTheFloor(window, captions)` helper: the floor check, the height, and the
+  walk that the setup fact had inline.
+- Proved by cutting `MainWindow`'s `MinHeight` to 300: the live fact fails with "'NEW RACK' ends 276 down the window's 262 tall content,
+  so it is off the window; 'RESET MATCH' ends 276 down …" while the setup fact stays green at that height — which is the
+  gap the comment had been covering. Restored with `git checkout`, rebuilt, and all four main-window facts pass.
+- Re-read the other comments for claims nothing measures: History's "leaving it just over the 100" went, since nothing
+  holds the away cell to 100, and the rest stand — Help's 340-point viewport, Look's 60 and six rows, the picker's two
+  rows, Records' 124 and its 8 points of air, and Main's 360 now that both rows are checked.
+- 0.52.73 — 197 Core + 47 Overlay + 265 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The other four width comments brought to the same rule
 
 - Reviewing the last change, the one thing not earning its place was a sentence History's comment had grown — "every
