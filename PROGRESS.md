@@ -304,6 +304,25 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — History drawn at 660 and 780
+
+- `RecordsWindowShots.Shot` lost the `Name` field nothing read.
+- `HistoryWindowShots` renders the real window over a seeded throwaway archive at the width it opens at (780) and at its
+  `MinWidth` (660), to `%TEMP%\PoolScoreboard\history-shots` or `HISTORY_SHOT_DIR`, read back before each PNG: the
+  seeded home name in the first row, a home column at least `WindowSurface.ReadableNameWidth`, the row's five headers,
+  no word past its box, and the pair checked to differ on the axis asked for.
+- What the pictures show and the numbers behind them. The name column is 109.8 at 660 and 149.8 at 780, and the
+  distance from the home cell to the SCORE cell is **0 at both**, as is the distance from AWAY to WON BY: the row's
+  columns are flush, the same shape as Records' name against PLAYED. The seeded 18-character names happen to ellipsise
+  at both widths, and the ellipsis is what separates them from "2 – 1"; a name that fits its column exactly — 17
+  characters at 660, 23 at 780 — would touch the score with no space at all.
+- A gutter here costs less than it did in Records: 8 points off a 109.8 column leaves 101.8, still over the 100 the
+  narrow fact asks, so `HOME` and `AWAY` could take the same `Margin="0,3,8,3"` without moving the 660 floor. Not done:
+  the pictures were asked for, and which of the two gaps (name→score or away→winner) an operator would want closed is a
+  look decision.
+- 0.52.53 — 197 Core + 47 Overlay + 260 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The floor back at 740, and the render reviewed
 
 - 750 → 740 with the 8-point gutter kept: 80 points of narrowing is worth more than the last character of a name. At 740

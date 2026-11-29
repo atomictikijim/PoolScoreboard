@@ -407,7 +407,13 @@ on the port the overlay was really served on rather than the default or a value 
   copy of the archive, listing the matches newest first with `MatchArchive.Standings()` as a chip per name, and
   letting one row be deleted behind a confirmation — the row goes, the chips are recounted from what is left, and
   `MatchHistoryStore.TryDelete` rewrites the file. Nothing there creates a record. The window is separate on
-  purpose — the live view and the setup screen gained nothing but the save control.
+  purpose — the live view and the setup screen gained nothing but the save control. `HistoryWindowShots` is the one place
+  it is looked at: the real window over a seeded throwaway archive at the width it opens and at its own `MinWidth`,
+  read back before each PNG (the seeded home name in the first row and a name column at least
+  `WindowSurface.ReadableNameWidth`, the row's five headers, no word past its box) and checked to differ on the axis
+  asked for. Its record also carries, and asserts nothing about, the distance from the home cell to the SCORE cell and
+  from AWAY to WON BY: both are 0 at 660 and at 780, which the ellipsis hides for the seeded names and a name that fits
+  its column exactly would show.
 - **Records**, beside History on the top bar, is the archive read for a question rather than a list: a row per
   name that has played (matches, won, lost, win %) from `MatchArchive.PlayerRecords()`, and a head-to-head
   between two picks — "Alice 1 – 1 Bob", how many matches, and how the last of them went — from

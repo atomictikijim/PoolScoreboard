@@ -107,10 +107,10 @@ public sealed class RecordsWindowShots
             $"records-{(onFloor ? "floor" : "default")}-{Math.Round(width)}.png");
         var image = WindowImage.Save(window, path);
 
-        return new Shot(image, name, cell.ActualWidth);
+        return new Shot(image, cell.ActualWidth);
     }
 
-    private sealed record Shot(WindowImage.Pixels Image, string Name, double NameWidth);
+    private sealed record Shot(WindowImage.Pixels Image, double NameWidth);
 
     /// <summary>An archive in a throwaway folder: long names, so a picture of a starved name column would show it.</summary>
     private sealed class SeededArchive : IDisposable
