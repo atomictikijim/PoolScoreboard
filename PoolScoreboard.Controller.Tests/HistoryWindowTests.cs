@@ -271,8 +271,8 @@ public sealed class HistoryWindowTests
                 var home = ((HistoryMatch)list.Items[0]).Home;
                 var name = WindowSurface.TextBlocks(row).First(block => block.Text == home);
 
-                return name.ActualWidth < 100
-                    ? new[] { $"the home name gets {Math.Round(name.ActualWidth)} points, under the 100 a fifteen-character name needs at 13px" }
+                return name.ActualWidth < WindowSurface.ReadableNameWidth
+                    ? new[] { $"the home name gets {Math.Round(name.ActualWidth)} points, under the {WindowSurface.ReadableNameWidth} a fifteen-character name needs at 13px" }
                     : [];
             }));
 

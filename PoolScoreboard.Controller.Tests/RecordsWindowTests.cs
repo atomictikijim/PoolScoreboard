@@ -252,8 +252,8 @@ public sealed class RecordsWindowTests
                 var name = ((PlayerRecordRow)list.Items[0]).Name;
                 var cell = WindowSurface.TextBlocks(row).First(block => block.Text == name);
 
-                return cell.ActualWidth < 100
-                    ? new[] { $"the name column gets {Math.Round(cell.ActualWidth)} points, under the 100 a fifteen-character name needs at 13px" }
+                return cell.ActualWidth < WindowSurface.ReadableNameWidth
+                    ? new[] { $"the name column gets {Math.Round(cell.ActualWidth)} points, under the {WindowSurface.ReadableNameWidth} a fifteen-character name needs at 13px" }
                     : [];
             }));
 

@@ -411,7 +411,13 @@ on the port the overlay was really served on rather than the default or a value 
   who have won the most already picked, reads `history.json` through `MatchHistoryStore` when it is constructed,
   and keeps nothing: the counts are derived from the matches on every open, so no total can disagree with the
   records beside it. It changes nothing either — filing is still SAVE TO HISTORY, deleting is still the History
-  window's.
+  window's. `RecordsWindowShots` is the one place it is looked at rather than measured: the real window over a seeded
+  throwaway archive, drawn at the width it opens and at its own `MinWidth`, and the window read back before each PNG is
+  saved — the seeded name in the first row and a name column at least `WindowSurface.ReadableNameWidth`, the table's
+  five headers with four 52-point count cells, and no word past its box — with the two pictures then checked to differ
+  on the axis they were asked for (the floor narrower, the name column wider at the default), because a render that
+  ignored the requested width would describe one size twice. PNGs go to `%TEMP%\PoolScoreboardecords-shots`, or
+  `RECORDS_SHOT_DIR` when set.
 - `Diagnostics/TraceLogFile` appends every `Trace` line to `%AppData%\PoolScoreboard\controller.log`
   (attached first in `OnStartup`, disposed last in `OnExit`), so shutdown warnings can be read after the
   fact. At startup a log over 1 MiB is moved to `controller.old.log`, replacing the previous run's. Each

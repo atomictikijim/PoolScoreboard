@@ -13,6 +13,12 @@ namespace PoolScoreboard.Controller.Tests;
 internal static class WindowSurface
 {
     /// <summary>
+    /// The width a table's name column needs before a name can be read: about fifteen characters of the 13px text the
+    /// rows use. Shared so a fact and a render cannot disagree about what counts as readable.
+    /// </summary>
+    internal const double ReadableNameWidth = 100;
+
+    /// <summary>
     /// Builds the window, shows it so its tree loads and its templates run, and hands it to <paramref name="read" /> a
     /// layout later. <paramref name="prepare" /> runs before it is shown, where a binding has to be in place by the
     /// time the tree loads.

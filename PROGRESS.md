@@ -304,6 +304,27 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — Records drawn at 740 and 820, and looked at
+
+- Nobody had seen the Records table since its count columns went from 70 to 52, so it gets the LOOK window's treatment:
+  `RecordsWindowShots` renders the real window over a seeded throwaway archive (four matches, long names) at the width
+  the markup opens at and at its own `MinWidth` — 820 and 740, both read from the window — to
+  `%TEMP%\PoolScoreboardecords-shots`, or `RECORDS_SHOT_DIR` when set.
+- Each PNG is taken only after the window has been read back: the first row's name cell holds the seeded name and is at
+  least `WindowSurface.ReadableNameWidth`, the five headers are the table's own with four 52-point count cells, and no
+  word is painted past its box. The two pictures must also differ on the axis asked for: the floor narrower than the
+  default, and the name column wider at the default.
+- The 100-point threshold moved into `WindowSurface.ReadableNameWidth` and the two narrow facts and the shot now share
+  it, so a render cannot call a table readable that the fact would fail.
+- What the pictures show: at 740 the name column is 124 points and every seeded name reads in full beside 3 / 3 / 0 /
+  100%; at 820 it is 204 and the columns have room to spare. One thing to decide before UAT PR-4: at the floor a name
+  that exactly fills its column touches the PLAYED count — "Alexandra Longname 3" with no gutter between them — because
+  the row has no gap between the star column and the fixed ones. A window's 8-point margin on the name cell would fix
+  it and cost the name column 8 points (124 → 116, still over the 100 the fact asks), and is not done here because the
+  pictures were asked for before the hand check.
+- 0.52.50 — 197 Core + 47 Overlay + 259 Controller (the new shot), 0 warnings.
+
+
 ### 2026-11-29 — One walk, one word rule
 
 - The extraction left the word check running twice over the same tree: `Clipped` collected its visible text blocks and
