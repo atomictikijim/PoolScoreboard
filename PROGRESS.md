@@ -304,6 +304,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — Where the window stops working, and a floor
+
+- Re-read the short-height fact: 600 and 480 did nothing 420 did not, since the view only shrinks with the height and
+  every rule in it is a threshold. The four heights became two that differ in kind — as it opens, where the 553-tall
+  view holds the 544-tall panel and scrolling has nothing to prove, and the floor, where it holds 214.
+- The footer's bounds rule was a tautology: the footer is the grid's last row, so Close ends on the content's bottom
+  edge at every height (242.4 of 242.4 at 320 tall), and the comparison could only ever catch a transform. It went;
+  what stays is the row being laid out at all, which a footer row of 0 does take away.
+- A 5px sweep from 320 down to 150 found the edge: the view drops under one 36px row between 245 (38.7) and 240
+  (33.9), and the content itself stops shrinking at 112.5 once the window reaches its own minimum. `LookWindow` has
+  `MinHeight="420"` now — the view 214, six rows, 177px clear of the failing height — with a guard that fails if it
+  is removed. Before this it could be dragged until no centre row fitted whole, with the Close button and the
+  scroller sharing what was left.
+- Proved three ways, each reverted and cmp-checked: without the floor, "the look window has no minimum height"; bar
+  hidden, "420 tall: Centre Text ends 536 down a 214 tall view of a 214 tall panel"; footer row of 0, "the Close
+  button has no height" at both heights. 0.52.31 — 197 Core + 47 Overlay + 247 Controller, 0 warnings.
+
+
 ### 2026-11-29 — One throwaway view model, and room for the readout
 
 - The readout guard and the picture tool each wired their own `GameViewModel` over their own temp folder, with the

@@ -353,22 +353,27 @@ public sealed class LookWindowTests
 
     /// <summary>
     /// The window dragged short, which nothing had done: the scroller takes whatever height is left, so a short window
-    /// gives the column a small view of a column that is no shorter, and the footer has no star of its own to grow or
-    /// shrink into. Two things have to hold at every height, measured at the 560 minimum as well because the wrapped
-    /// header is tallest there and leaves the scroller least: scrolled to its end, the panel brings the centre rows into
-    /// the view, and the Close button is still inside the window's own content. A footer pushed past the bottom is a
-    /// button no drag can reach, the same failure as a row past the scroll range.
+    /// gives the column a small view of a panel that is no shorter. Two heights, each doing work the other cannot: the
+    /// window as it opens, where the view already holds the whole panel and scrolling has nothing to prove, and the
+    /// shortest it allows, where it holds a sixth of it. Measured at 560 wide too, because the wrapped header is
+    /// tallest there and leaves the scroller least. At each, scrolled to its end, the panel has to bring Centre Text
+    /// into a view at least as tall as that row, and the Close button has to be laid out at all.
     /// </summary>
     [Fact]
-    public void TheCentreRowsAndTheCloseButtonAreReachableInAShortWindow()
+    public void TheCentreRowsAndTheCloseButtonStayReachableAtEveryHeightTheWindowAllows()
     {
         var problems = InWindow(window =>
         {
+            // Without a floor the window can be dragged until no centre row fits whole, which no scroll position can
+            // put back.
+            if (window.MinHeight <= 0)
+                return new[] { "the look window has no minimum height" };
+
             var found = new List<string>();
             var content = (FrameworkElement)window.Content;
             var close = Descendants(content).OfType<Button>().First(button => button.Content as string == "Close");
 
-            foreach (var height in new[] { 760d, 600d, 480d, 420d })
+            foreach (var height in new[] { window.Height, window.MinHeight })
             {
                 window.Width = window.MinWidth;
                 window.Height = height;
@@ -378,16 +383,15 @@ public sealed class LookWindowTests
                 var scroller = Ancestors(centre).OfType<ScrollViewer>().First();
 
                 // Scrolled to its end, not merely inside the extent: a panel whose bar is hidden still holds every row
-                // and can show none of the bottom ones, which is the reach the extent check above cannot see.
+                // and can show none of the bottom ones, which is reach no extent check can see.
                 scroller.ScrollToEnd();
                 window.UpdateLayout();
 
                 var reached = centre.TransformToAncestor(scroller)
                     .TransformBounds(new Rect(new Point(0, 0), centre.RenderSize)).Bottom;
 
-                // The view has to be tall enough to show the row, not merely scrolled to its end: a panel squeezed to
-                // nothing puts the last row at 0 as well, and would pass the comparison below while showing nothing at
-                // all. A row taller than the view cannot be read whatever the scroll position.
+                // And the view has to be tall enough for the row, not merely scrolled to its end: a panel squeezed to
+                // nothing puts its last row at 0, which would pass the comparison below while showing nothing at all.
                 if (scroller.ViewportHeight < centre.ActualHeight + 0.5)
                 {
                     found.Add(
@@ -399,12 +403,11 @@ public sealed class LookWindowTests
                         $"{height:0} tall: Centre Text ends {Math.Round(reached)} down a {Math.Round(scroller.ViewportHeight)} tall view of a {Math.Round(scroller.ExtentHeight)} tall panel, so scrolling does not reach it");
                 }
 
-                var footer = Bounds(close, content);
-
-                if (footer.Height <= 0)
+                // The footer's own bounds are not measured: it is the grid's last row, so Close ends on the content's
+                // bottom edge at every height, and a bounds comparison could only ever catch a transform. What a short
+                // window can take away is the row itself, which is what this asks about.
+                if (close.ActualHeight <= 0)
                     found.Add($"{height:0} tall: the Close button has no height, so its row is not laid out");
-                else if (footer.Bottom > content.ActualHeight + 0.5)
-                    found.Add($"{height:0} tall: the Close button ends {Math.Round(footer.Bottom)} down {Math.Round(content.ActualHeight)} of content, so it is outside the window");
             }
 
             return found.ToArray();

@@ -2,7 +2,11 @@
      69px of hex box beside a colour row's 128px label, gaps and 24px swatch, and 87px of slider beside a style row's
      90px label, gaps and 44px readout. Narrower and the boxes and sliders shrink to nothing, then the columns fall
      under the 168 and 150px their fixed parts already take and paint over each other — and the scroller never goes
-     sideways, so a swatch past the edge could not be reached at all. -->
+     sideways, so a swatch past the edge could not be reached at all.
+     Vertically the scroller is the star row and the header and footer are the fixed parts, 63 and 50px at this width:
+     a short window shows fewer rows rather than smaller ones, and below about 243 no 36px centre row fits whole at all
+     (a 5px sweep fails at 240 and passes at 245). MinHeight 420 leaves the view 214 tall — six rows, 178px above the
+     height where a row stops fitting — and keeps the footer's Close button inside the window it is laid out in. -->
 <Window x:Class="PoolScoreboard.Controller.LookWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -11,6 +15,7 @@
         Height="760"
         Width="1000"
         MinWidth="560"
+        MinHeight="420"
         Background="{StaticResource BackgroundBrush}"
         WindowStartupLocation="CenterOwner">
     <Window.Resources>
