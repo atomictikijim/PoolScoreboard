@@ -304,6 +304,20 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The floor moves to 540
+
+- Compared the floor at 420, 480 and 540 in pictures: 420 shows four whole rows and cuts the End-Cap picker off
+  its label; 480 shows AWAY's heading and slices the first AWAY swatch and the Shooter Indicator picker; 540 shows
+  six whole rows, the sixth ending flush at 329 with the fold 3.5px into the gap, and the whole style column —
+  eight controls — beside them. 480 was rejected for buying no complete second block and cutting both columns.
+- `MinHeight` is 540 now, 297px above the 245 where a row stops fitting. The window comment, the test's summary
+  and CLAUDE.md say six rows and the whole style column instead of four, and `look-560-floor.png` is drawn at 540
+  (682x628, the same picture the comparison was made from).
+- Proved again at the new floor: without it, "the look window has no minimum height"; bar hidden, Centre Text
+  ending 536 down the floor's 334-tall view; footer row of 0, "the Close button has no height" at both heights.
+  0.52.33 — 197 Core + 47 Overlay + 247 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The floor in a picture, and the row count it corrected
 
 - `LookWindowShots` draws a fourth PNG, `look-560-floor.png`: the 560 minimum at the new 420 floor, 682x478 against

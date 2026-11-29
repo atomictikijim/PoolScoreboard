@@ -355,7 +355,7 @@ public sealed class LookWindowTests
     /// The window dragged short, which nothing had done: the scroller takes whatever height is left, so a short window
     /// gives the column a small view of a panel that is no shorter. Two heights, each doing work the other cannot: the
     /// window as it opens, where the view already holds the whole panel and scrolling has nothing to prove, and the
-    /// shortest it allows, where it holds the heading and HOME's four rows and nothing of AWAY. Measured at 560 wide too, because the wrapped header is
+    /// shortest it allows, where it holds six of the eleven rows and the whole style column. Measured at 560 wide too, because the wrapped header is
     /// tallest there and leaves the scroller least. At each, scrolled to its end, the panel has to bring Centre Text
     /// into a view at least as tall as that row, and the Close button has to be laid out at all.
     /// </summary>

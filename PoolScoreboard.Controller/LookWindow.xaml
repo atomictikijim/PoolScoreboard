@@ -5,9 +5,11 @@
      sideways, so a swatch past the edge could not be reached at all.
      Vertically the scroller is the star row and the header and footer are the fixed parts, 63 and 50px at this width:
      a short window shows fewer rows rather than smaller ones, and below about 243 no 36px centre row fits whole at all
-     (a 5px sweep fails at 240 and passes at 245). MinHeight 420 leaves the view 214 tall — the heading and the whole
-     HOME block, four of the eleven rows, 177px above the height where a row stops fitting — and keeps the footer's
-     Close button inside the window it is laid out in. -->
+     (a 5px sweep fails at 240 and passes at 245). MinHeight 540 leaves the view 334 tall: six whole rows (HOME's four
+     and AWAY's first two, the sixth ending flush at 329) and the whole style column, all eight of its controls, and it
+     keeps the footer's Close button inside the window it is laid out in. That is 297px above the height where a row
+     stops fitting; 420 was rejected for cutting the End-Cap picker off its label, and 480 for slicing a swatch and
+     the Shooter Indicator picker at the fold, where 540's fold lands in the gap after a row. -->
 <Window x:Class="PoolScoreboard.Controller.LookWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -16,7 +18,7 @@
         Height="760"
         Width="1000"
         MinWidth="560"
-        MinHeight="420"
+        MinHeight="540"
         Background="{StaticResource BackgroundBrush}"
         WindowStartupLocation="CenterOwner">
     <Window.Resources>
