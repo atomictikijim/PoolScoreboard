@@ -289,7 +289,9 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   would take and clear of the few a font update could add, which is what the pictures used to be the only witness to.
   History's fact also pins the numbers its header comment quotes — the home name's 110, the WON BY heading at 477 and
   Delete's last column ending on the content's edge — because the comment had already drifted: the numbers it held were
-  the 420 floor's, and nothing showed them wrong until the floor moved. Records' fact pins its name column's 124 the same
+  the 420 floor's, and nothing showed them wrong until the floor moved. Both facts now give the window's content the width
+  those numbers were taken at — 606 for History, 686 for Records — because the window's border is device-pixel chrome
+  that left the CI runner's star columns a point and two points short, and the pins are half a point again. Records' fact pins its name column's 124 the same
   way, and the other four comments were brought to the same rule: each window's header quotes the numbers its facts hold
   — Help's 340-point page viewport, Look's 60-point box and slider with six whole rows at its floor, the flag picker's
   two rows — or those its markup declares, and the sweeps that chose each floor live in this log rather than beside the

@@ -304,6 +304,18 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The star pins hold their numbers exactly
+
+- The three-point slack is gone. `WindowSurface.AtContentWidth` gives the window's content the width those comments were
+  measured at — 606 for History's rows and header, 686 for Records — and the pins are half a point again. The window's
+  border is OS chrome measured in device pixels, so the same `MinWidth` left the CI runner's star columns 1 and 2 points
+  short; the content is sized directly, which is the number the grids lay out against on any machine.
+- Proved exact rather than tolerant, each restored: moving Records' target by those two points fails with "the name
+  column is 122, not the 124 its comment records"; its four count columns at 50 narrowed to 44 fail at 148; and
+  History's spacer narrowed from 8 to 0 fails with "the WON BY heading starts 475, not the 477 its comment records".
+- 0.52.81 — 197 Core + 47 Overlay + 276 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The pins learn what a font decides
 
 - The first CI run on the pushed history failed three facts the pre-push hook had passed here: the star-column pins

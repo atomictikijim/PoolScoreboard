@@ -147,6 +147,24 @@ internal static class WindowSurface
     }
 
     /// <summary>
+    /// Widens a window already at its narrowest until its content is the width a fact's numbers were taken at.
+    /// <para>
+    /// The window's border is OS chrome measured in device pixels, so the same <c>MinWidth</c> leaves two machines two
+    /// client widths — 606 here, 604 on the CI runner — and a column pinned to a point would be pinned to one machine's
+    /// border. Setting the difference back onto the window's width makes the content the number the comment quotes, so
+    /// the column either lands on it or fails on a layout change rather than on a DPI setting.
+    /// </para>
+    /// </summary>
+    internal static void AtContentWidth(Window window, double width)
+    {
+        // The content is given the width rather than the window being widened towards it: the window's own size passes
+        // through the OS's device-pixel border and lands on 605 or 606 depending on the machine, while this is the
+        // number the grids lay out against either way.
+        ((FrameworkElement)window.Content).Width = width;
+        window.UpdateLayout();
+    }
+
+    /// <summary>
     /// Everything a narrow window can cut. A control or a line drawn past either edge of the content, because a grid
     /// paints a row too wide for it over its neighbours rather than losing it; a text box whose line is wider than the
     /// window; and what <see cref="OverlongWords" /> finds in the same blocks.
