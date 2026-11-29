@@ -301,30 +301,17 @@ public sealed class HistoryWindowTests
     }
 
     /// <summary>
-    /// The same question asked of History's rows: its header and its template are one set of seven columns declared twice,
-    /// and a header over the wrong column still looks like a table in a picture.
+    /// The same question asked of History's rows: its seven columns are declared once for the header and once in the row template.
     /// </summary>
     [Fact]
     public void TheMatchRowsUseTheSameColumnsAsTheHeader()
     {
         using var folder = new TempFolder();
         SeedFolder(folder.Store);
-
         var problems = WindowSurface.InWindow(
             () => new HistoryWindow(folder.Store),
             window => WindowSurface.AtItsNarrowest(window, "history", atNarrowest =>
-            {
-                var list = (ItemsControl)atNarrowest.FindName("MatchesList");
-                var row = list.ItemContainerGenerator.ContainerFromIndex(0) as FrameworkElement;
-                if (row is null)
-                    return new[] { "the list has no row to measure, so nothing was laid out" };
-
-                var home = ((HistoryMatch)list.Items[0]).Home;
-                var header = (Grid)WindowSurface.TextBlocks((FrameworkElement)atNarrowest.Content).First(block => block.Text == "WHEN").Parent;
-                var cells = (Grid)WindowSurface.TextBlocks(row).First(block => block.Text == home).Parent;
-
-                return WindowSurface.ColumnsOutOfLine(header, cells);
-            }));
+                WindowSurface.ColumnsOutOfLine(atNarrowest, "MatchesList", "WHEN", (HistoryMatch item) => item.Home)));
 
         Assert.True(problems.Length == 0, string.Join("; ", problems));
     }

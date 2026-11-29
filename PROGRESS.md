@@ -304,6 +304,18 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — One walk for the header-and-rows check
+
+- The two column facts were the same ten lines with a different window, list and heading. `ColumnsOutOfLine` now takes
+  the window, the list's name, the first heading and how to read a row's name, and does the walk itself — list, first
+  row, header grid, the cell holding that row's name — so each fact is one call.
+- The comparison is unchanged: counts, then each declared width, named by its heading. Neither the proof nor its messages
+  moved: Records' header PLAYED at 44 still fails alone with "the PLAYED column is Width="44" in the header and
+  Width="50" in the rows", History's header spacer at 0 still fails alone with "column 2, which has no heading is
+  Width="0" in the header and Width="8" in the rows", both reverted cmp-clean and rebuilt; committed passes both.
+- 0.52.59 — 197 Core + 47 Overlay + 262 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The header and the rows must declare the same columns
 
 - Records and History each declare one set of columns twice — across the header and in the template every row is built

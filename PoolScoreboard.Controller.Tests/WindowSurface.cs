@@ -224,15 +224,31 @@ internal static class WindowSurface
 
     /// <summary>
     /// A table is one set of columns declared twice — across the header and in the template every row is built from — so
-    /// the two lists must be the same list. Compared as declarations, not as laid-out widths: the row's grid sits inside
-    /// a border, so padding there would make equal columns measure differently and a real drift hide behind it.
+    /// the two lists must be the same list. Found from the window rather than handed two grids, because that walk is the
+    /// same on every screen that declares a table: the list by name, its first row, the heading the header starts with,
+    /// and the cell holding the name that row was given.
+    /// <para>
+    /// Compared as declarations, not as laid-out widths: a row's grid sits inside a padded border, where equal columns
+    /// would measure differently and a real drift hide behind the padding. A header over the wrong column is the one
+    /// fault of a width change a picture cannot show — it still looks like a table.
+    /// </para>
     /// </summary>
-    internal static string[] ColumnsOutOfLine(Grid header, Grid rows)
+    internal static string[] ColumnsOutOfLine<TItem>(Window window, string list, string firstHeading, Func<TItem, string> nameOf)
+        where TItem : class
     {
-        if (header.ColumnDefinitions.Count != rows.ColumnDefinitions.Count)
+        if (window.FindName(list) is not ItemsControl rows)
+            return [$"the window has no {list} list, so there is no table to compare"];
+
+        if (rows.ItemContainerGenerator.ContainerFromIndex(0) is not FrameworkElement row)
+            return ["the table has no row to measure, so nothing was laid out"];
+
+        var header = (Grid)TextBlocks((FrameworkElement)window.Content).First(block => block.Text == firstHeading).Parent;
+        var cells = (Grid)TextBlocks(row).First(block => block.Text == nameOf((TItem)rows.Items[0])).Parent;
+
+        if (header.ColumnDefinitions.Count != cells.ColumnDefinitions.Count)
             return
             [
-                $"the header declares {header.ColumnDefinitions.Count} columns and a row {rows.ColumnDefinitions.Count}, so one of the two was added to on its own"
+                $"the header declares {header.ColumnDefinitions.Count} columns and a row {cells.ColumnDefinitions.Count}, so one of the two was added to on its own"
             ];
 
         var labels = header.Children
@@ -243,7 +259,7 @@ internal static class WindowSurface
         for (var column = 0; column < header.ColumnDefinitions.Count; column++)
         {
             var head = header.ColumnDefinitions[column].Width;
-            var cell = rows.ColumnDefinitions[column].Width;
+            var cell = cells.ColumnDefinitions[column].Width;
 
             if (head != cell)
                 return

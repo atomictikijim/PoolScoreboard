@@ -276,9 +276,11 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   width, so there is nothing to read there that a floor could improve. Two of those tables — History's and Records' —
   declare their columns twice, across the header and inside the template every row is built from, and a header over the
   wrong column is the one fault of a width change a picture cannot show: it still looks like a table. `WindowSurface.ColumnsOutOfLine`
-  compares the two lists column for column and names the heading and both widths; it reads the declarations rather than
-  the laid-out widths, because a row's grid sits inside a padded border and equal columns would measure differently
-  there. `TheRecordRowsUseTheSameColumnsAsTheHeader` and `TheMatchRowsUseTheSameColumnsAsTheHeader` each ask it, and
+  takes the window, the list's name, the heading the header starts with and how to read a row's name, and finds both
+  grids itself — the list, its first row, the header that holds the heading, the cell holding that name — so each fact
+  is one call rather than the same walk twice; it compares the two lists column for column and names the heading and both
+  widths, reading the declarations rather than the laid-out widths, because a row's grid sits inside a padded border and
+  equal columns would measure differently there. `TheRecordRowsUseTheSameColumnsAsTheHeader` and `TheMatchRowsUseTheSameColumnsAsTheHeader` each ask it, and
   Records' is the wider case — a count cell narrowed in the header alone leaves every row's cells exactly where they
   were. Proved by editing one grid only: Records' header PLAYED at `Width="44"` fails with "the PLAYED column is
   Width=\"44\" in the header and Width=\"50\" in the rows" while History's fact stays green, and History's header
