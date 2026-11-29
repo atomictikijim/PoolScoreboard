@@ -304,6 +304,17 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The derived star has to land on the comment's number
+
+- The derivation may no longer quietly replace the number: both facts now fail when the floor's columns come to anything
+  other than the 110, 477 and 124 their comments record. Two points off either floor shows it — History reports "the
+  floor's columns leave 109 for the home name, not the 110 its comment records" and 476 for the heading, Records 122 —
+  where the derivation alone would have followed the narrower window without complaint.
+- History pins Delete's column at 56.6, the one input nothing declares: its column is Auto and the button sizes it, so
+  widening the button's padding from 10 to 20 moves the star's derivation and fails on the Delete pin as well as on the 110.
+- 0.52.83 — 197 Core + 47 Overlay + 276 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The star widths derived, not forced
 
 - The 606 and 686 client widths are gone, and `WindowSurface.AtContentWidth` with them: forcing the content was two magic

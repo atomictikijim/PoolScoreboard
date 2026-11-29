@@ -294,7 +294,9 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   what its own columns leave after the Delete column's measured width, its heading the last star's start in the header
   grid, and Records' name what its four counts, their spacer and the head panel's gap leave. The fixed widths are pinned
   as the lists they are, so a count cut by six fails as a list before any column moves, and the 110, 477 and 124 the
-  comments quote are what those declarations come to at the floors. The other four comments were brought to the same
+  comments quote are what those declarations come to at the floors — a floor whose content stops giving them fails rather
+  than deriving a quieter number, which two points off either floor shows as 109 and 476, and 122. History also pins
+  Delete's column, the one input nothing declares, at the 56.6 its button comes to. The other four comments were brought to the same
   rule: each window's header quotes the numbers its facts hold
   — Help's 340-point page viewport, Look's 60-point box and slider with six whole rows at its floor, the flag picker's
   two rows — or those its markup declares, and the sweeps that chose each floor live in this log rather than beside the

@@ -303,6 +303,16 @@ public sealed class HistoryWindowTests
                 if (Math.Abs(name.ActualWidth - expected) > 0.5)
                     problems.Add($"the home name column is {Math.Round(name.ActualWidth)}, where the row's own columns leave {Math.Round(expected)}");
 
+                // Delete's column is the one input nothing declares — it is Auto, sized by its button — so it is pinned
+                // as the width the comment's arithmetic uses.
+                if (Math.Abs(deleteColumn.ActualWidth - DeleteColumn) > 0.5)
+                    problems.Add($"Delete's column is {Math.Round(deleteColumn.ActualWidth, 1)}, not the {DeleteColumn} the comment's 110 is arithmetic on");
+
+                // The derivation is not allowed to land on a quieter number: if the floor's content stops giving the 110
+                // its comment records, that is the fact to fail rather than one that quietly follows it.
+                if (Math.Round(expected) != HomeNameColumn)
+                    problems.Add($"the floor's columns leave {Math.Round(expected)} for the home name, not the {HomeNameColumn} its comment records");
+
                 // A readable column is not a name on screen: the cell trims, so this is the claim that fails when a change
                 // steals characters without moving a box.
                 if (WindowSurface.Ellipsised(name) is { } trimmed)
@@ -354,6 +364,9 @@ public sealed class HistoryWindowTests
                 if (Math.Abs(headingLeft - expectedLeft) > 0.5)
                     problems.Add($"the WON BY heading starts {Math.Round(headingLeft)}, where the header's columns leave {Math.Round(expectedLeft)}");
 
+                if (Math.Round(expectedLeft) != WonByHeadingLeft)
+                    problems.Add($"the floor's columns put the WON BY heading at {Math.Round(expectedLeft)}, not the {WonByHeadingLeft} its comment records");
+
                 // The three cells that trim carry their whole text as a tip: a name the column cannot hold ends in an
                 // ellipsis, and the tip is how the operator reads the rest of it.
                 problems.AddRange(new[] { name, away, winner }
@@ -391,6 +404,20 @@ public sealed class HistoryWindowTests
             Left = -20000,
             Top = -20000
         };
+
+    /// <summary>
+    /// The numbers <c>HistoryWindow.xaml</c>'s comment quotes at the 660 floor, and the width of the Delete column they
+    /// are arithmetic on. The star is derived from the columns the row declares, but a derived number is not allowed to
+    /// replace these: a floor whose content stops giving 110 and 477 fails here rather than passing on a different one.
+    /// </summary>
+    private const double WonByHeadingLeft = 477;
+
+    private const double HomeNameColumn = 110;
+
+    /// <summary>
+    /// Delete's column, the one input nothing declares: its column is <c>Auto</c> and the button sizes it.
+    /// </summary>
+    private const double DeleteColumn = 56.6;
 
     /// <summary>Two matches: Bob wins the newer one, Alice the older.</summary>
     private static void SeedFolder(MatchHistoryStore store)

@@ -15,6 +15,12 @@ namespace PoolScoreboard.Controller.Tests;
 /// </summary>
 public sealed class RecordsWindowTests
 {
+    /// <summary>
+    /// The width <c>RecordsWindow.xaml</c>'s comment records at the 740 floor (measured 123.6). The name column is derived
+    /// from the row's declarations, but not so that a different number could take this one's place.
+    /// </summary>
+    private const double NameColumn = 124;
+
     private static readonly DateTimeOffset At = new(2026, 11, 27, 21, 30, 0, TimeSpan.FromHours(1));
 
     [Fact]
@@ -274,6 +280,11 @@ public sealed class RecordsWindowTests
 
                 if (Math.Abs(cell.ActualWidth - expected) > 0.5)
                     problems.Add($"the name column is {Math.Round(cell.ActualWidth)}, where the row's own columns leave {Math.Round(expected)}");
+
+                // The derivation is not allowed to land on a quieter number: a floor that stops giving the 124 the comment
+                // records fails here rather than passing on whatever it does give.
+                if (Math.Round(expected) != NameColumn)
+                    problems.Add($"the floor's columns leave {Math.Round(expected)} for the name, not the {NameColumn} its comment records");
 
                 // Readable is not the same as on screen: the cell trims, so a width change can steal characters without
                 // moving a box.
