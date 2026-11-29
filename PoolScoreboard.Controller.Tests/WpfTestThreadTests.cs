@@ -201,6 +201,32 @@ public sealed class WpfTestThreadTests
     }
 
     /// <summary>
+    /// The pattern that used to fail: a fact with one call in flight on a pool thread and a second queued behind it. The
+    /// first call's idle check could run after the second had been granted its turn, and named that work as a leftover —
+    /// about one run in four, which is why it took a loop to find. Fifty rounds of it, so a regression shows up as a
+    /// failure here rather than as a flake in the suite.
+    /// </summary>
+    [Fact]
+    public async Task AQueuedCallAheadOfAnotherIsNotBlamedForIt()
+    {
+        for (var round = 0; round < 50; round++)
+        {
+            using var holding = new ManualResetEventSlim();
+
+            var ahead = Task.Run(() => WpfTestThread.Invoke(() =>
+            {
+                holding.Set();
+                Thread.Sleep(20);
+            }));
+
+            Assert.True(holding.Wait(TimeSpan.FromSeconds(10)), "the work ahead of this fact never started");
+            Assert.True(WpfTestThread.InvokeWithin(() => true, TimeSpan.FromSeconds(20)), "the work behind it never ran");
+
+            await ahead;
+        }
+    }
+
+    /// <summary>
     /// The check is the queue's, not the test's: <see cref="WpfTestThread.Invoke" /> and
     /// <see cref="WpfTestThread.InvokeWithin" /> have to make it themselves when the work returns, or a window fact that
     /// leaves something behind says nothing and the fact after it pays. The two ways the check can fail are asked
@@ -217,7 +243,9 @@ public sealed class WpfTestThreadTests
         Assert.Equal(before + 1, WpfTestThread.IdleChecks);
 
         WpfTestThread.Invoke(() => true);
-        Assert.Equal(before + 2, WpfTestThread.IdleChecks);
+
+        // Only the bounded call checks: an unbounded one may be pipelined, so it stands down by design.
+        Assert.Equal(before + 1, WpfTestThread.IdleChecks);
     }
 
     /// <summary>

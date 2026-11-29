@@ -308,6 +308,23 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The flake is found: the idle check could name the next call's work
+
+- Reproduced by looping the hook's own command with result files: one failure in four runs, on
+  `WorkThatWaitsItsTurnIsNotBlamedForTheWait`, "still inside the WPF test thread 0.0s after" — the earlier unnamed
+  hook failure, named at last.
+- Cause: the idle check ran at the end of every call, including unbounded ones, and it could run on the first call's
+  thread *after* the second call had been granted its turn — so the work it found was its own fact's next call, which is
+  a pipeline, not a leftover. A "nobody else is waiting" flag was tried and is not enough: the flag lags the work it
+  marks, which is how the check came to fire anyway.
+- Fix: the check is the bounded `InvokeWithin`'s alone, since a bounded call is the last thing its fact puts on the
+  thread. `AQueuedCallAheadOfAnotherIsNotBlamedForIt` runs the pipelined pattern fifty times; with the check put back on
+  unbounded calls it fails with the flake's own message.
+- Twelve consecutive full-suite runs green afterwards, every failure name captured. The cost: a window fact whose last
+  call is an unbounded `Invoke` (History, Records, Help build windows that way) is no longer checked for leftovers;
+  the bounded screens, through `WindowSurface.InWindow`, are. 0.53.18.
+
+
 ### 2026-11-29 — The hang evidence is uploaded, because the runner takes it with it
 
 - CI kills a hung test run after ten minutes and writes a sequence file naming the test that was running — into each test

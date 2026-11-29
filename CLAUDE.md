@@ -850,12 +850,17 @@ the queue's state (the overrun work is still in flight) rather than timing the g
 clock. And a reported wedge costs the grace, not the turn limit: the fact whose turn ran out records the work that held
 it, and the facts behind it wait `WedgeGrace` (2 s) for the thread to come back before failing at once naming that work —
 the record is cleared when the thread next goes idle, so a `Show()` that was merely very slow costs nobody a turn limit.
-The check stands down while another thread is still waiting for its turn, and that exception is load-bearing: a fact that
-pipelines two calls — `WorkThatWaitsItsTurnIsNotBlamedForTheWait` runs one on a pool thread and waits with the other — was
-reported as leaving work behind by the first call finishing while the second was queued, which is the false positive the
-first draft of the check produced. A bounded `InvokeWithin` always checks, since a caller that has given up on a budget
-is the last thing its fact put there; an unbounded `Invoke` may be one of two in flight and so asks only when nobody else
-is waiting. `MatchAutosaveTests` covers the autosave that used to live in `App`: a burst of
+The check belongs to the bounded `InvokeWithin` and to nothing else: a bounded call is the last thing its fact puts on the
+thread, so the thread must be idle behind it. An unbounded `Invoke` may be one of two a fact is pipelining, and from
+inside the queue a pipelined sibling and a leftover are the same thing — work that starts after yours. That is the flake
+this cost, found by looping the suite the way the hook does four times over: `WorkThatWaitsItsTurnIsNotBlamedForTheWait`
+runs one call on a pool thread and waits with a second, and the first call's check could run on its own thread *after* the
+second had been granted its turn, naming that work as a leftover with `0.0s` on the clock. A "stand down while another
+caller is waiting" flag was tried first and does not help, because the flag lags the work it marks. The honest cost is
+that a window fact whose last call is an unbounded `Invoke` — `HistoryWindowTests`, `RecordsWindowTests` and
+`HelpWindowTests` build windows that way — is not checked for leftovers; the bounded screens, which go through
+`WindowSurface.InWindow`, are. `AQueuedCallAheadOfAnotherIsNotBlamedForIt` runs the pipelined pattern fifty times so a
+regression fails here rather than flaking in the suite. `MatchAutosaveTests` covers the autosave that used to live in `App`: a burst of
 points becomes one snapshot, a reset deletes it instead of writing a blank one, the exit snapshot does not wait for
 the debounce, changes after dispose are ignored, changes before `Restore()` are not watched (so applying the profile
 cannot delete the match about to be resumed), a saved match is restored, a fresh install stays at setup, and an

@@ -83,13 +83,6 @@ internal static class WpfTestThread
     private static int _running;
 
     /// <summary>
-    /// How many callers are waiting for a turn. A caller that finishes while another is still waiting is queued work, not
-    /// leftover work — the idle check is about a fact that stopped waiting and left something behind, so it stands down
-    /// while anyone else is in this queue.
-    /// </summary>
-    private static int _waiting;
-
-    /// <summary>
     /// How many times the idle check has been made, so a fact can show that the queue makes it at all: the check's two
     /// failures are asked directly elsewhere, and what is left to pin is the call site, which a count pins without
     /// needing work to be in flight at the right instant.
@@ -231,15 +224,12 @@ internal static class WpfTestThread
             }
         });
 
-        Interlocked.Increment(ref _waiting);
-
         try
         {
             WaitForTurn(started);
         }
         finally
         {
-            Interlocked.Decrement(ref _waiting);
             started.Dispose();
         }
 
@@ -265,10 +255,16 @@ internal static class WpfTestThread
         // The fact's own work is done, so the thread should be idle behind it: work still in there, or a queue that will
         // not answer, belongs to a fact that left it there — and this is where that gets named, rather than in the next
         // fact's turn wait. Only completed work is asked: a work that threw is its own fact's failure, not a leftover.
-        // A caller that has given up on a budget is the last thing its fact put here, so its thread has to be idle; an
-        // unbounded call can be one of two a fact is pipelining — the wait test runs exactly that — so it stands down
-        // while another thread is still waiting for its turn.
-        if (operation.Task.Status == TaskStatus.RanToCompletion && (timeout is not null || Volatile.Read(ref _waiting) == 0))
+        // Only a bounded call checks. A bounded call is the last thing its fact puts on the thread, so the thread has to be
+        // idle behind it; an unbounded call can be one of two a fact is pipelining, and the ends cannot be told apart from
+        // inside the queue — the pitfall this caused is below.
+        //
+        // `|| Volatile.Read(ref _waiting) == 0` was tried as the way to tell them apart, and it fails in the one direction
+        // nobody looks: the waiting flag lags its own work. By the time the first call's check runs on its own thread, the
+        // second call may already have been granted its turn and dropped the flag, so the check names the second call's
+        // work as a leftover of the first. That was the flake: `WorkThatWaitsItsTurnIsNotBlamedForTheWait`, failing about
+        // one run in four with 0.0s on the clock.
+        if (timeout is not null && operation.Task.Status == TaskStatus.RanToCompletion)
             ExpectIdle(work);
 
         // Rethrows the work's own exception rather than an AggregateException around it.
