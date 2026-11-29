@@ -227,6 +227,12 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   rebuilt before believing the next run: without the floor "no minimum height"; at 200 "the view is 84 tall and holds 0
   of two whole flag rows, each 73 high"; tiles 68 points taller "the view is 204 tall and holds 1 of two whole flag rows,
   each 141 high"; and Cancel with `Height="0"` "the Cancel button has no height, so its row is not laid out".
+  `WindowFloorTests` is the guard for the next screen: every window markup under the Controller must declare a
+  `MinHeight` on its root element — a `MinHeight` on a control inside it is not a floor for the window — and the scan
+  has to find at least one window, so it cannot pass by finding none. It reads the markup rather than building the
+  windows, because most of them cannot exist without the app's services or a view model, and the floor is a declarative
+  row in any case; a window built entirely in code would need that guard widened rather than dropped. Proved by
+  removing Records' floor, which fails naming "PoolScoreboard.Controller\RecordsWindow.xaml", and restoring it.
   Order is the window test's to prove alone — a second check that read the labels' positions out of the markup passed
   while the window laid the column out wrongly, which is why it no longer exists. Both read the column from one
   `LookColumn` list in the tests, so a row added to the screen is added in one place. The app's converters live in

@@ -304,6 +304,21 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — A drift guard for window floors
+
+- Each of the six screens lost its last content to a window dragged short, and each floor was found by dragging that
+  one window, so the next screen could ship the same way unnoticed. `WindowFloorTests` walks the Controller's `*.xaml`
+  through `RepositorySources`, takes the files whose root is a `Window`, and fails any that does not declare a
+  `MinHeight` on that root — a control's own `MinHeight` is not a floor for the window, and the scan must find at least
+  one window so it cannot pass by finding none.
+- Markup rather than built windows: `MainWindow` needs `App`'s services, the LOOK window a view model, and the floor is
+  declarative anyway; `WindowSurface.AtItsFloor` stays the place a floor is measured against what it must still show.
+- Proved by mutation: removing `MinHeight="360"` from `RecordsWindow.xaml` fails with "these windows declare no
+  MinHeight, so they can be dragged until their fixed rows are all that is left:
+  PoolScoreboard.Controller\RecordsWindow.xaml", and restoring the file (rebuilt, cmp-clean) passes.
+- 0.52.42 — 197 Core + 47 Overlay + 254 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The picker entry's short-window number, corrected where it was written
 
 - The 0.52.39 bullet carried an inferred "view is 66 at Windows' own minimum"; it now carries the numbers 0.52.40
