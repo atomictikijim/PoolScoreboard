@@ -50,13 +50,11 @@ public sealed class FlagPickerWindowTests
                 return whole < 2
                     ? new[] { $"the view is {Math.Round(scroller.ViewportHeight)} tall and holds {whole} of two whole flag rows, each {tileHeight} high" }
                     : [];
-            }, "Cancel"),
+            }, "Cancel"));
 
-            // This screen parses the flags near the view rather than all 305 (see OnlyTheFlagsNearTheViewAreLoaded),
-            // which took it from twenty-odd seconds to about three; what is left is the real cost of drawing two rows
-            // of it, so thirty seconds is five times the measured cost and still bounded, instead of the ninety this
-            // needed before the tiles loaded lazily.
-            budget: TimeSpan.FromSeconds(30));
+        // The slowest screen here, and the reason the window budget is thirty seconds rather than the twenty it used
+        // to be: parsing the flags near the view rather than all 305 (see OnlyTheFlagsNearTheViewAreLoaded) took this
+        // from twenty-odd seconds to about three, and what is left is the real cost of drawing two rows of it.
 
         Assert.True(problems.Length == 0, string.Join("; ", problems));
     }

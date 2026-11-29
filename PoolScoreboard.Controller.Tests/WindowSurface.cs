@@ -32,8 +32,7 @@ internal static class WindowSurface
     internal static T InWindow<TWindow, T>(
         Func<TWindow> make,
         Func<TWindow, T> read,
-        Action<TWindow>? prepare = null,
-        TimeSpan? budget = null)
+        Action<TWindow>? prepare = null)
         where TWindow : Window =>
         WpfTestThread.InvokeWithin(
             () =>
@@ -60,9 +59,10 @@ internal static class WindowSurface
                     window.Close();
                 }
             },
-            // A screen that has to load hundreds of things to lay itself out asks for a budget that fits it; the
-            // twenty seconds every other screen uses is over twenty times what one of them needs.
-            budget ?? TimeSpan.FromSeconds(20));
+            // The one budget, the same one a screen that shows its own window gets: it bounds a wedge rather than
+            // measuring a screen, so the slowest of them — the flag picker, about three seconds — and the quickest
+            // are owed the same number, and one constant says what that is.
+            WpfTestThread.WindowBudget);
 
     /// <summary>Every element the window has drawn, its templates' contents included, nearest ancestor first.</summary>
     internal static IEnumerable<FrameworkElement> Descendants(DependencyObject root)

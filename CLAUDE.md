@@ -859,14 +859,15 @@ second had been granted its turn, naming that work as a leftover with `0.0s` on 
 caller is waiting" flag was tried first and does not help, because the flag lags the work it marks. The honest cost is
 Every window fact is checked: the screens that place their own window — `HistoryWindowTests`, `RecordsWindowTests` and
 `HelpWindowTests` — go through `WpfTestThread.WithWindowBudget`, which is a bounded call with the one `WindowBudget`
-(30 s) and so earns the same check, and the screens that use `WindowSurface.InWindow` get it from that. A fact that calls
-the unbounded `Invoke` is the only thing left unchecked, and the suite has none that shows a window.
+(30 s) and so earns the same check, and the screens that use `WindowSurface.InWindow` get it from that, at the same
+30 s — one number for every screen, because it bounds a wedge rather than measuring one. A fact that calls the unbounded
+`Invoke` is the only thing left unchecked, and the suite has none that shows a window.
 `AQueuedCallAheadOfAnotherIsNotBlamedForIt` runs the pipelined pattern fifty times so a regression fails here rather
 than flaking in the suite. `WindowIdleCheckTests` is the guard for the next fact: it reads every `*WindowTests.cs` source
-and fails on a call to the unbounded `WpfTestThread.Invoke`, naming the file and line, and on a file that reaches the
-thread by no budgeted call it knows (`WithWindowBudget(`, `InvokeWithin(`, `WindowSurface.InWindow(`, `LookWindowSurface`) —
-because a window fact on the wrong call does not fail, it quietly loses the check and the next fact pays. A scan that
-found no files fails rather than passing. `MatchAutosaveTests` covers the autosave that used to live in `App`: a burst of
+and fails on the qualified call to the unbounded `WpfTestThread.Invoke`, naming the file and line, because a window fact
+on the wrong call does not fail — it quietly loses the check and the next fact pays. A scan that found no files fails
+rather than passing. The guard says one thing on purpose: an earlier version also demanded each file mention one of the
+budgeted entry points, which passed for a file that showed its window one way and made a five-second call another. `MatchAutosaveTests` covers the autosave that used to live in `App`: a burst of
 points becomes one snapshot, a reset deletes it instead of writing a blank one, the exit snapshot does not wait for
 the debounce, changes after dispose are ignored, changes before `Restore()` are not watched (so applying the profile
 cannot delete the match about to be resumed), a saved match is restored, a fresh install stays at setup, and an

@@ -308,6 +308,20 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — Review: one window budget, and a guard that says one thing
+
+- `WindowSurface.InWindow` takes `WindowBudget` instead of its own 20 s default, and the `budget` parameter is gone. Same
+  job as `WithWindowBudget`, so one number — the flag picker's 30 s override was the two copies disagreeing, and its note
+  about the screen's real cost moved to the call site.
+- `WindowIdleCheckTests` drops its second assertion. "Each file mentions a budgeted entry point" could pass for a file
+  that shows its window one way and makes a five-second `InvokeWithin` another, so it gave a pass that meant nothing;
+  what is left is the claim that is decidable — no qualified `WpfTestThread.Invoke` in a window fact, named by file and
+  line. The scan reads each file once.
+- Kept, and why: the unbounded `Invoke` (the only way to pipeline two calls without one's check blaming the other —
+  exactly the flake), `WedgeGrace`, the `IdleChecks` counter, `_lastWork`, `StallLimit`/`TurnLimit`.
+- 0.53.21.
+
+
 ### 2026-11-29 — A source guard keeps window facts on the budgeted call
 
 - `WindowIdleCheckTests.EveryWindowFactUsesABudgetedCall` reads every `*WindowTests.cs` under the Controller tests and
