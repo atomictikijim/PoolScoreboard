@@ -862,7 +862,11 @@ Every window fact is checked: the screens that place their own window — `Histo
 (30 s) and so earns the same check, and the screens that use `WindowSurface.InWindow` get it from that. A fact that calls
 the unbounded `Invoke` is the only thing left unchecked, and the suite has none that shows a window.
 `AQueuedCallAheadOfAnotherIsNotBlamedForIt` runs the pipelined pattern fifty times so a regression fails here rather
-than flaking in the suite. `MatchAutosaveTests` covers the autosave that used to live in `App`: a burst of
+than flaking in the suite. `WindowIdleCheckTests` is the guard for the next fact: it reads every `*WindowTests.cs` source
+and fails on a call to the unbounded `WpfTestThread.Invoke`, naming the file and line, and on a file that reaches the
+thread by no budgeted call it knows (`WithWindowBudget(`, `InvokeWithin(`, `WindowSurface.InWindow(`, `LookWindowSurface`) —
+because a window fact on the wrong call does not fail, it quietly loses the check and the next fact pays. A scan that
+found no files fails rather than passing. `MatchAutosaveTests` covers the autosave that used to live in `App`: a burst of
 points becomes one snapshot, a reset deletes it instead of writing a blank one, the exit snapshot does not wait for
 the debounce, changes after dispose are ignored, changes before `Restore()` are not watched (so applying the profile
 cannot delete the match about to be resumed), a saved match is restored, a fresh install stays at setup, and an

@@ -308,6 +308,17 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — A source guard keeps window facts on the budgeted call
+
+- `WindowIdleCheckTests.EveryWindowFactUsesABudgetedCall` reads every `*WindowTests.cs` under the Controller tests and
+  fails on `WpfTestThread.Invoke`, naming the file and line — the call the idle check cannot be made on — and on a file
+  whose route to the thread is none of the four it knows. A scan that finds no files fails rather than passing on nothing.
+- Both halves proved by mutation: putting one History call back on the unbounded path fails with
+  `HistoryWindowTests.cs:37`; a throwaway `ProbeWindowTests.cs` that touches nothing fails on the route check, and both
+  were reverted.
+- 0.53.20.
+
+
 ### 2026-11-29 — Every window fact gets the idle check
 
 - The three screens that place their own window — History's ten calls, Records' four and Help's one, all `Invoke` — now
