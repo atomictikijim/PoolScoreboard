@@ -82,7 +82,7 @@ public sealed class HelpWindowTests
     [Fact]
     public void EveryUrlLineShowsThePortItWasBuiltWith()
     {
-        var texts = WpfTestThread.Invoke(() =>
+        var texts = WpfTestThread.WithWindowBudget(() =>
         {
             var window = new HelpWindow(BaseUrl)
             {

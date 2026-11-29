@@ -178,6 +178,21 @@ internal static class WpfTestThread
             work).GetAwaiter().GetResult();
 
     /// <summary>
+    /// The budget a window is given to show, lay out and be read back. One number for every screen, well over what the
+    /// slowest of them takes, because the point of a budget here is to bound a wedge rather than to measure.
+    /// </summary>
+    internal static readonly TimeSpan WindowBudget = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// Runs <paramref name="work"/> on the UI thread with <see cref="WindowBudget"/> — the calls a fact makes to show its
+    /// own window, place it and read it back, which is the same job <see cref="WindowSurface.InWindow" /> does for the
+    /// screens that go through it. A budgeted call is what earns the idle check, so a fact that builds its own window
+    /// this way is checked for leftovers just like the ones that do not.
+    /// </summary>
+    internal static T WithWindowBudget<T>(Func<T> work, [CallerMemberName] string? name = null) =>
+        InvokeWithin(work, WindowBudget, name);
+
+    /// <summary>
     /// Runs <paramref name="action"/> on the UI thread, but never waits longer than <paramref name="timeout"/>: a UI
     /// thread wedged in <c>Show()</c> must fail the test that asked, not hold the run open behind it.
     /// </summary>

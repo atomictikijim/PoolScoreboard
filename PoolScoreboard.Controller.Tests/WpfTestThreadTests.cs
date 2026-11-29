@@ -246,6 +246,11 @@ public sealed class WpfTestThreadTests
 
         // Only the bounded call checks: an unbounded one may be pipelined, so it stands down by design.
         Assert.Equal(before + 1, WpfTestThread.IdleChecks);
+
+        // The budgeted wrapper a fact uses when it shows its own window is a bounded call too, which is what gives
+        // History, Records and Help the idle check.
+        WpfTestThread.WithWindowBudget(() => true);
+        Assert.Equal(before + 2, WpfTestThread.IdleChecks);
     }
 
     /// <summary>

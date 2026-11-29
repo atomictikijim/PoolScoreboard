@@ -308,6 +308,18 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — Every window fact gets the idle check
+
+- The three screens that place their own window — History's ten calls, Records' four and Help's one, all `Invoke` — now
+  go through `WpfTestThread.WithWindowBudget`, which is `InvokeWithin` at the one `WindowBudget` of thirty seconds. A
+  budgeted call is what earns the idle check, so those facts are checked for leftovers like the ones that build through
+  `WindowSurface.InWindow`.
+- Thirty seconds is the flag picker's budget: the slowest screen here lays out in about two, and this one number bounds a
+  wedge rather than measuring a screen.
+- `TheQueueMakesTheIdleCheckAfterItsCall` now counts a `WithWindowBudget` call too, so the wrapper cannot quietly stop
+  being bounded. Two full-suite runs green, 292 Controller facts. 0.53.19.
+
+
 ### 2026-11-29 — The flake is found: the idle check could name the next call's work
 
 - Reproduced by looping the hook's own command with result files: one failure in four runs, on

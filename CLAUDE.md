@@ -857,10 +857,12 @@ this cost, found by looping the suite the way the hook does four times over: `Wo
 runs one call on a pool thread and waits with a second, and the first call's check could run on its own thread *after* the
 second had been granted its turn, naming that work as a leftover with `0.0s` on the clock. A "stand down while another
 caller is waiting" flag was tried first and does not help, because the flag lags the work it marks. The honest cost is
-that a window fact whose last call is an unbounded `Invoke` — `HistoryWindowTests`, `RecordsWindowTests` and
-`HelpWindowTests` build windows that way — is not checked for leftovers; the bounded screens, which go through
-`WindowSurface.InWindow`, are. `AQueuedCallAheadOfAnotherIsNotBlamedForIt` runs the pipelined pattern fifty times so a
-regression fails here rather than flaking in the suite. `MatchAutosaveTests` covers the autosave that used to live in `App`: a burst of
+Every window fact is checked: the screens that place their own window — `HistoryWindowTests`, `RecordsWindowTests` and
+`HelpWindowTests` — go through `WpfTestThread.WithWindowBudget`, which is a bounded call with the one `WindowBudget`
+(30 s) and so earns the same check, and the screens that use `WindowSurface.InWindow` get it from that. A fact that calls
+the unbounded `Invoke` is the only thing left unchecked, and the suite has none that shows a window.
+`AQueuedCallAheadOfAnotherIsNotBlamedForIt` runs the pipelined pattern fifty times so a regression fails here rather
+than flaking in the suite. `MatchAutosaveTests` covers the autosave that used to live in `App`: a burst of
 points becomes one snapshot, a reset deletes it instead of writing a blank one, the exit snapshot does not wait for
 the debounce, changes after dispose are ignored, changes before `Restore()` are not watched (so applying the profile
 cannot delete the match about to be resumed), a saved match is restored, a fresh install stays at setup, and an

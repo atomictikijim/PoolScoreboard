@@ -35,7 +35,7 @@ public sealed class RecordsWindowTests
         archive.Matches.Add(Record("Alice", "Carol", homeWon: false, At));
         Assert.True(folder.Store.TrySave(archive));
 
-        var (rows, placeholderVisible) = WpfTestThread.Invoke(() =>
+        var (rows, placeholderVisible) = WpfTestThread.WithWindowBudget(() =>
         {
             var window = CreateWindow(folder.Store);
 
@@ -75,7 +75,7 @@ public sealed class RecordsWindowTests
         archive.Matches.Add(Record("Alice", "Carol", homeWon: true, At.AddMinutes(10)));
         Assert.True(folder.Store.TrySave(archive));
 
-        var (openingTitle, openingDetail, pickedTitle, pickedDetail, sameNameTitle) = WpfTestThread.Invoke(() =>
+        var (openingTitle, openingDetail, pickedTitle, pickedDetail, sameNameTitle) = WpfTestThread.WithWindowBudget(() =>
         {
             var window = CreateWindow(folder.Store);
 
@@ -126,7 +126,7 @@ public sealed class RecordsWindowTests
     {
         using var folder = new TempFolder();
 
-        var (rowCount, placeholderVisible, placeholderText, titleText, detailText) = WpfTestThread.Invoke(() =>
+        var (rowCount, placeholderVisible, placeholderText, titleText, detailText) = WpfTestThread.WithWindowBudget(() =>
         {
             var window = CreateWindow(folder.Store);
 
@@ -170,7 +170,7 @@ public sealed class RecordsWindowTests
         archive.Matches.Add(Record("Alice", "   ", homeWon: true, At));
         Assert.True(folder.Store.TrySave(archive));
 
-        var (rowCount, titleText, detailText) = WpfTestThread.Invoke(() =>
+        var (rowCount, titleText, detailText) = WpfTestThread.WithWindowBudget(() =>
         {
             var window = CreateWindow(folder.Store);
 

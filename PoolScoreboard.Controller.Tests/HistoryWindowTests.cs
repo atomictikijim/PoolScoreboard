@@ -34,7 +34,7 @@ public sealed class HistoryWindowTests
         archive.Matches.Add(Record("Alice", "Bob", homeWon: false, At));
         Assert.True(folder.Store.TrySave(archive));
 
-        var (rows, standings, placeholderVisible) = WpfTestThread.Invoke(() =>
+        var (rows, standings, placeholderVisible) = WpfTestThread.WithWindowBudget(() =>
         {
             var window = CreateWindow(folder.Store);
 
@@ -76,7 +76,7 @@ public sealed class HistoryWindowTests
     {
         using var folder = new TempFolder();
 
-        var (rowCount, placeholderText, placeholderVisible) = WpfTestThread.Invoke(() =>
+        var (rowCount, placeholderText, placeholderVisible) = WpfTestThread.WithWindowBudget(() =>
         {
             var window = CreateWindow(folder.Store);
 
@@ -106,7 +106,7 @@ public sealed class HistoryWindowTests
         using var folder = new TempFolder();
         SeedFolder(folder.Store);
 
-        var (rows, standings, placeholderVisible) = WpfTestThread.Invoke(() =>
+        var (rows, standings, placeholderVisible) = WpfTestThread.WithWindowBudget(() =>
         {
             // The confirmation is the one part a test cannot click, so it answers yes here; the real window asks.
             var window = CreateWindow(folder.Store, _ => true);
@@ -158,7 +158,7 @@ public sealed class HistoryWindowTests
             Matches = { Record("Bob", "Alice", homeWon: true, At) }
         });
 
-        var visible = WpfTestThread.Invoke(() =>
+        var visible = WpfTestThread.WithWindowBudget(() =>
         {
             var window = CreateWindow(folder.Store, _ => true);
 
@@ -188,7 +188,7 @@ public sealed class HistoryWindowTests
         using var folder = new TempFolder();
         SeedFolder(folder.Store);
 
-        var (rowCount, onDisk) = WpfTestThread.Invoke(() =>
+        var (rowCount, onDisk) = WpfTestThread.WithWindowBudget(() =>
         {
             var window = CreateWindow(folder.Store, _ => false);
 
