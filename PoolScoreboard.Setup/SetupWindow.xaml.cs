@@ -78,9 +78,19 @@ public partial class SetupWindow : Window
         }
         catch (Exception failure)
         {
-            SetBusy(false, string.Empty);
-            ShowStatus(failure.Message, failed: true);
+            ShowFailure(failure.Message);
         }
+    }
+
+    /// <summary>
+    /// What the window shows when the work failed: the form back to itself, the reason in red, and both buttons live
+    /// again — a failure that left the window disabled would strand the operator in front of it. Internal so the state
+    /// can be looked at without making a real install fail on the machine running the test.
+    /// </summary>
+    internal void ShowFailure(string message)
+    {
+        SetBusy(false, string.Empty);
+        ShowStatus(message, failed: true);
     }
 
     private Task InstallAsync()
@@ -117,10 +127,20 @@ public partial class SetupWindow : Window
             Installer.Uninstall(locations, new ShellShortcutWriter(), new UninstallRegistration(), deleteUserData));
     }
 
-    private void ShowDone()
+    /// <summary>
+    /// What the window shows when the work finished — internal for the same reason as <see cref="ShowFailure" />, so
+    /// this state can be rendered and read without installing anything into the machine running the test.
+    /// </summary>
+    internal void ShowDone()
     {
         _done = true;
         _busy = false;
+
+        // The header has to stop describing the act and say what happened: "It installs for you only, so there is no
+        // administrator password to type" is advice for a decision that has already been made.
+        SubtitleText.Text = Uninstalling
+            ? $"Version {Payload.Version}, no longer installed for {Environment.UserName}."
+            : $"Version {Payload.Version}, installed for {Environment.UserName}.";
 
         InstallPanel.Visibility = Visibility.Collapsed;
         UninstallPanel.Visibility = Visibility.Collapsed;

@@ -574,13 +574,22 @@ on the port the overlay was really served on rather than the default or a value 
   quietly destroyed a season of results would be the worse mistake of the two. That folder is `AppDataFolder.Root`
   from Core — the same rule the app writes with — so the box names the folder the app really used, `%APPDATA%` and all.
 - Its appearance is checked by rendering the window, not by describing it: `SetupWindowShots` writes
-  `setup-install.png` and `setup-uninstall.png` to `SETUP_SHOT_DIR` (by default `%TEMP%\PoolScoreboard\setup-shots`) by
-  the method the Controller's picture tests use — the window's background painted first, the content's margin added
-  back around it. Rendering the content element alone loses the dark panel, because the grid inside has no background
-  of its own, and cuts the margin's width off the right and bottom edges: that is how the first pictures of this
-  window lost the Change button and the whole bottom row and still looked plausible. What the corrected pair changed:
-  the stock white check box, which was the brightest thing in the window, is now the panel's own accent-filled box, and
-  the status line is collapsed while empty instead of reserving a band above the buttons that read as a failure.
+  `setup-install.png`, `setup-uninstall.png`, `setup-done.png`, `setup-failed.png` and — when a window placed off the
+  desktop can take keyboard focus at all — `setup-focus.png`, to `SETUP_SHOT_DIR` (by default
+  `%TEMP%\PoolScoreboard\setup-shots`) by the method the Controller's picture tests use: the window's background
+  painted first, the content's margin added back around it. Rendering the content element alone loses the dark panel,
+  because the grid inside has no background of its own, and cuts the margin's width off the right and bottom edges:
+  that is how the first pictures of this window lost the Change button and the whole bottom row and still looked
+  plausible. What those pictures changed: the stock white check box, which was the brightest thing in the window, is
+  now the panel's own accent-filled box; the status line is collapsed while empty instead of reserving a band above
+  the buttons that read as a failure; and the finished install no longer keeps the header that explains there is no
+  administrator password to type, which is advice for a decision already made. `ShowDone` and `ShowFailure` are
+  internal so those two states can be rendered and read without installing or failing anything on the machine running
+  the test, and the failure picture is driven with the sentence an operator really gets from an uninstall with the app
+  open. Every control template draws a `FocusRing` on `IsKeyboardFocused`, because replacing a control's chrome drops
+  the theme's focus visual with it and a window you can tab through has to show where the keyboard is — pinned from the
+  markup by `TheTemplatesShowWhereTheKeyboardIs`, since a window off the desktop cannot be relied on to take focus in a
+  test; the picture is written when it does.
 - `--quiet --install` / `--quiet --uninstall` (`--dir=`, `--desktop=`, `--startmenu=`, `--purge`) do the same with no
   window and answer with the exit code, which is how the download is checked before it ships: the packaging script
      installs into a temp folder, confirms the files and the version in the Settings entry, launches the installed exe

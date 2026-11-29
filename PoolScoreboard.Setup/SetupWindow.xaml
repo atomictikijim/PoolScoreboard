@@ -29,16 +29,29 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Chrome"
-                                Background="{TemplateBinding Background}"
-                                CornerRadius="6"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
+                        <Grid>
+                            <!-- Replacing a control's chrome drops the theme's focus visual with it, so every one of these
+                                 templates draws its own: tabbing through the window has to show where you are. -->
+                            <Border x:Name="FocusRing"
+                                    Margin="-3"
+                                    CornerRadius="8"
+                                    BorderThickness="2"
+                                    BorderBrush="#f0f0f0"
+                                    Visibility="Collapsed" />
+                            <Border x:Name="Chrome"
+                                    Background="{TemplateBinding Background}"
+                                    CornerRadius="6"
+                                    Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="Chrome" Property="Background" Value="{StaticResource Input}" />
                                 <Setter Property="Foreground" Value="{StaticResource Secondary}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -54,13 +67,26 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}"
-                                BorderBrush="{StaticResource PanelBorder}"
-                                BorderThickness="1"
-                                CornerRadius="6"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
+                        <Grid>
+                            <Border x:Name="FocusRing"
+                                    Margin="-3"
+                                    CornerRadius="8"
+                                    BorderThickness="2"
+                                    BorderBrush="{StaticResource Accent}"
+                                    Visibility="Collapsed" />
+                            <Border Background="{TemplateBinding Background}"
+                                    BorderBrush="{StaticResource PanelBorder}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -77,6 +103,15 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
                         <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <Grid VerticalAlignment="Center">
+                            <!-- Drawn outside the box rather than on its border, so it reads as "the keyboard is here"
+                                 beside the box (the tab stop) rather than as another tick state. -->
+                            <Border x:Name="FocusRing"
+                                    Margin="-3"
+                                    CornerRadius="5"
+                                    BorderThickness="2"
+                                    BorderBrush="{StaticResource Accent}"
+                                    Visibility="Collapsed" />
                             <Border x:Name="Box"
                                     Width="16"
                                     Height="16"
@@ -94,6 +129,7 @@
                                       StrokeThickness="2"
                                       Visibility="Collapsed" />
                             </Border>
+                            </Grid>
                             <ContentPresenter Margin="9,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                         <ControlTemplate.Triggers>
@@ -104,6 +140,9 @@
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.45" />

@@ -1,5 +1,7 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Xml.Linq;
 
 namespace PoolScoreboard.Setup.Tests;
 
@@ -87,8 +89,108 @@ public sealed class SetupWindowTests
         }
     }
 
+    /// <summary>
+    /// The two ends of the work. A finished install says what happened and offers one button, which is Close — the work
+    /// is done, so Cancel would be a second name for the same thing. A failure that left the window busy would strand
+    /// the operator in front of a window whose buttons do nothing, so everything is live again and the reason is on
+    /// screen.
+    /// </summary>
+    [Fact]
+    public void AFinishedInstallOffersOnlyCloseAndAFailureLeavesTheFormUsable()
+    {
+        var (finished, failed) = UiThread.Invoke(
+            () =>
+            {
+                var done = new SetupWindow(new SetupOptions());
+                var doneReading = ReadWindow(
+                    done,
+                    window => (
+                        DonePanel: Shown(window, "DonePanel"),
+                        Form: Shown(window, "InstallPanel"),
+                        Cancel: Shown(window, "SecondaryButton"),
+                        Primary: ((Button)window.FindName("PrimaryButton")).Content as string,
+                        PrimaryEnabled: ((Button)window.FindName("PrimaryButton")).IsEnabled,
+                        Subtitle: ((TextBlock)window.FindName("SubtitleText")).Text),
+                    window => window.ShowDone());
+
+                var broken = new SetupWindow(new SetupOptions { Uninstall = true });
+                var failedReading = ReadWindow(
+                    broken,
+                    window => (
+                        Status: Shown(window, "StatusText"),
+                        PrimaryEnabled: ((Button)window.FindName("PrimaryButton")).IsEnabled,
+                        Cancel: Shown(window, "SecondaryButton"),
+                        Purge: ((CheckBox)window.FindName("PurgeCheck")).IsEnabled),
+                    window => window.ShowFailure("PoolScoreboard is running from C:\\Programs\\PoolScoreboard."));
+
+                return (doneReading, failedReading);
+            },
+            TimeSpan.FromSeconds(20));
+
+        Assert.True(finished.DonePanel, "a finished install still shows the form it came from");
+        Assert.False(finished.Form, "a finished install left its form on the window");
+        Assert.False(finished.Cancel, "a finished install still offers Cancel beside Close");
+        Assert.Equal("Close", finished.Primary);
+        Assert.True(finished.PrimaryEnabled, "the one button a finished install offers does nothing");
+        Assert.DoesNotContain(
+            "administrator password",
+            finished.Subtitle,
+            StringComparison.OrdinalIgnoreCase);
+
+        Assert.True(failed.Status, "the reason for a failure is not on the window");
+        Assert.True(failed.PrimaryEnabled, "a failure left the action it was meant for disabled");
+        Assert.True(failed.Cancel, "a failure left the operator with no way to close the window");
+        Assert.True(failed.Purge, "a failure left the form's own checkbox disabled");
+    }
+
+    /// <summary>
+    /// Replacing a control's chrome drops the theme's focus visual with it, so every template in this window has to
+    /// draw one: with none, tabbing through setup shows nothing about where the keyboard is. Read from the markup,
+    /// because a window placed off the desktop cannot be relied on to take keyboard focus in a test.
+    /// </summary>
+    [Fact]
+    public void TheTemplatesShowWhereTheKeyboardIs()
+    {
+        var markup = XDocument.Load(Markup());
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+
+        var templates = markup.Descendants().Where(element => element.Name.LocalName == "ControlTemplate").ToList();
+        Assert.True(
+            templates.Count >= 3,
+            $"the window has {templates.Count} control templates, and this rule was written for its two buttons and its check box");
+
+        foreach (var template in templates)
+        {
+            var target = (string?)template.Attribute("TargetType") ?? "?";
+
+            Assert.True(
+                template.Descendants().Any(element => (string?)element.Attribute(x + "Name") == "FocusRing"),
+                $"the {target} template draws no focus ring, so tabbing to it shows nothing");
+
+            var shown = template.Descendants()
+                .Where(element => element.Name.LocalName == "Trigger"
+                                  && (string?)element.Attribute("Property") == "IsKeyboardFocused")
+                .SelectMany(trigger => trigger.Elements())
+                .Any(setter => (string?)setter.Attribute("TargetName") == "FocusRing"
+                               && (string?)setter.Attribute("Property") == "Visibility"
+                               && (string?)setter.Attribute("Value") == "Visible");
+
+            Assert.True(shown, $"the {target} template has a focus ring that nothing shows when it has keyboard focus");
+        }
+    }
+
+    private static string Markup()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "PoolScoreboard.sln")))
+            folder = folder.Parent;
+
+        Assert.True(folder is not null, "no PoolScoreboard.sln above the test output to find the window's markup from");
+        return Path.Combine(folder!.FullName, "PoolScoreboard.Setup", "SetupWindow.xaml");
+    }
+
     /// <summary>Shows the window off the visible desktop, reads it, and closes it — the frame every fact here shares.</summary>
-    private static T ReadWindow<T>(Window window, Func<Window, T> read)
+    private static T ReadWindow<T>(Window window, Func<Window, T> read, Action<SetupWindow>? state = null)
     {
         window.WindowStartupLocation = WindowStartupLocation.Manual;
         window.Left = -20000;
@@ -98,6 +200,7 @@ public sealed class SetupWindowTests
         try
         {
             window.Show();
+            state?.Invoke((SetupWindow)window);
             window.UpdateLayout();
 
             return read(window);

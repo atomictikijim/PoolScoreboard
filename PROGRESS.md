@@ -308,6 +308,31 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — Tabbing shows where you are, and the end of the work has a face
+
+- Replacing a control's chrome drops the theme's focus visual with it, so the check box template had no keyboard focus
+  outline at all: tabbing through setup showed nothing about which box the spacebar would toggle. Every template in the
+  window — both buttons and the box — now carries a `FocusRing` drawn outside the control and shown on
+  `IsKeyboardFocused`, accent for the box and the plain button, white for the filled one where an accent ring would
+  disappear into the fill. Rendered and looked at with focus taken: the ring reads as "the keyboard is here" rather
+  than as another tick state.
+- The finished and failed states had never been drawn either. Both are now pictures; the failure one driven with the
+  sentence an operator really gets from an uninstall with the app open. `ShowDone`/`ShowFailure` became internal so a
+  state can be drawn without installing or failing anything on the machine running the test.
+- What the two pictures showed: the done state still carried the header "It installs for {you} only, so there is no
+  administrator password to type" — advice for a decision already made — and now says what happened instead, for both
+  jobs (`installed for james`, `no longer installed for james`). The failed state reads as it should: the reason in red
+  under the form, both buttons live again. Nothing else needed changing.
+- Guards: `TheTemplatesShowWhereTheKeyboardIs` reads the markup and requires a focus ring and a trigger that shows it in
+  every `ControlTemplate` (at least three must be found, so it cannot pass on none);
+  `AFinishedInstallOffersOnlyCloseAndAFailureLeavesTheFormUsable` pins the done state's one Close button, the failure's
+  visible reason and live controls, and that the done header no longer explains the administrator password; the shot
+  fact holds the failure to adding a line and the done state to being neither form. Proved by removing the check box's
+  focus trigger ("the CheckBox template has a focus ring that nothing shows when it has keyboard focus") and by dropping
+  the status line from `ShowFailure` ("the reason for a failure is not on the window"), each reverted and re-run.
+- 200 Core + 47 Overlay + 278 Controller + 15 Setup, 0 warnings. 0.53.5.
+
+
 ### 2026-11-29 — The setup window, looked at for the first time
 
 - It had only ever been built in a test, so its appearance was unknown. `SetupWindowShots` now renders both forms —
