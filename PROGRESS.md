@@ -304,6 +304,15 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The guard bullets cut to what they add
+
+- The two guard bullets for the new tests had turned into a second copy of the numbers: the timing one restated all
+  seven intervals the paragraphs above it already give, and the overlay one quoted each declaration verbatim and
+  explained how the rule is found. Both now name the guard, what it holds and why the prose depends on it; the values
+  stay in the paragraphs that make the claims, and the mechanism stays in each test's own doc comment.
+- 0.52.79 — no code changed; 197 Core + 47 Overlay + 276 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The five timing numbers held
 
 - `TimingDefaultTests` holds the intervals CLAUDE quotes and nothing read: the overlay probe's 3 s cadence, its 2 s

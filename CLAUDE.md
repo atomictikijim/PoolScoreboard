@@ -783,18 +783,13 @@ live. `MatchArchiveTests` pins the archive call: a finished match is
   met.
 - Overlay/control-API endpoints should be tested against a `GameManager` test instance, not
   a live one.
-- The page's own numbers are held by `OverlayPageNumberTests`, which reads `scoreboard.css` and `scoreboard.js`
-  rather than the render: the ring's `border: 3px` on either side, the seam line's `width: 3px`, the rim's
-  `inset 0 1px 0` fallback, the shot clock's red at `remaining <= 5000` and `STALE_AFTER_MS = 4000`. A rule is found by
-  its selector with the file's comments stripped and every rule naming it read together, because the seam's line is
-  written in two blocks. Nothing else reads these numbers — the HTTP tests drive payloads and `rim-look` reads pixels —
-  and UAT quotes all five in OL-3 to OL-6, SC-2 and SC-16, so one that moved would otherwise be caught only by an
-  operator's eye.
-- The intervals the notes quote are held by `TimingDefaultTests`, because no test was reading any of them: the overlay
-  probe's 3 s cadence with its 2 s timeout and 250 ms confirming retry, the profile's 750 ms save debounce, the match
-  autosave's 500 ms, the shot-clock readout's 250 ms and the log's 1 MiB rotation. The probe's three are internal so the
-  facts can read them; the two that were inline timers in `App` and `GameViewModel` are constants now, which is what
-  the code runs on either way.
+- The page's own numbers are held by `OverlayPageNumberTests`, which reads `scoreboard.css` and `scoreboard.js` rather
+  than the render: the ring and the seam line at 3px, the rim's 1px fallback, the shot clock's red and the stale cue's
+  wait. Nothing else reads them — the HTTP tests drive payloads and `rim-look` reads pixels — and UAT quotes all five
+  in OL-3 to OL-6, SC-2 and SC-16.
+- The intervals quoted above are held by `TimingDefaultTests` — the overlay probe's cadence, timeout and confirming
+  retry, both saves' debounces, the shot-clock readout's tick and the log's rotation point — because each was a number
+  here that no test read.
 - `.githooks/pre-push` mirrors CI (a parse of `tools/verify-live.ps1`, the Release build, then every test project)
   and is enabled per clone
   with `git config core.hooksPath .githooks`. `master` also has a required `build-and-test` check,
