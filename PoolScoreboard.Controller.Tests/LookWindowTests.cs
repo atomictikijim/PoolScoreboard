@@ -361,8 +361,7 @@ public sealed class LookWindowTests
     [Fact]
     public void TheStyleReadoutsFitTheirCellAtTheMinimumWidth()
     {
-        using var look = new ThrowawayLookViewModel();
-        var viewModel = look.ViewModel;
+        var viewModel = ThrowawayLookViewModel.Create();
 
         var measured = InWindow(
             window =>
@@ -387,14 +386,16 @@ public sealed class LookWindowTests
                         slider.Value = end;
                         window.UpdateLayout();
 
+                        var needed = TextWidth(readout);
+
                         if (string.IsNullOrEmpty(readout.Text))
                         {
                             problems.Add($"{rowLabel}: the readout shows nothing at {end}");
                         }
-                        else if (TextWidth(readout) > cell + 0.5)
+                        else if (needed > cell + 0.5)
                         {
                             problems.Add(
-                                $"{rowLabel}: '{readout.Text}' needs {Math.Round(TextWidth(readout))} of its {Math.Round(cell)} wide cell");
+                                $"{rowLabel}: '{readout.Text}' needs {Math.Round(needed)} of its {Math.Round(cell)} wide cell");
                         }
                     }
                 }

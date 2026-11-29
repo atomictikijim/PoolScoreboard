@@ -37,8 +37,7 @@ public sealed class LookWindowShots
 
         Directory.CreateDirectory(folder);
 
-        using var look = new ThrowawayLookViewModel();
-        var viewModel = look.ViewModel;
+        var viewModel = ThrowawayLookViewModel.Create();
 
         var colours = ColoursInRowOrder(viewModel);
 
