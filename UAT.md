@@ -507,6 +507,16 @@ picked, and the panel reads "Alice 1 – 1 Bob" with "2 matches" and the date an
 
 *Expected:* the panel reads "Alice 1 – 0 Carol" with "1 match" and the score of the one match they played. Picking
 `Alice` in the lower picker as well changes nothing but the wording — the panel says "Pick two different players."
+
+### PR-4 — Dragging the windows short
+
+1. With PR-2 done, drag the Records window's bottom edge upwards as far as it will go.
+2. Do the same to History and to Help.
+
+*Expected:* each window stops at its own floor rather than going shorter — Records with the whole head-to-head panel,
+border and both lines, still inside it; History with two match rows and their Delete buttons beside them; Help with all
+four nav buttons — and **Close** still on the window in every case. Before this, dragging could leave a blank history
+with no bar, half a head-to-head panel, or a nav button sliced in two.
 rather than counting a name against itself.
 
 ## Overlay look

@@ -304,6 +304,29 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — Height floors for History, Records and Help
+
+- Swept all three windows from their own size down to 220 in 20px steps and read what each lays out. All three had
+  the LOOK window's fault: a star row between fixed parts, so a short window quietly takes the content away.
+- History: the list's view is the window's height less 223, so it is 0 from 280 down and shows less than one 35px
+  row below about 318 — a blank panel that looks like an empty history with no bar to say otherwise. The window
+  was measured empty the first time, extent 0, which hides the fault; the sweep now seeds three matches.
+- Records: the head-to-head panel sits in the star row and has no scroller of its own, so the row clips it — its
+  border leaves the window below about 368 and the second picker below about 250.
+- Help: the nav column's four buttons are the fixed part of the panel's row — only the page scrolls — so the last
+  is clipped below about 296 and two are gone by 240.
+- Floors: 360 / 400 / 320, each with a margin over its break point (view 77 = two rows; panel inside by 32; nav
+  inside by 24) and a comment above the window saying what the number is for.
+- Three facts, each measuring what the window loses rather than that it opened: the list's view against two real
+  rows, the head-to-head border rather than its text, and every button in the nav column found from the first one.
+  They share a new `WindowSurface` (placement, show, close, tree walk), which `LookWindowSurface` now forwards to.
+- Proved nine rules in three mutations, each reverted and cmp-checked: floors removed gives three "no minimum
+  height" failures; floors at 280/320/280 give "the view is 0 tall and two match rows need 70", "the head-to-head
+  panel ends 292 down the window's 242 tall content" and "'Stream Deck Setup' ends 218 down the window's 202 tall
+  content"; and a Close button with Height=0 is reported by all three.
+- 0.52.36 — 197 Core + 47 Overlay + 251 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The floor fact, trimmed
 
 - Fresh eyes on the fact: the rows were walked from the drawn-order list through `RowOf` and then filtered on a hex

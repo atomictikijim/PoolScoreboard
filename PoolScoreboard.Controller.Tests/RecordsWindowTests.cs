@@ -189,6 +189,59 @@ public sealed class RecordsWindowTests
         Assert.Equal("One more player and there is something to compare.", detailText);
     }
 
+    /// <summary>
+    /// The window dragged short, which nothing had checked: the head-to-head panel sits in the star row and has no
+    /// scroller of its own, so a short window clips its last line off instead of offering it. At its floor the whole
+    /// panel — its border included — has to be inside the window, and the footer's Close button laid out.
+    /// </summary>
+    [Fact]
+    public void TheHeadToHeadPanelAndTheCloseButtonStayInAShortWindow()
+    {
+        using var folder = new TempFolder();
+
+        var archive = new MatchArchive();
+        archive.Matches.Add(Record("Bob", "Alice", homeWon: true, At.AddMinutes(40)));
+        archive.Matches.Add(Record("Alice", "Bob", homeWon: true, At));
+        Assert.True(folder.Store.TrySave(archive));
+
+        var problems = WindowSurface.InWindow(
+            () => CreateWindow(folder.Store),
+            window =>
+            {
+                if (window.MinHeight <= 0)
+                    return new[] { "the records window has no minimum height" };
+
+                window.Height = window.MinHeight;
+                window.UpdateLayout();
+
+                var found = new List<string>();
+                var content = (FrameworkElement)window.Content;
+
+                // The panel's border, not the text inside it: measured on the text, a window that clips the border
+                // and both lines still passes.
+                var detail = (FrameworkElement)window.FindName("HeadToHeadDetailText");
+                var panel = WindowSurface.Ancestors(detail).OfType<Border>().First();
+                var panelBottom = WindowSurface.Bounds(panel, content).Bottom;
+
+                if (panelBottom > content.ActualHeight + 0.5)
+                {
+                    found.Add(
+                        $"the head-to-head panel ends {Math.Round(panelBottom)} down the window's {Math.Round(content.ActualHeight)} tall content, so its last line is cut off");
+                }
+
+                var close = WindowSurface.Descendants(content)
+                    .OfType<Button>()
+                    .First(button => button.Content as string == "Close");
+
+                if (close.ActualHeight <= 0)
+                    found.Add("the Close button has no height, so its row is not laid out");
+
+                return found.ToArray();
+            });
+
+        Assert.True(problems.Length == 0, string.Join("; ", problems));
+    }
+
     private static RecordsWindow CreateWindow(MatchHistoryStore store) =>
         new(store)
         {

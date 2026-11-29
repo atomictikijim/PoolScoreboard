@@ -1,9 +1,14 @@
+<!-- The list takes the star row; the header, the WINS chips and the footer are the fixed parts, so the list's own
+     view is the window's height less 223. Below about 318 not one 35px match row fits, and the window then reads as an
+     empty history with no bar to say otherwise. MinHeight 360 gives the view 77 — two whole rows — and keeps Close in
+     its footer. -->
 <Window x:Class="PoolScoreboard.Controller.HistoryWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="PoolScoreboard Match History"
         Height="560"
         Width="780"
+        MinHeight="360"
         Background="{StaticResource BackgroundBrush}"
         WindowStartupLocation="CenterOwner">
     <Window.Resources>

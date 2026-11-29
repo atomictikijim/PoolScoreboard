@@ -16,6 +16,56 @@ public sealed class HelpWindowTests
 {
     private const string BaseUrl = "http://127.0.0.1:51241";
 
+    /// <summary>
+    /// The window dragged short, which nothing had checked: the nav column's four buttons are the fixed part of the
+    /// panel's row and only the page beside them scrolls, so a short window clips the last button rather than moving it.
+    /// At its floor all four have to be inside the window, and the footer's Close button laid out at all.
+    /// </summary>
+    [Fact]
+    public void EveryNavButtonAndTheCloseButtonStayInAShortWindow()
+    {
+        var problems = WindowSurface.InWindow(
+            () => new HelpWindow(BaseUrl),
+            window =>
+            {
+                if (window.MinHeight <= 0)
+                    return new[] { "the help window has no minimum height" };
+
+                window.Height = window.MinHeight;
+                window.UpdateLayout();
+
+                var found = new List<string>();
+                var content = (FrameworkElement)window.Content;
+
+                // The nav column, found as the panel the first button sits in — so the labels and the number of pages
+                // are the markup's to change.
+                var nav = (Panel)WindowSurface.Ancestors((FrameworkElement)window.FindName("OverviewNavButton"))
+                    .OfType<StackPanel>()
+                    .First();
+
+                foreach (var button in nav.Children.OfType<Button>())
+                {
+                    var bottom = WindowSurface.Bounds(button, content).Bottom;
+                    if (bottom > content.ActualHeight + 0.5)
+                    {
+                        found.Add(
+                            $"'{button.Content}' ends {Math.Round(bottom)} down the window's {Math.Round(content.ActualHeight)} tall content, so it is cut off");
+                    }
+                }
+
+                var close = WindowSurface.Descendants(content)
+                    .OfType<Button>()
+                    .First(button => button.Content as string == "Close");
+
+                if (close.ActualHeight <= 0)
+                    found.Add("the Close button has no height, so its row is not laid out");
+
+                return found.ToArray();
+            });
+
+        Assert.True(problems.Length == 0, string.Join("; ", problems));
+    }
+
     [Fact]
     public void EveryUrlLineShowsThePortItWasBuiltWith()
     {
