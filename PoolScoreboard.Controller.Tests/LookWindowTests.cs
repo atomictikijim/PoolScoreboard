@@ -346,7 +346,7 @@ public sealed class LookWindowTests
             var labels = TextBlocks(window).ToArray();
             var problems = new List<string>();
 
-            // Both columns, because both give their labels a fixed cell: 120px of a colour row, 90px of a style one.
+            // Both columns, because both give their labels a fixed cell: 128px of a colour row, 90px of a style one.
             foreach (var rowLabel in Columns.SelectMany(column => column.Rows))
             {
                 var label = labels.First(block => block.Text == rowLabel);

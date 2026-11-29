@@ -304,6 +304,20 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The colour label cell gets real headroom
+
+- `TheRowLabelsAndHexValuesFitTheirCellsAtTheMinimumWidth` passed with Centre Background needing 119 of its 120px
+  cell — 1px spare, a fit that any font, DPI or theme change crossing it by a fraction turns into a clip. The colour
+  label cell, one definition in each of the ten colour rows, is 128px now, so the longest label has 8px of room.
+- The hex box is what caps the widening rather than the column: at the 560 minimum the colour column is 237 wide, so
+  the 128px label, two 8px gaps and 24px swatch leave the box 69 — 9px above the 60px floor the width check holds it
+  to, and 51px inside its border and padding for the seven characters' 30. 124 would have been the other end of the
+  range (box 65); 137 is where the box reaches exactly its floor. The style rows keep their 90px cell (71-73 needed).
+- Proved two ways, each reverted and cmp-checked: the cell at 116 fails \"Centre Background: the label needs 119 of its
+  116 wide cell\", and at 140 every colour row fails \"hex box is only 57 wide\" while the label rule still passes — so 128
+  is bounded by the box's floor, not by the label's own fit. 0.52.23 — 197 Core + 47 Overlay + 244 Controller,
+  0 warnings.
+
 ### 2026-11-28 — The text inside the cells, not just the boxes
 
 - The width check measures rows and the controls laid out in them, so the labels were the one element in every row

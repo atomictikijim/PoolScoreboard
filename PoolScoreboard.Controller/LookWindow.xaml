@@ -1,7 +1,7 @@
 <!-- Two equal star columns, so the minimum width is what each of them gets: 560 leaves a column 237 wide, which is
-     77px of hex box beside a colour row's 120px label, gaps and 24px swatch, and 95px of slider beside a style row's
+     69px of hex box beside a colour row's 128px label, gaps and 24px swatch, and 95px of slider beside a style row's
      90px label, gaps and 36px readout. Narrower and the boxes and sliders shrink to nothing, then the columns fall
-     under the 160 and 142px their fixed parts already take and paint over each other — and the scroller never goes
+     under the 168 and 142px their fixed parts already take and paint over each other — and the scroller never goes
      sideways, so a swatch past the edge could not be reached at all. -->
 <Window x:Class="PoolScoreboard.Controller.LookWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -69,7 +69,7 @@
                                     Focusable="False" IsTabStop="False" Margin="0,0,0,8" />
                     <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="128" />
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="8" />
@@ -83,7 +83,7 @@
                     </Grid>
                     <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="128" />
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="8" />
@@ -97,7 +97,7 @@
                     </Grid>
                     <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="128" />
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="8" />
@@ -111,7 +111,7 @@
                     </Grid>
                     <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="128" />
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="8" />
@@ -127,7 +127,7 @@
                                     Focusable="False" IsTabStop="False" Margin="0,6,0,8" />
                     <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="128" />
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="8" />
@@ -141,7 +141,7 @@
                     </Grid>
                     <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="128" />
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="8" />
@@ -155,7 +155,7 @@
                     </Grid>
                     <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="128" />
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="8" />
@@ -171,7 +171,7 @@
                          separated by the same gap rather than by two different ones. -->
                     <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="128" />
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="8" />
@@ -187,7 +187,7 @@
                                     Focusable="False" IsTabStop="False" Margin="0,6,0,8" />
                     <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="128" />
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="8" />
@@ -201,7 +201,7 @@
                     </Grid>
                     <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="128" />
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="8" />
