@@ -304,6 +304,27 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The look gets a picture, with a real view model behind it
+
+- First renders of `LookWindow` were of an unbound window: every hex box, swatch and readout empty, which looks like a
+  screen with nothing on it rather than one nobody filled in. The frame took two goes as well — the grid's 20px margin
+  was kept as a visual offset, so the first pair cut 20px off the right and bottom and made the right column look
+  clipped when it was not.
+- `LookWindowShots` keeps the renderer as a tool rather than a one-off: the real window over a real `GameViewModel`, its
+  roster, history and presets rooted in a throwaway folder so a run never touches the operator's `%AppData%`, drawn at
+  1000 and at the 560 minimum to `%TEMP%\PoolScoreboard\look-shots` (or `LOOK_SHOT_DIR`). Repeatable with
+  `dotnet test --filter FullyQualifiedName~LookWindowShots`.
+- The picture is only worth taking if it is of a bound window, so values are read back before it is written: the ten
+  hex boxes show the theme's ten colours in row order, the five readouts show 100, 0°, 100%, 180° and 50°, and the
+  default-width picture is the wider of the two. The first two are what the empty renders had none of; the third is the
+  failure a picture can never show by itself.
+- Proved two ways, each reverted and cmp-checked: dropping `DataContext = viewModel` fails with "look-1000.png shows 0
+  hex boxes of 10"; drawing both at 1000 fails with "the default-width picture is 1232 wide and the minimum-width one
+  1232". 0.52.24 — 197 Core + 47 Overlay + 245 Controller, 0 warnings.
+- Seen in it: at 560 the ten labels in their 128px cell, the 69px hex boxes showing all seven characters, the filled
+  swatches and all five readouts sit inside their columns, with the two-line header above HOME.
+
+
 ### 2026-11-29 — The colour label cell gets real headroom
 
 - `TheRowLabelsAndHexValuesFitTheirCellsAtTheMinimumWidth` passed with Centre Background needing 119 of its 120px
