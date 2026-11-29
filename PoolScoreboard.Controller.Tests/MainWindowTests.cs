@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using PoolScoreboard.Controller.ViewModels;
 
@@ -74,11 +75,11 @@ public sealed class MainWindowTests
             () => LiveScreenSurface.Window(LiveScreenSurface.StartedMatch()),
             window => WindowSurface.AtItsNarrowest(window, "main", atNarrowest =>
             {
-                var readings = LiveScreenSurface.Readings(atNarrowest);
+                var readings = LiveScreenSurface.Readings(atNarrowest).Append(LiveScreenSurface.Readout(atNarrowest));
 
                 var empty = readings
-                    .Where(reading => !reading.Text.IsVisible || string.IsNullOrWhiteSpace(reading.Text.Text))
-                    .Select(reading => $"{reading.Where} shows nothing, so the window is not showing a running match")
+                    .Where(reading => !reading.IsVisible || string.IsNullOrWhiteSpace(reading.Text))
+                    .Select(reading => $"{AutomationProperties.GetAutomationId(reading)} shows nothing, so the window is not showing a running match")
                     .ToArray();
 
                 return [.. empty, .. LiveScreenSurface.Problems(atNarrowest)];

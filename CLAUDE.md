@@ -203,10 +203,11 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   the `IHotkeyRegistration` its `GlobalHotkeySession` was hard-wiring, so `FakeHotkeyRegistration` takes nothing and the
   screen can be built. `TheLiveScreenKeepsItsReadingsAtTheNarrowestWindow` then asks `LiveScreenSurface` for the five
   readings it owes — both names and both scores found by automation id, because "1" is also a ball on the tracker — and
-  measures them the way `Ellipsised` does with `Overflow`: a nameless block stretches to its panel, so its text against
-  its own width is the whole question (a 60px name needs 600 of the home panel's 451). The shot-clock readout sizes to
-  its own text and so can never be too wide for it; what it can do is be drawn under CALL EXTENSION, which is the
-  comparison made, proved by a 900-wide button. `WindowSurface.Clipped` runs over the same screen as the backstop for
+  holds each to the box it sits in through `WindowSurface.Overflow`. That is the one place the box matters rather than the
+  block: a block that does not trim is arranged as wide as its text wants, so its own width can never show the loss, while
+  a trimming cell stays the width of its column (`Ellipsised` is that case). A 60px name needs 600 of the 451 its panel
+  gives. The shot-clock readout sizes to its own text and so can never be too wide for it; what it can do is be drawn
+  under CALL EXTENSION, which is the comparison made, proved by a 900-wide button. `WindowSurface.Clipped` runs over the same screen as the backstop for
   everything else. `MainWindowShots` is the picture: the same match drawn at the 1060 floor and at the 1200 it opens,
   each taken only after the readings say what the match says and the clock shows a shot being timed. Two things are shared
   rather than repeated: `WindowSurface.AtItsFloor` sets the height from `MinHeight`, refuses a window with no

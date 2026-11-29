@@ -7,13 +7,13 @@ using PoolScoreboard.Controller.ViewModels;
 namespace PoolScoreboard.Controller.Tests;
 
 /// <summary>
-/// The live screen's readings, found by automation id rather than by text — "1" is also a ball on the tracker — and the
-/// one copy of what the screen owes: both player names and both scores fit the panel each sits in, the shot-clock readout
-/// is on the window rather than past its edge, and nothing else on the screen is painted past the content either.
+/// The live screen's readings and the one copy of what the screen owes: both player names and both scores fit the boxes
+/// they stretch to, the shot-clock readout is not drawn under the button beside it, and nothing on the screen is painted
+/// past the content.
 /// <para>
-/// The names and scores stretch to the boxes that hold them, so their text against their own width is the whole question.
-/// The readout sizes to its own text, so the one thing it can do wrong is hang off the header — which is containment, and
-/// the reason it is asked that way rather than against a width it was never given.
+/// Each block is found by automation id rather than by text, because "1" is also a ball on the tracker. Names and scores
+/// stretch to the panel or column that holds them, so their text against their own width is the whole question; the
+/// readout sizes to its own text and so can only fail by overlapping what the header puts after it.
 /// </para>
 /// <para>
 /// The window is built over a registration that registers nothing. A running match asks for the machine's Ctrl+Shift
@@ -49,13 +49,13 @@ internal static class LiveScreenSurface
     /// <summary>The real window over that match, its chords going nowhere.</summary>
     internal static MainWindow Window(GameViewModel viewModel) => new(viewModel, new FakeHotkeyRegistration());
 
-    /// <summary>Both names and both scores, each with the width of the box it has to fit.</summary>
-    internal static (TextBlock Text, double Room, string Where)[] Readings(Window window) =>
+    /// <summary>Both names and both scores, in the order the panels appear.</summary>
+    internal static TextBlock[] Readings(Window window) =>
     [
-        Measured(window, "HomeName", "the home panel"),
-        Measured(window, "HomeScore", "the home score row"),
-        Measured(window, "AwayName", "the away panel"),
-        Measured(window, "AwayScore", "the away score row"),
+        Block(window, "HomeName"),
+        Block(window, "HomeScore"),
+        Block(window, "AwayName"),
+        Block(window, "AwayScore"),
     ];
 
     /// <summary>The shot clock's reading: what the operator looks at to know where the shot stands.</summary>
@@ -67,12 +67,9 @@ internal static class LiveScreenSurface
         var content = (FrameworkElement)window.Content;
         var readout = WindowSurface.Bounds(Readout(window), content);
 
-        // The readout sizes to its own text, so no width is taken from it: what can go wrong is that the header runs out
-        // of room for what comes after it, and the clock is then drawn under the CALL EXTENSION button beside it.
-        var extension = WindowSurface.Descendants(content)
-            .OfType<Button>()
-            .First(button => button.Content as string == "CALL EXTENSION");
-        var extensionLeft = WindowSurface.Bounds(extension, content).Left;
+        // The readout sizes to its own text, so no width is taken from it: the header running out of room shows as the
+        // clock drawn under the CALL EXTENSION button beside it, and then as hanging off the window.
+        var extensionLeft = WindowSurface.Bounds(Extension(window), content).Left;
 
         var clock = readout.Right > content.ActualWidth + 0.5
             ? new[] { $"the shot clock readout ends {Math.Round(readout.Right)} across the window's {Math.Round(content.ActualWidth)} wide content, so it is off the window" }
@@ -82,31 +79,46 @@ internal static class LiveScreenSurface
 
         return
         [
-            .. Readings(window).Select(reading => WindowSurface.Overflow(reading.Text, reading.Room, reading.Where)).OfType<string>(),
+            .. Readings(window).Select(Fits).OfType<string>(),
             .. clock,
             .. WindowSurface.Clipped(window),
         ];
     }
 
-    /// <summary>The names and scores the screen is showing, in the order <see cref="Readings" /> lists them.</summary>
-    internal static string[] Shown(Window window) => Readings(window).Select(reading => reading.Text.Text).ToArray();
-
-    /// <summary>What the readings must say for the seeded match, so a picture of an unbound screen cannot pass.</summary>
-    internal static string[] Expected(GameViewModel viewModel) =>
-    [
-        viewModel.HomePlayer?.PlayerName ?? string.Empty,
-        viewModel.HomeScore.ToString(CultureInfo.InvariantCulture),
-        viewModel.AwayPlayer?.PlayerName ?? string.Empty,
-        viewModel.AwayScore.ToString(CultureInfo.InvariantCulture),
-    ];
-
-    private static (TextBlock, double, string) Measured(Window window, string id, string where)
+    /// <summary>
+    /// Where the screen and the match disagree: a window that never bound its view model draws the same layout with every
+    /// one of these empty, which a picture cannot tell apart from a screen the operator is using.
+    /// </summary>
+    internal static string[] Misread(Window window, GameViewModel viewModel)
     {
-        var block = Block(window, id);
+        string[] expected =
+        [
+            viewModel.HomePlayer?.PlayerName ?? string.Empty,
+            viewModel.HomeScore.ToString(CultureInfo.InvariantCulture),
+            viewModel.AwayPlayer?.PlayerName ?? string.Empty,
+            viewModel.AwayScore.ToString(CultureInfo.InvariantCulture),
+        ];
+
+        return Readings(window)
+            .Select((block, index) => (Block: block, Expected: expected[index]))
+            .Where(pair => pair.Block.Text != pair.Expected)
+            .Select(pair => $"{AutomationProperties.GetAutomationId(pair.Block)} shows '{pair.Block.Text}' where the match says '{pair.Expected}'")
+            .ToArray();
+    }
+
+    // The room the block has is its box's width less what sits before it in that box: a name stretches to its panel, a
+    // score to the middle column of its row, and a block that wants more than either is arranged wider than both.
+    private static string? Fits(TextBlock block)
+    {
         var box = (FrameworkElement)block.Parent;
 
-        return (block, box.ActualWidth - WindowSurface.Bounds(block, box).Left, where);
+        return WindowSurface.Overflow(block, box.ActualWidth - WindowSurface.Bounds(block, box).Left, "the box it sits in");
     }
+
+    private static Button Extension(Window window) =>
+        WindowSurface.Descendants((FrameworkElement)window.Content)
+            .OfType<Button>()
+            .First(button => button.Content as string == "CALL EXTENSION");
 
     private static TextBlock Block(Window window, string id) =>
         WindowSurface.TextBlocks((FrameworkElement)window.Content)

@@ -9,13 +9,9 @@ namespace PoolScoreboard.Controller.Tests;
 /// </summary>
 internal sealed class FakeHotkeyRegistration : IHotkeyRegistration
 {
-    public int Registered { get; private set; }
+    public bool TryRegister(IntPtr window, GlobalHotkey hotkey) => true;
 
-    public bool TryRegister(IntPtr window, GlobalHotkey hotkey)
+    public void Unregister(IntPtr window, GlobalHotkey hotkey)
     {
-        Registered++;
-        return true;
     }
-
-    public void Unregister(IntPtr window, GlobalHotkey hotkey) => Registered--;
 }

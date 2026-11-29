@@ -61,11 +61,8 @@ public sealed class MainWindowShots
         var problems = LiveScreenSurface.Problems(window);
         Assert.True(problems.Length == 0, string.Join("; ", problems));
 
-        var expected = LiveScreenSurface.Expected(viewModel);
-        var shown = LiveScreenSurface.Shown(window);
-
-        for (var index = 0; index < expected.Length; index++)
-            Assert.Equal(expected[index], shown[index]);
+        var misread = LiveScreenSurface.Misread(window, viewModel);
+        Assert.True(misread.Length == 0, string.Join("; ", misread));
 
         var readout = LiveScreenSurface.Readout(window);
         Assert.True(

@@ -304,6 +304,21 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The live screen's guard cut back to what it proves
+
+- `LiveScreenSurface` no longer carries a `Room`/`Where` tuple through its readings, a `Shown`/`Expected` pair for the
+  bind check, or a counter on the fake registration. Readings are the four blocks; `Misread` compares them with the match
+  in one call; `Problems` measures each through `Overflow` and adds the readout's overlap and `Clipped`.
+- The review's own attempt to fold `Overflow` into `Ellipsised` failed its proof, which is what kept the distinction: with
+  the name at 60px the fact passed, because a block that does not trim is arranged as wide as its text wants and its
+  `ActualWidth` grows with it. The box it sits in is the only thing that can show that overflow, and the 60px name now
+  fails again with "'Alexandra Longname' needs 600 points and the box it sits in gives 451, so it is painted past it".
+- Both live-screen proofs re-run after the cut, each reverted cmp-clean and rebuilt: the 60px name, and CALL EXTENSION at
+  900 wide failing with "the shot clock readout ends 202 across and CALL EXTENSION starts 20". The tooltip proof is
+  untouched: the Records name cell without its tip still fails alone.
+- 0.52.63 — 197 Core + 47 Overlay + 264 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The live screen measured, and a tip on every truncated name
 
 - The main window's live screen had no guard on either axis, and could not have one: showing a running match registers the
