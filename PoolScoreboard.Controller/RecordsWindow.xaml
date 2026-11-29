@@ -3,11 +3,13 @@
      inside, with the records list's own view 191 tall beside it. -->
 <!--
     Narrow: the table's name column is the star, and the four count columns beside it plus the 330-point head-to-head
-    panel and its 24 gap take the rest, so the name column is the content less 562 — 134 at this floor, and the 8 after
-    each name leave it the eighteen characters of "Alexandra Longname" in full. At the 420 first set it was 10 points,
-    one character: nothing past the window's edge, and no name on it. The counts are 52 rather than 70 because 70 put a
-    100-point name out at 788 — 32 points of the 820 left to narrow — and would give it 52 here. At 52 the arithmetic
-    floor is 716 and 750 is 34 above it, with the pickers' 354 and the header labels inside their cells.
+    panel and its 24 gap take the rest, so the name column is the content less 562 — 124 at this floor, and the 8 after
+    each name leave 116. Without that 8 a name that fills its column ran into the PLAYED count and "Longname 3" read as
+    one name; the floor stayed here rather than moving for it, so a name longer than sixteen characters ellipsises. At
+    the 420 first set the column was 10 points, one character: nothing past the window's edge, and no name on it. The
+    counts are 52 rather than 70 because 70 put a 100-point name out at 788 — 32 points of the 820 left to narrow — and
+    would give it 52 here. At 52 the arithmetic floor is 716 and 740 is 24 above it, with the pickers' 354 and the
+    header labels inside their cells.
 -->
 <Window x:Class="PoolScoreboard.Controller.RecordsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -16,7 +18,7 @@
         Height="520"
         Width="820"
         MinHeight="400"
-        MinWidth="750"
+        MinWidth="740"
         Background="{StaticResource BackgroundBrush}"
         WindowStartupLocation="CenterOwner">
     <Window.Resources>

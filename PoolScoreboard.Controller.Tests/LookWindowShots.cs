@@ -72,7 +72,7 @@ public sealed class LookWindowShots
             // no view model draws the same layout in the same place with every one of them empty.
             Assert.True(
                 shot.HexValues.Length == colours.Length,
-                $"{Path.GetFileName(shot.Path)} shows {shot.HexValues.Length} hex boxes of {colours.Length}, so the window it drew was not bound to the view model");
+                $"{Path.GetFileName(shot.Image.Path)} shows {shot.HexValues.Length} hex boxes of {colours.Length}, so the window it drew was not bound to the view model");
 
             for (var index = 0; index < colours.Length; index++)
                 Assert.Equal(colours[index], shot.HexValues[index]);
@@ -81,14 +81,14 @@ public sealed class LookWindowShots
         // Two widths, two pictures: a render that silently ignored the requested width would leave one size described
         // twice, which is the failure a picture can never show you itself.
         Assert.True(
-            shots[0].PixelWidth > shots[1].PixelWidth,
-            $"the default-width picture is {shots[0].PixelWidth} wide and the minimum-width one {shots[1].PixelWidth}, so only one width was drawn");
+            shots[0].Image.Width > shots[1].Image.Width,
+            $"the default-width picture is {shots[0].Image.Width} wide and the minimum-width one {shots[1].Image.Width}, so only one width was drawn");
 
         // And the floor is a different height from the same width, or the height it was asked for was never applied and
         // the short picture is a lie about a screen nobody shortened.
         Assert.True(
-            shots[2].PixelHeight < shots[1].PixelHeight,
-            $"the floor picture is {shots[2].PixelHeight} tall and the minimum-width one {shots[1].PixelHeight}, so the height it was asked for was not applied");
+            shots[2].Image.Height < shots[1].Image.Height,
+            $"the floor picture is {shots[2].Image.Height} tall and the minimum-width one {shots[1].Image.Height}, so the height it was asked for was not applied");
     }
 
     /// <summary>
@@ -122,8 +122,8 @@ public sealed class LookWindowShots
             .Where(text => text.StartsWith('#'))
             .ToArray();
 
-        return new Shot(image.Path, image.Width, image.Height, hexValues);
+        return new Shot(image, hexValues);
     }
 
-    private sealed record Shot(string Path, int PixelWidth, int PixelHeight, string[] HexValues);
+    private sealed record Shot(WindowImage.Pixels Image, string[] HexValues);
 }

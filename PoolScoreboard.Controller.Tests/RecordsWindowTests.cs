@@ -227,7 +227,10 @@ public sealed class RecordsWindowTests
     /// The window narrowed, which nothing had checked, and then narrowed further than the pickers' edge asks: the table's
     /// name column is the star, and the four count columns beside it plus the 330-point head-to-head panel took so much
     /// that at the 420 first set the names had 10 points — one character — with the pickers' 354 still inside the window.
-    /// What is asked here is that a name can be read: 100 points, about fifteen characters at 13px.
+    /// What is asked here is that a name can be read: 100 points, about fifteen characters at 13px, with the count
+    /// beside it 6 points clear rather than running into it — "Longname 3" reads as one name. The clear space is the
+    /// name cell's own margin, so it is measured in the layout and not in the data: a short name in the same cell has
+    /// the same 6 points beside it.
     /// </summary>
     [Fact]
     public void TheRecordTableKeepsAReadableNameInANarrowWindow()
@@ -255,14 +258,15 @@ public sealed class RecordsWindowTests
                 if (cell.ActualWidth < WindowSurface.ReadableNameWidth)
                     return new[] { $"the name column gets {Math.Round(cell.ActualWidth)} points, under the {WindowSurface.ReadableNameWidth} a fifteen-character name needs at 13px" };
 
-                // And room after it: a name that fills its column runs into the PLAYED count, where "Longname 3" reads as
-                // one name. The gap is the cell's own margin, so this is the fact the pictures found the fault for.
+                // And room after it: column 1 of the row is the PLAYED count, and the two boxes must not meet. Both are
+                // read as boxes, so the gap is the layout's whatever the row is called.
                 var content = (FrameworkElement)atNarrowest.Content;
                 var count = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 1);
-                var gap = WindowSurface.Bounds(count, content).Left - WindowSurface.Bounds(cell, content).Right;
+                var nameRight = WindowSurface.Bounds(cell, content).Right;
+                var countLeft = WindowSurface.Bounds(count, content).Left;
 
-                return gap < 6
-                    ? new[] { $"the name ends {Math.Round(WindowSurface.Bounds(cell, content).Right)} across and the PLAYED count starts {Math.Round(WindowSurface.Bounds(count, content).Left)}, so they read as one word" }
+                return countLeft - nameRight < 6
+                    ? new[] { $"the name cell ends {Math.Round(nameRight)} across and the PLAYED cell starts {Math.Round(countLeft)}, so a name that fills it reads as one word with the count" }
                     : [];
             }));
 

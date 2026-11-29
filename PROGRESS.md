@@ -304,6 +304,22 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The floor back at 740, and the render reviewed
+
+- 750 → 740 with the 8-point gutter kept: 80 points of narrowing is worth more than the last character of a name. At 740
+  the name column is 124, 116 of it text, so a name longer than sixteen characters ellipsises — the re-rendered floor
+  picture reads "Alexandra Longna…", "Bartholomew Lon…", "Crystal Middleswo…" with the counts clear of them. The narrow
+  fact passes at 740 because it asks for 100 and 6, not for the seeded name to fit whole.
+- Review of the shared render cut the duplication it had left behind: both shot tests now compose a `WindowImage.Pixels`
+  instead of restating path, width and height in their own `Shot` records, which is what the helper returns.
+- Review of the gap assertion changed what it says rather than what it does: both sides are read as boxes, so the message
+  now says "cell ... cell" instead of "the name ends ...", and the fact's own comment says the 6 points are the layout's
+  beside any name, not a property of the one it seeds.
+- Proved after the rewording, reverted cmp-clean and rebuilt: without the margin the fact fails with "the name cell ends
+  124 across and the PLAYED cell starts 124, so a name that fills it reads as one word with the count".
+- 0.52.52 — 197 Core + 47 Overlay + 259 Controller, 0 warnings.
+
+
 ### 2026-11-29 — One render, and a gutter before Records' counts
 
 - The PNG render was written twice, once in `LookWindowShots` and again in `RecordsWindowShots`: the RenderTargetBitmap,

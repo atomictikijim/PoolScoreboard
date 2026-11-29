@@ -51,8 +51,8 @@ public sealed class RecordsWindowShots
 
         // One width described twice is what a picture cannot show you about itself.
         Assert.True(
-            shots[0].PixelWidth < shots[1].PixelWidth,
-            $"the floor picture is {shots[0].PixelWidth} wide and the default one {shots[1].PixelWidth}, so only one width was drawn");
+            shots[0].Image.Width < shots[1].Image.Width,
+            $"the floor picture is {shots[0].Image.Width} wide and the default one {shots[1].Image.Width}, so only one width was drawn");
 
         // And the change the pictures exist to show: the same fixed count columns, a wider name column when the window
         // is wider, and a name that reads at the floor rather than one character of it.
@@ -107,10 +107,10 @@ public sealed class RecordsWindowShots
             $"records-{(onFloor ? "floor" : "default")}-{Math.Round(width)}.png");
         var image = WindowImage.Save(window, path);
 
-        return new Shot(image.Path, image.Width, image.Height, name, cell.ActualWidth);
+        return new Shot(image, name, cell.ActualWidth);
     }
 
-    private sealed record Shot(string Path, int PixelWidth, int PixelHeight, string Name, double NameWidth);
+    private sealed record Shot(WindowImage.Pixels Image, string Name, double NameWidth);
 
     /// <summary>An archive in a throwaway folder: long names, so a picture of a starved name column would show it.</summary>
     private sealed class SeededArchive : IDisposable
