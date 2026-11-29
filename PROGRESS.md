@@ -304,6 +304,20 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The header facts cannot pass on nothing
+
+- Both facts could pass vacuously: with the comment reworded out of the shape a floor claim is read from, the claim set
+  came back empty and the second check compared nothing at all. Each now fails on that emptiness — "the header comment
+  puts no width against a floor, so the numbers it explains itself with were not checked" — and `WindowComment.Header`
+  throws instead of falling back to the whole markup when there is no root `Window`, because the whole file would put
+  every attribute in the document in front of the number reader and pass for the wrong reason.
+- Proved, each restored and cmp-checked: History's "110 at the 660 floor" and "477 at that floor" reworded to "at its
+  narrowest" and "477 there" fails on the emptiness while both numbers are still quoted; and pointing the fact at
+  `Themes/Default.xaml`, which has no window root, fails with "the Themes/Default.xaml markup has no <Window root, so the
+  comment above it cannot be found".
+- Full suite 197 Core + 47 Overlay + 278 Controller, 0 warnings. 0.52.90.
+
+
 ### 2026-11-29 — The header comments read back and held to the facts
 
 - Both comments explain their windows with numbers the facts hold — 110 and 477 at History's floor, 124 at Records', and

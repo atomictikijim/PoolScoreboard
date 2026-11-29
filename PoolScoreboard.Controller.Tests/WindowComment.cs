@@ -18,12 +18,22 @@ internal static class WindowComment
     /// The comments above the window's root element, which is where these screens explain the numbers their facts hold.
     /// Everything from the root onwards is markup, and is held by the facts that build the window.
     /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// When the markup has no root <c>Window</c>. The whole file is not a header: read as one it would put every
+    /// attribute in the document in front of <see cref="Numbers" />, which passes itself off as a quoted number rather
+    /// than failing where the file is wrong.
+    /// </exception>
     internal static string Header(string markupFile)
     {
         var markup = RepositorySources.TextAt($"PoolScoreboard.Controller/{markupFile}");
-        var root = markup.IndexOf("<Window ", StringComparison.Ordinal);
 
-        return root > 0 ? markup[..root] : markup;
+        return markup.IndexOf("<Window", StringComparison.Ordinal) switch
+        {
+            < 0 => throw new InvalidOperationException(
+                $"the {markupFile} markup has no <Window root, so the comment above it cannot be found"),
+            0 => string.Empty,
+            var root => markup[..root],
+        };
     }
 
     /// <summary>Every number the comment quotes, as a set to test a number a fact holds against.</summary>

@@ -311,7 +311,10 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   two comments quote are read back rather than trusted: `WindowComment` takes each window's header and the numbers in it,
   and `TheHeaderCommentQuotesTheNumbersItsFactsHold` holds them to the lists and the 125% figures the facts pin — both
   ways, every number a fact holds still quoted and every number the prose puts against the floor one a fact holds — so a
-  comment edited on its own fails instead of drifting, which is how this review started. The 100% figures need not be
+  comment edited on its own fails instead of drifting, which is how this review started. Neither half can pass on
+  nothing: a comment reworded out of the shape a floor claim is read from fails on that emptiness, and a markup with no
+  root `Window` is refused rather than read whole, since the whole file would put every attribute in the document in
+  front of the number reader. The 100% figures need not be
   quoted: the comment belongs to the scaling it was measured at and the fact derives the other. The other four comments were brought to the same
   rule: each window's header quotes the numbers its facts hold
   — Help's 340-point page viewport, Look's 60-point box and slider with six whole rows at its floor, the flag picker's

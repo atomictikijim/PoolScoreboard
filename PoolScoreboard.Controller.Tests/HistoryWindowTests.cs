@@ -426,8 +426,14 @@ public sealed class HistoryWindowTests
             $"the header comment no longer quotes {string.Join(", ", unquoted)}, which the window's facts hold");
 
         // The other direction: a claim the comment makes has to be one a fact holds, so an edited number fails even if
-        // the original is still quoted elsewhere in the prose.
-        var unheld = WindowComment.AtTheFloor(header).Where(number => !held.Contains(number)).ToArray();
+        // the original is still quoted elsewhere in the prose. There has to be a claim at all, too: reworded out of the
+        // shape a claim is read from, the set comes back empty and would pass this for the wrong reason.
+        var claimed = WindowComment.AtTheFloor(header);
+        Assert.True(
+            claimed.Count > 0,
+            "the header comment puts no width against a floor, so the numbers it explains itself with were not checked");
+
+        var unheld = claimed.Where(number => !held.Contains(number)).ToArray();
         Assert.True(
             unheld.Length == 0,
             $"the header comment claims {string.Join(", ", unheld)} at its floor, which no fact holds");
