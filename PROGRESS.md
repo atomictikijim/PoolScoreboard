@@ -304,6 +304,19 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The literals hold at the scaling they were measured at
+
+- CI failed `63d5913` with "109 … not the 110" and "122 … not the 124". The runner's window at `MinWidth` leaves two
+  points less content than this machine's, because the non-client area is sized in device pixels: 100% scaling gives 604
+  where 125% gives 606, so the declarations really do come to 109/476/122 there.
+- Both facts now assert 110, 477 and 124 only at the 1.25 pixels-per-DIP they were measured at, and assert the derivation
+  everywhere; the scaling the numbers belong to is named where they are compared, and the Delete pin is unconditional
+  because a button's width in DIPs does not move with DPI.
+- Proved both branches: at 125% a 658 floor still fails with 109 and 476, and with the threshold moved to 1.0 the same
+  narrower floor passes on the derivation alone.
+- 0.52.84 — 197 Core + 47 Overlay + 276 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The derived star has to land on the comment's number
 
 - The derivation may no longer quietly replace the number: both facts now fail when the floor's columns come to anything
