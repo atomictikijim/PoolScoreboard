@@ -513,14 +513,15 @@ picked, and the panel reads "Alice 1 – 1 Bob" with "2 matches" and the date an
 1. With PR-2 done, drag the Records window's bottom edge upwards as far as it will go.
 2. Do the same to History and to Help.
 3. Do the same to the main window, on the setup screen and again during a match.
+4. Do the same to the flag picker, opened from Choose Flag.
 
 *Expected:* each window stops at its own floor rather than going shorter — Records with the whole head-to-head panel,
 border and both lines, still inside it; History with two match rows and their Delete buttons beside them; Help with all
 four nav buttons — and **Close** still on the window in every case. Before this, dragging could leave a blank history
 with no bar, half a head-to-head panel, or a nav button sliced in two. The main window stops with its top bar, the form
 still scrolling behind it and **START MATCH** on the window, and during a match with **NEW RACK** and **RESET MATCH**
-still on it. The flag picker is left alone: it is a list with only **Cancel** beneath it, so nothing can be pushed out
-of it.
+still on it. Dragging the flag picker short should leave **Cancel** on it, since it is a list with nothing beneath it
+but that button.
 rather than counting a name against itself.
 
 ## Overlay look

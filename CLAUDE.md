@@ -206,9 +206,14 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   parameterless constructor reads `App`'s services, so `internal MainWindow(GameViewModel)` takes the view model
   and both constructors share `Initialise`. The live screen's bottom row is left to the sweep that chose the
   floor: showing a running match registers the machine's global chords, which a test must not take.
-  `FlagPickerWindow` gets no floor, and needs none: its only fixed parts are a 12px spacer and the Cancel button,
-  78 points in all inside a content box that cannot go below about 112, so no control is ever pushed out — the
-  flag list shrinks because it is a scroller, which is the difference between it and History's panel. Proved six
+  `FlagPickerWindow` gets no floor, and it was not swept: its tiles are SVG pack resources of the app's own assembly,
+  so the window's XAML does not load in a test process at all — the limit `FlagIconFileTests` already works around
+  with a fake bundle — and no height of it has been measured. All that is claimed here comes from reading its rows:
+  the scrolling flag list, a 12px spacer, then an Auto row holding Cancel, so the list is the only thing a short
+  window can take and it scrolls, which is the difference between it and History's panel. No number stands behind
+  that — how much list a window dragged to its own minimum leaves was never seen — so a floor would be a guess. UAT
+  PR-4 is where the picker is dragged by hand; the 112 points this paragraph first gave were borrowed from the LOOK
+  window's own minimum and described no window that was ever run. Proved six
   ways, each reverted and cmp-checked: without the three floors each says "no minimum height"; at 280/320/280
   the three name what is cut (a 0-tall list view for 70 of two rows, the panel ending 292 down a 242-tall content,
   'Stream Deck Setup' ending 218 down a 202-tall one); without the main window's floor it says "no minimum

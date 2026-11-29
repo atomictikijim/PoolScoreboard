@@ -304,6 +304,17 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — Flag picker: the claim, not the sweep
+
+- The entry below and the CLAUDE paragraph said `FlagPickerWindow` was swept and left without a floor on a "78 in
+  112" basis. That sweep never measured it — the run stopped loading a flag tile's SVG and wrote nothing, which is
+  the limit `FlagIconFileTests` already works around with a fake bundle: the tiles are pack resources of the app's
+  own assembly.
+- Both now state what is true: no floor, decided from the markup's rows alone, with no number behind it, and the 112
+  points named as borrowed from the LOOK window's own minimum. UAT PR-4 gains the hand check that is left.
+- 0.52.38 — docs only; no code or test changed.
+
+
 ### 2026-11-29 — The floors tidied, and the main window swept
 
 - Fresh eyes on the three facts: each repeated the floor check, the `window.Height = window.MinHeight` sizing and
@@ -319,8 +330,11 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   for, so `internal MainWindow(GameViewModel)` takes the view model and both constructors share `Initialise`. The
   live screen's row is measured in the sweep, not the fact — starting a match registers the machine's global
   chords, which a test must not take.
-- `FlagPickerWindow` swept and given no floor: its only fixed parts are a 12px spacer and Cancel, 78 in all inside a
-  content box that cannot go below about 112, so nothing is ever pushed out; the list shrinks because it scrolls.
+- `FlagPickerWindow` left without a floor, but not swept: its flag tiles are SVG pack resources of the app's own
+  assembly, so its XAML fails to load in a test process and no height of it was measured. The markup's rows — the
+  scrolling list, a 12px spacer, Cancel in an Auto row — say the list is the only thing a short window can take,
+  and it scrolls, so nothing is pushed off; that is a reading, not a measurement, and the 112 points written here
+  first came from the LOOK window's own minimum rather than from this window. UAT PR-4 drags it by hand.
 - Proved six ways, each reverted and cmp-checked: the three floors removed, the main window's floor removed, that
   floor at 240 ("START MATCH ends 222 down the window's 202 tall content, so it is off the window"), and a Close
   button with Height=0 ("the Close button has no height, so its row is not laid out").
