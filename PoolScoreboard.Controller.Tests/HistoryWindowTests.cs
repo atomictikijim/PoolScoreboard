@@ -280,9 +280,9 @@ public sealed class HistoryWindowTests
                 // Room after both names: column 2 is the score and column 4 the winner, and both are read as boxes, so the
                 // gap is the layout's whatever the row happens to be called.
                 var content = (FrameworkElement)atNarrowest.Content;
-                var score = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 2);
-                var away = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 3);
-                var winner = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 4);
+                var score = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 3);
+                var away = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 4);
+                var winner = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 5);
 
                 var problems = new List<string>();
 

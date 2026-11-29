@@ -304,6 +304,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — History's home gutter paid for by the score column
+
+- The 8 points between the home name and the score are now a spacer column between them, paid for by the score's own
+  width: 90 → 82, since "2 – 1" needs about 35. The home name goes back to 109.8 at 660 and its sixteen characters,
+  where taking the margin off the cell had cost a character. The row's columns shift one to the right from SCORE on —
+  SCORE 3, AWAY 4, WON BY 5, Delete 6 — in both grids and in the scroll view's span, and the fact and the shot follow
+  them.
+- The away name keeps its own 8-point margin: WON BY is the next star and has no spare width to spend, so 102 is what an
+  away name gets at the floor, still over the 100. The two gutters are now paid for in different ways, which the XAML
+  comment beside each says.
+- Measured at 660 and 780: home 109.8 / 149.8, score box 82, name-to-score gap 8, away-to-winner gap 8.
+- Proved, each reverted cmp-clean and rebuilt: the spacer back to 0 fails on "the home name cell ends 242 across and the
+  SCORE cell starts 242, so a name that fills it reads as one word with the score" and nothing else; the away margin
+  removed fails on "the away name cell ends 440 across and the WON BY cell starts 440" and nothing else; committed
+  passes. The two gutters are therefore guarded apart, each by its own change.
+- 0.52.55 — 197 Core + 47 Overlay + 260 Controller, 0 warnings.
+
+
 ### 2026-11-29 — History's names get the gutter too
 
 - `HOME` and `AWAY` each carry `Margin="0,3,8,3"`, the same 8 points Records' name took. The narrow fact holds both gaps

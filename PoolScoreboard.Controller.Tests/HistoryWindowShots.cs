@@ -86,7 +86,7 @@ public sealed class HistoryWindowShots
         Assert.True(overlong.Length == 0, string.Join("; ", overlong));
 
         // Column 2 of the row is the score, and the two boxes meeting is what the Records pictures found worst about PLAYED.
-        var score = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 2);
+        var score = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 3);
         var gap = WindowSurface.Bounds(score, content).Left - WindowSurface.Bounds(homeCell, content).Right;
 
         var path = Path.Combine(folder, $"history-{(onFloor ? "floor" : "default")}-{Math.Round(width)}.png");
