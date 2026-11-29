@@ -126,17 +126,31 @@ internal static class WpfTestThread
             started.Dispose();
         }
 
-        if (!operation.Task.Wait(timeout))
-        {
-            // Still going after its own budget, so the thread is not merely slow: everything queued behind it fails
-            // now rather than waiting out a queue that has stopped moving.
-            _overdue = true;
+        if (!AwaitWork(operation.Task, timeout, () => _overdue = true))
             throw new InvalidOperationException(
                 $"the work on the WPF test thread did not finish within {timeout.TotalSeconds:0}s");
-        }
 
         // Rethrows the work's own exception rather than an AggregateException around it.
         return operation.Task;
+    }
+
+    /// <summary>
+    /// Waits for work that has already started, and reports a deadline that expired before it finished — the branch a
+    /// wedged <c>Show()</c> takes, which marks the queue overdue so everything behind it gives up at once.
+    /// </summary>
+    /// <remarks>
+    /// A function of its own so that branch can be asked without running anything on the shared thread: a fact that
+    /// wedged the dispatcher on purpose would mark the queue overdue for every fact running beside it, which is a
+    /// failure it caused rather than found.
+    /// </remarks>
+    /// <returns>Whether the work finished in time.</returns>
+    internal static bool AwaitWork(Task work, TimeSpan timeout, Action onOverdue)
+    {
+        if (work.Wait(timeout))
+            return true;
+
+        onOverdue();
+        return false;
     }
 
     /// <summary>

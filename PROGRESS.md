@@ -308,6 +308,21 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The wedging fact stops failing its neighbours
+
+- The fact that proved a wedged `Show()` fails its own deadline did it by sleeping on the shared thread and timing out
+  there — which marks the queue overdue, so a window fact running beside it was turned away. A test that fails its
+  neighbours is worse than no test: the deadline branch is now `WpfTestThread.AwaitWork`, asked with a `Task.Delay` and
+  nothing on the dispatcher at all, and the exclusion of everything else is stated as its own fact.
+- The first version of that fact passed against the leak: it waited for the thread to go quiet before asserting, and the
+  mark is cleared when the work it was about finishes. It now asks for work straight after the failed deadline, while a
+  real wedge-shaped timeout would still be holding the thread — proved by putting the old shape back, which fails with
+  "work queued after another fact's deadline failed was turned away as if the queue were wedged", then reverting it.
+- Nine consecutive full-suite runs green across the change — five with the deadline branch already off the
+  dispatcher, then four after the guard was rewritten — and none of them lost a window fact.
+- 200 Core + 47 Overlay + 287 Controller + 16 Setup, 0 warnings; packaging script green. 0.53.10.
+
+
 ### 2026-11-29 — A slow fact is not a wedged one, and the picker was drawing the rows it had left
 
 - The twenty-second stall limit was shorter than the flag picker's thirty-second budget, so one slow-but-working fact

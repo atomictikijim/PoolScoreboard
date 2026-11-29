@@ -49,29 +49,53 @@ public sealed class WpfTestThreadTests
     }
 
     /// <summary>
-    /// And work that starts and never finishes is still the thing that fails: a UI thread wedged in <c>Show()</c> has
-    /// to fail the fact that asked it rather than hold the run open.
+    /// Work that starts and never finishes is still the thing that fails, and it says so without running on the shared
+    /// thread. It used to sleep on the dispatcher and time out there, which marked the whole queue overdue while its
+    /// sleep ran — a fact that fails its neighbours is worse than no fact at all, and one of them did fail beside it.
+    /// The deadline branch is asked through <see cref="WpfTestThread.AwaitWork" /> instead: the same code a wedged
+    /// <c>Show()</c> reaches, with nothing of it on the dispatcher.
     /// </summary>
     [Fact]
-    public void WorkThatStartsAndNeverFinishesIsTheFaultItReports()
+    public void WorkThatStartsAndNeverFinishesFailsItsWaitAndMarksTheQueueOverdue()
     {
-        var started = Stopwatch.StartNew();
+        var marked = false;
+        var waited = Stopwatch.StartNew();
 
-        var failure = Assert.Throws<InvalidOperationException>(() =>
-            WpfTestThread.InvokeWithin(
-                () =>
-                {
-                    // Short: the thread has to be free again quickly, so this fact does not leave the queue marked
-                    // overdue for the facts that run beside it.
-                    Thread.Sleep(TimeSpan.FromMilliseconds(400));
-                    return true;
-                },
-                TimeSpan.FromMilliseconds(100)));
+        var finished = WpfTestThread.AwaitWork(
+            Task.Delay(TimeSpan.FromSeconds(30)),
+            TimeSpan.FromMilliseconds(100),
+            () => marked = true);
 
-        Assert.Contains("did not finish within", failure.Message, StringComparison.Ordinal);
+        Assert.False(finished, "the deadline let work through that had not finished");
+        Assert.True(marked, "the overdue work was not marked, so nothing tells the facts queued behind it to give up");
         Assert.True(
-            started.Elapsed < TimeSpan.FromSeconds(2),
-            $"the deadline waited for work that never finished ({started.Elapsed.TotalSeconds:0.0}s), which is the fault it exists to prevent");
+            waited.Elapsed < TimeSpan.FromSeconds(2),
+            $"the deadline waited for work that never finished ({waited.Elapsed.TotalSeconds:0.0}s), which is the fault it exists to prevent");
+    }
+
+    /// <summary>
+    /// And nothing beside it is turned away. This is the leak the old wedging fact caused: it timed out on the shared
+    /// thread, which marks the queue overdue, and a window fact running at the same moment was failed by it. The work
+    /// queued here is asked for straight after the deadline fails — while that work, in the shape this replaced, is
+    /// still on the dispatcher — because the mark is cleared when the work it was about finishes, and waiting for that
+    /// is what made the first version of this fact pass against the leak.
+    /// </summary>
+    [Fact]
+    public void ADeadlineThatFailsInOneFactDoesNotTurnAwayTheWorkBesideIt()
+    {
+        var marked = false;
+
+        var finished = WpfTestThread.AwaitWork(
+            Task.Delay(TimeSpan.FromSeconds(30)),
+            TimeSpan.FromMilliseconds(100),
+            () => marked = true);
+
+        Assert.False(finished, "the deadline let work through that had not finished");
+        Assert.True(marked, "the failed deadline did not mark the queue");
+
+        var ran = WpfTestThread.InvokeWithin(() => true, TimeSpan.FromSeconds(20));
+
+        Assert.True(ran, "work queued after another fact's deadline failed was turned away as if the queue were wedged");
     }
 
     /// <summary>
