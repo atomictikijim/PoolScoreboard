@@ -1,7 +1,11 @@
 using System.Globalization;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using PoolScoreboard.Controller.Persistence;
+using PoolScoreboard.Controller.ViewModels;
+using PoolScoreboard.Core;
 using static PoolScoreboard.Controller.Tests.LookWindowSurface;
 
 namespace PoolScoreboard.Controller.Tests;
@@ -345,6 +349,73 @@ public sealed class LookWindowTests
 
             return new WidthMeasure(window.MinWidth, problems.ToArray());
         });
+
+        Assert.True(
+            measured.Problems.Length == 0,
+            $"at the {measured.Minimum:0} wide minimum: {string.Join("; ", measured.Problems)}");
+    }
+
+    /// <summary>
+    /// The style column's five readouts, in the last 36px cell of their rows: the one part of a style row nothing has
+    /// measured, and the part with the most room to lose, being the narrowest fixed cell in the window. Each slider is
+    /// pushed to its own ends rather than to values written here — the longest readout is not always the maximum, since
+    /// skew's is its -12° with the minus sign — so nothing restates a range the window can change into. Bound to a view
+    /// model, because with none every readout is empty and measuring one would be the vacuous 0 the hex boxes had.
+    /// </summary>
+    [Fact]
+    public void TheStyleReadoutsFitTheirCellAtTheMinimumWidth()
+    {
+        // The stores are rooted in a throwaway folder: the real ones read the operator's %AppData%.
+        var root = Path.Combine(Path.GetTempPath(), "poolscoreboard-look-readouts", Guid.NewGuid().ToString("n"));
+        var viewModel = new GameViewModel(
+            new GameManager(),
+            persist: null,
+            overlaySession: null,
+            new PlayerRosterStore(root),
+            dispatcher: null,
+            owner: null,
+            new MatchHistoryStore(root),
+            clock: null,
+            new SetupPresetStore(root));
+
+        var measured = InWindow(
+            window =>
+            {
+                window.Width = window.MinWidth;
+                window.UpdateLayout();
+
+                var labels = TextBlocks(window).ToArray();
+                var problems = new List<string>();
+
+                foreach (var rowLabel in Columns[1].Rows)
+                {
+                    var label = labels.First(block => block.Text == rowLabel);
+                    var row = (Grid)RowOf(label);
+                    var readout = row.Children.OfType<TextBlock>().Single(block => block != label);
+                    var slider = row.Children.OfType<Slider>().Single();
+                    var cell = row.ColumnDefinitions[Grid.GetColumn(readout)].ActualWidth;
+
+                    // Both ends, because either can be the longer string, and the reading has to hold for both.
+                    foreach (var end in new[] { slider.Minimum, slider.Maximum })
+                    {
+                        slider.Value = end;
+                        window.UpdateLayout();
+
+                        if (string.IsNullOrEmpty(readout.Text))
+                        {
+                            problems.Add($"{rowLabel}: the readout shows nothing at {end}");
+                        }
+                        else if (TextWidth(readout) > cell + 0.5)
+                        {
+                            problems.Add(
+                                $"{rowLabel}: '{readout.Text}' needs {Math.Round(TextWidth(readout))} of its {Math.Round(cell)} wide cell");
+                        }
+                    }
+                }
+
+                return new WidthMeasure(window.MinWidth, problems.ToArray());
+            },
+            window => window.DataContext = viewModel);
 
         Assert.True(
             measured.Problems.Length == 0,

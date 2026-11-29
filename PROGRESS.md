@@ -304,6 +304,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The leaned picture, and the readouts measured
+
+- The renders showed only the default look, where every readout is short and the Roundness slider is live.
+  `LookWindowShots` draws a third picture now, `look-560-lean.png`: the same 560 window with a -12° lean and a 175%
+  scale, so Roundness is greyed out and two readouts are at their longest ("-12°", "175%"). The guard is unchanged —
+  ten colours in row order, and two widths — and covers all three pictures.
+- `TheStyleReadoutsFitTheirCellAtTheMinimumWidth` measures the last part of a style row nothing had: the five readouts,
+  in a 36px cell that is the narrowest fixed cell in the window. Each slider is pushed to its own ends rather than to
+  values written into the test, because the longest reading is not always the maximum — skew's is its -12° — and the
+  readout's text is measured with `FormattedText`, the way the labels are. It binds a view model on throwaway stores,
+  because an unbound window has empty readouts, so the measurement would be the same vacuous 0 the hex boxes once were.
+- Numbers at 560: the five need 21 to 34px of their 36, so "200%" and "100%" have 2px to spare — the tightest cell
+  in the window, and now on record. A cell of 24 fails with five readings over it: Skew 26, Scale 27 and 34, Light
+  Angle 28, Light Depth 34.
+- Proved: the 36 to 24 cell fails as above, reverted and cmp-checked. 0.52.27 — 197 Core + 47 Overlay + 246
+  Controller, 0 warnings.
+
+
 ### 2026-11-29 — The render and the layout guards share one window
 
 - `LookWindowTests` and `LookWindowShots` each built the same offscreen window — same placement, same show-then-layout,

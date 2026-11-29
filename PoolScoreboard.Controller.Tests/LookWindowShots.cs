@@ -13,7 +13,8 @@ namespace PoolScoreboard.Controller.Tests;
 /// <summary>
 /// The one place the LOOK window is looked at rather than measured: it builds the real window bound to a real
 /// <see cref="GameViewModel" /> — through the same <see cref="LookWindowSurface" /> the layout guards use — and draws it
-/// at its default width and at the 560 minimum, leaving two PNGs behind.
+/// at its default width, at the 560 minimum, and at that minimum with a lean and a larger scale, leaving three PNGs
+/// behind.
 /// <para>
 /// A picture of an unbound window is worse than none: every box, swatch and readout is empty, so it looks like a screen
 /// with nothing on it rather than a screen nobody filled in. That is what the first renders here were, which is why the
@@ -58,7 +59,16 @@ public sealed class LookWindowShots
             .Select(shot => InWindow(
                 window => Render(window, shot.Width, Path.Combine(folder, shot.File)),
                 window => window.DataContext = viewModel))
-            .ToArray();
+            .ToList();
+
+        // A lean squares the bar's own ends and greys the Roundness slider out, and its negative end is what makes a
+        // readout longer ("-12°" rather than "0°"); a scale past the default lengthens another. Neither is a fact a
+        // picture of the default look can show, and both are easier to see than to read out of a measurement.
+        viewModel.SkewAngleDegrees = -12;
+        viewModel.OverallScale = 175;
+        shots.Add(InWindow(
+            window => Render(window, 560, Path.Combine(folder, "look-560-lean.png")),
+            window => window.DataContext = viewModel));
 
         foreach (var shot in shots)
         {
