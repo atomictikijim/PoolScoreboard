@@ -304,6 +304,22 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The colour count corrected, and UAT's overlay numbers cut
+
+- Re-reading the cuts: the sentences read cleanly and every held number is still there — 110, 477, 124/562, 340, the
+  60-point box and slider, each `MinWidth`/`MinHeight`, six rows in Look, two in the picker. The one that did not read was
+  Main's "pushes … off, and the live screen's", reshaped to "pushes off A and B".
+- The same pass turned up a stale count: the LOOK window's colour column is ten rows — `LookColumn` lists ten and the
+  window draws ten hex boxes — while CLAUDE.md (twice), UAT's OL-0, `LookScreenTests` and `LookWindowTests` (twice) all said
+  eleven. Fixed in all six; the count lived only in comments, so no assertion moved.
+- UAT's overlay scenarios quoted widths nothing checks: the ring's 3px twice, the seam line's 3px and "3px wide all the
+  way", and the rim's 1px. Those widths live in `scoreboard.css` with no test reading them, so the prose now describes the
+  shapes — a stroke of that side's accent, a single line, one width — and the tester looks at what is observable. Slider
+  values (200%, 12°, 180°, 50%) and the 1.5 MB icon cap stay: the first are instructions, the last is
+  `EndCapIconFileTests`.
+- 0.52.75 — 197 Core + 47 Overlay + 265 Controller, 0 warnings.
+
+
 ### 2026-11-29 — The floor helper reshaped, and the window prose cut to what is held
 
 - `BottomRowAtTheFloor` no longer repeats the floor placement: it goes through `WindowSurface.AtItsFloor`, the one copy of

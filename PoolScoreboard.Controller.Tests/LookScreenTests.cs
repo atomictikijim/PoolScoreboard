@@ -3,7 +3,7 @@ using System.IO;
 namespace PoolScoreboard.Controller.Tests;
 
 /// <summary>
-/// The score bar's look — eleven colours and eight style controls — is a screen of its own, opened from Match Setup.
+/// The score bar's look — ten colours and eight style controls — is a screen of its own, opened from Match Setup.
 /// <para>
 /// Two things can go wrong quietly. A theming control left behind on the setup screen would bury the four things a
 /// match is actually set up with, which is the reason for the move; and a second copy of the settings on the new
