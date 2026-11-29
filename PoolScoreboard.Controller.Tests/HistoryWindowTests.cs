@@ -253,8 +253,9 @@ public sealed class HistoryWindowTests
     /// ellipsis, and that both names have clear space beside them: the home name 6 points before the score, the away name
     /// 6 before the winner's. The row's columns are flush, so a name that fills its cell would
     /// otherwise meet the next one with nothing between them, which is what the pictures at 660 and 780 showed. Delete
-    /// and the WON BY label sit at 549 and 477 in a 606-wide content at this floor, Delete's right edge on the content's,
-    /// which is why the claim is the name rather than the edge.
+    /// and the WON BY label sit at 549 and 477 in a 606-wide content at this floor, and the last two are asked here: the
+    /// edge, because the row's last column ending on it is a rule, and the heading's 477, because the comment recording
+    /// it had already drifted once when it carried the numbers alone.
     /// </summary>
     [Fact]
     public void TheMatchRowsKeepAReadableNameInANarrowWindow()
@@ -304,6 +305,21 @@ public sealed class HistoryWindowTests
                 if (awayToWinner < WindowSurface.MinimumGutter)
                     problems.Add($"the away name cell ends {Math.Round(WindowSurface.Bounds(away, content).Right)} across and the WON BY cell starts {Math.Round(WindowSurface.Bounds(winner, content).Left)}, so the two names read as one");
 
+                // What the comment says about the row's right end, asked here because it is a claim about the layout and
+                // was wrong for a while: the last column ends on the content's edge, and the heading starts where the
+                // comment records it.
+                var delete = WindowSurface.Descendants(row)
+                    .OfType<Button>()
+                    .First(button => button.Content as string == "Delete");
+                var deleteRight = WindowSurface.Bounds(delete, content).Right;
+                if (Math.Abs(deleteRight - content.ActualWidth) > 0.5)
+                    problems.Add($"the Delete column ends {Math.Round(deleteRight)} in the content's {Math.Round(content.ActualWidth)} wide, so the row's last column does not reach its edge");
+
+                var heading = WindowSurface.TextBlocks(content).First(block => block.Text == "WON BY");
+                var headingLeft = WindowSurface.Bounds(heading, content).Left;
+                if (Math.Abs(headingLeft - WonByHeadingLeft) > 0.5)
+                    problems.Add($"the WON BY heading starts {Math.Round(headingLeft)}, not the {WonByHeadingLeft} its comment records");
+
                 // The three cells that trim carry their whole text as a tip: a name the column cannot hold ends in an
                 // ellipsis, and the tip is how the operator reads the rest of it.
                 problems.AddRange(new[] { name, away, winner }
@@ -341,6 +357,12 @@ public sealed class HistoryWindowTests
             Left = -20000,
             Top = -20000
         };
+
+    /// <summary>
+    /// Where the WON BY heading starts at the 660 floor, as <c>HistoryWindow.xaml</c>'s comment records it: 477 of a
+    /// 606-wide content. The comment and this number are one claim — a layout change moves one and fails the other.
+    /// </summary>
+    private const double WonByHeadingLeft = 477;
 
     /// <summary>Two matches: Bob wins the newer one, Alice the older.</summary>
     private static void SeedFolder(MatchHistoryStore store)

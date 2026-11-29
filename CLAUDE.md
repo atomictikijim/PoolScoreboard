@@ -290,6 +290,9 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   different claims once the cell trims. Records seeds an eighteen-character name (119.8 against the 123.6 its floor
   gives) and History a sixteen-character one (103.3 of 109.8); both sit inside the 8 points a widened neighbour column
   would take and clear of the few a font update could add, which is what the pictures used to be the only witness to.
+  History's fact also pins the two positions its header comment used to carry alone — Delete's right edge on the
+  content's and the WON BY heading at 477 of a 606-wide content — because the comment had already drifted: the numbers it
+  held were the 420 floor's, and nothing showed them wrong until the floor moved.
   The setup form keeps the containment claim because its table is fixed 1022 across and cannot be squeezed at any
   width, so there is nothing to read there that a floor could improve. Two of those tables — History's and Records' —
   declare their columns twice, across the header and inside the template every row is built from, and a header over the

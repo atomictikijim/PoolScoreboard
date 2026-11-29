@@ -304,6 +304,19 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — History's right end pinned, not just described
+
+- The narrow fact now asks the two positions the header comment used to carry alone: Delete's right edge is the content's
+  edge — its column is the row's last — and the WON BY heading starts at `WonByHeadingLeft`, 477, the number the comment
+  records of a 606-wide content. The comment and the constant are one claim, so a layout change moves one and fails the
+  other rather than leaving the comment describing a window that is gone.
+- Proved twice, each reverted and rebuilt: the row's Delete given `Margin="0,0,20,0"` fails with "the Delete column ends
+  586 in the content's 606 wide, so the row's last column does not reach its edge"; the header's heading given
+  `Margin="10,0,0,0"` fails with "the WON BY heading starts 487, not the 477 its comment records". Both restored with
+  `git checkout`, the file clean against its commit, and the fact is green.
+- 0.52.70 — 197 Core + 47 Overlay + 264 Controller, 0 warnings.
+
+
 ### 2026-11-29 — Delete and WON BY measured at the 660 floor
 
 - Measured `HistoryWindow` at its 660 minimum over a two-row archive: the content is 606 wide, the WON BY heading starts
