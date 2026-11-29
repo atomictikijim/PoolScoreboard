@@ -61,14 +61,118 @@ public sealed class WpfTestThreadTests
             WpfTestThread.InvokeWithin(
                 () =>
                 {
-                    Thread.Sleep(TimeSpan.FromSeconds(2));
+                    // Short: the thread has to be free again quickly, so this fact does not leave the queue marked
+                    // overdue for the facts that run beside it.
+                    Thread.Sleep(TimeSpan.FromMilliseconds(400));
                     return true;
                 },
-                TimeSpan.FromMilliseconds(200)));
+                TimeSpan.FromMilliseconds(100)));
 
         Assert.Contains("did not finish within", failure.Message, StringComparison.Ordinal);
         Assert.True(
             started.Elapsed < TimeSpan.FromSeconds(2),
             $"the deadline waited for work that never finished ({started.Elapsed.TotalSeconds:0.0}s), which is the fault it exists to prevent");
+    }
+
+    /// <summary>
+    /// A queue that has started nothing, with nothing in flight, is stalled: no amount of waiting will reach this work.
+    /// </summary>
+    [Fact]
+    public void AQueueThatStartsNothingIsCalledStalled()
+    {
+        using var started = new ManualResetEventSlim();
+
+        var failure = Assert.Throws<InvalidOperationException>(() =>
+            WpfTestThread.WaitForTurn(
+                started,
+                () => new WpfTestThread.QueueState(TimeSpan.FromSeconds(45), Running: false, Overdue: false),
+                TimeSpan.FromSeconds(20)));
+
+        Assert.Contains("has started no work for", failure.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The case that matters most, and the one the twenty-second limit got wrong: the fact ahead has been running longer
+    /// than that limit — the flag picker is allowed thirty seconds — but it is in flight and inside its own budget, so
+    /// it is slow rather than stuck and the queue behind it must keep waiting. Failing here would report one slow fact
+    /// as a broken suite.
+    /// </summary>
+    [Fact]
+    public async Task AQueueBusyWithWorkInsideItsBudgetIsWaitedOn()
+    {
+        using var started = new ManualResetEventSlim();
+        var releasing = Task.Run(() =>
+        {
+            Thread.Sleep(400);
+            started.Set();
+        });
+
+        // Forty-five seconds since anything started, and something is still running: the slow fact is doing its work.
+        WpfTestThread.WaitForTurn(
+            started,
+            () => new WpfTestThread.QueueState(TimeSpan.FromSeconds(45), Running: true, Overdue: false),
+            TimeSpan.FromSeconds(20));
+
+        await releasing;
+        Assert.True(started.IsSet, "the work's turn never arrived");
+    }
+
+    /// <summary>
+    /// And work that has overrun the budget of the fact that asked for it is a wedge: the waiter fails at once instead
+    /// of sitting out its own turn behind a queue that has stopped.
+    /// </summary>
+    [Fact]
+    public void AQueueRunningWorkPastItsDeadlineFailsTheWaitAtOnce()
+    {
+        using var never = new ManualResetEventSlim();
+        var waited = Stopwatch.StartNew();
+
+        var failure = Assert.Throws<InvalidOperationException>(() =>
+            WpfTestThread.WaitForTurn(
+                never,
+                () => new WpfTestThread.QueueState(TimeSpan.FromSeconds(1), Running: true, Overdue: true),
+                TimeSpan.FromSeconds(20)));
+
+        Assert.Contains("past its own deadline", failure.Message, StringComparison.Ordinal);
+        Assert.True(
+            waited.Elapsed < TimeSpan.FromSeconds(5),
+            $"the overdue queue was waited on for {waited.Elapsed.TotalSeconds:0.0}s");
+    }
+
+    /// <summary>
+    /// The bookkeeping the rule rests on, asked of the real thread: work inside the dispatcher is reported as running
+    /// and not overdue, and stops being reported as running once it finishes. Without this a slow fact and a wedged one
+    /// look the same to every fact behind them.
+    /// </summary>
+    [Fact]
+    public async Task WorkInFlightIsReportedAsRunningAndNotOverdue()
+    {
+        // Another fact may still be finishing work it gave up on; a quiet thread is what this fact is measuring from.
+        var quiet = DateTime.UtcNow.AddSeconds(10);
+        while (WpfTestThread.State().Running && DateTime.UtcNow < quiet)
+            Thread.Sleep(50);
+
+        var inside = new ManualResetEventSlim();
+
+        // InvokeWithin, not Invoke: the bookkeeping is the deadline path's, which is the one a slow fact goes through.
+        var slow = Task.Run(() => WpfTestThread.InvokeWithin(
+            () =>
+            {
+                inside.Set();
+                Thread.Sleep(600);
+                return true;
+            },
+            TimeSpan.FromSeconds(30)));
+
+        Assert.True(inside.Wait(TimeSpan.FromSeconds(10)), "the slow work never started");
+
+        Assert.True(
+            WpfTestThread.State().Running,
+            "work inside the dispatcher is not reported as running, so a slow fact looks like a stalled queue");
+        Assert.False(WpfTestThread.State().Overdue, "work inside its budget was reported as overdue");
+
+        await slow;
+
+        Assert.False(WpfTestThread.State().Running, "the thread still reports work in flight after it finished");
     }
 }

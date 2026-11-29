@@ -1,5 +1,8 @@
+using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using PoolScoreboard.Controller.Assets.Flags;
 
 namespace PoolScoreboard.Controller.Tests;
@@ -103,4 +106,72 @@ public sealed class FlagPickerWindowTests
             loaded < total,
             $"all {loaded} of {total} flags were parsed to open the window, so the lazy load is not doing anything");
     }
+
+    /// <summary>
+    /// The picker as a person sees it, and as they scroll it. Lazy loading is only right if what is on screen is drawn
+    /// and the next screenful arrives without a pause: this draws the top, scrolls three screens down — far enough that
+    /// nothing loaded at open is still in view — and draws again, holding both pictures to having no blank tile in the
+    /// viewport. Nobody had looked at this window since the lazy loading went in.
+    /// </summary>
+    [Fact]
+    public void EveryTileOnScreenIsDrawnAndAScrollFillsTheNextScreenful()
+    {
+        var folder = Environment.GetEnvironmentVariable("FLAG_SHOT_DIR") is { Length: > 0 } chosen
+            ? chosen
+            : Path.Combine(Path.GetTempPath(), "PoolScoreboard", "flag-shots");
+
+        Directory.CreateDirectory(folder);
+
+        var topPath = Path.Combine(folder, "flag-top.png");
+        var scrolledPath = Path.Combine(folder, "flag-scrolled.png");
+
+        var (blankAtTop, blankAfterScroll, fillMs) = WindowSurface.InWindow(
+            () => new FlagPickerWindow(),
+            window =>
+            {
+                var scroller = WindowSurface.Descendants(window).OfType<ScrollViewer>().First();
+
+                WindowImage.Save(window, topPath);
+                var atTop = Blank(window, scroller);
+
+                var watch = Stopwatch.StartNew();
+                scroller.ScrollToVerticalOffset(scroller.VerticalOffset + (scroller.ViewportHeight * 3));
+                window.UpdateLayout();
+
+                // The load is queued for the turn after the scroll, as it is in the running app: this pumps the
+                // dispatcher the way a message loop would, then measures what the screenful cost.
+                window.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+                window.UpdateLayout();
+                var filled = watch.ElapsedMilliseconds;
+
+                WindowImage.Save(window, scrolledPath);
+
+                return (atTop, Blank(window, scroller), filled);
+            });
+
+        Assert.True(File.Exists(topPath), $"the top of the picker was not written to {topPath}");
+        Assert.True(File.Exists(scrolledPath), $"the scrolled picker was not written to {scrolledPath}");
+
+        Assert.Equal(0, blankAtTop);
+        Assert.Equal(0, blankAfterScroll);
+
+        // A screenful is about thirty parses at 13 to 40 ms: a second, not a stall. The bound is loose enough for a
+        // loaded machine and tight enough that loading the whole set mid-scroll would fail it.
+        Assert.True(fillMs < 4000, $"the scroll took {fillMs} ms to fill the screen it revealed");
+    }
+
+    private static int Blank(FrameworkElement window, ScrollViewer scroller)
+    {
+        var viewport = new Rect(0, 0, scroller.ViewportWidth, scroller.ViewportHeight);
+
+        return WindowSurface.Descendants(window)
+            .OfType<Button>()
+            .Where(button => button.DataContext is FlagTile { Icon: null })
+            .Count(button =>
+            {
+                var box = WindowSurface.Bounds(button, scroller);
+                return box.Top < viewport.Bottom && box.Bottom > viewport.Top;
+            });
+    }
+
 }

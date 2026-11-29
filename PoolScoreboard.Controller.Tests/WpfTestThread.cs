@@ -41,9 +41,35 @@ internal static class WpfTestThread
     /// is moving under it.</summary>
     private static long _lastStarted = Stopwatch.GetTimestamp();
 
-    private static void MarkStarted() => Interlocked.Exchange(ref _lastStarted, Stopwatch.GetTimestamp());
+    /// <summary>How many pieces of work are inside the dispatcher right now.</summary>
+    private static int _running;
 
-    private static TimeSpan SinceLastStart() => Stopwatch.GetElapsedTime(Interlocked.Read(ref _lastStarted));
+    /// <summary>
+    /// Set when a fact's own deadline expires while its work is still running — which is the only evidence of a wedge a
+    /// waiter can get, since a fact that is merely slow looks the same from outside until its budget runs out. While
+    /// this is set, every fact queued behind throws at once instead of waiting out its own turn.
+    /// </summary>
+    private static volatile bool _overdue;
+
+    /// <summary>What a waiting fact can see of the queue.</summary>
+    internal readonly record struct QueueState(TimeSpan SinceLastStart, bool Running, bool Overdue);
+
+    internal static QueueState State() => new(
+        Stopwatch.GetElapsedTime(Interlocked.Read(ref _lastStarted)),
+        Volatile.Read(ref _running) > 0,
+        _overdue);
+
+    private static void MarkStarted()
+    {
+        Interlocked.Increment(ref _running);
+        Interlocked.Exchange(ref _lastStarted, Stopwatch.GetTimestamp());
+    }
+
+    private static void MarkFinished()
+    {
+        if (Interlocked.Decrement(ref _running) == 0)
+            _overdue = false;
+    }
 
     /// <summary>Runs <paramref name="action"/> on the UI thread and waits for it to finish.</summary>
     internal static T Invoke<T>(Func<T> action) => Thread.Value.Invoke(action);
@@ -80,7 +106,15 @@ internal static class WpfTestThread
         {
             MarkStarted();
             started.Set();
-            return action();
+
+            try
+            {
+                return action();
+            }
+            finally
+            {
+                MarkFinished();
+            }
         });
 
         try
@@ -93,34 +127,46 @@ internal static class WpfTestThread
         }
 
         if (!operation.Task.Wait(timeout))
+        {
+            // Still going after its own budget, so the thread is not merely slow: everything queued behind it fails
+            // now rather than waiting out a queue that has stopped moving.
+            _overdue = true;
             throw new InvalidOperationException(
                 $"the work on the WPF test thread did not finish within {timeout.TotalSeconds:0}s");
+        }
 
         // Rethrows the work's own exception rather than an AggregateException around it.
         return operation.Task;
     }
 
     /// <summary>
-    /// Waits for the work's turn — and no longer than the queue can go without starting anything, because a queue that
-    /// has stopped moving is not going to reach this work at all.
+    /// Waits for the work's turn, and gives up only when the queue is demonstrably not moving: nothing in flight and
+    /// nothing started for <see cref="StallLimit" />, or work still running past the deadline of the fact that asked for
+    /// it. A fact that is merely slow — the flag picker is allowed half a minute — is in flight and inside its budget,
+    /// so it is waited on rather than being treated as a wedge.
     /// </summary>
-    internal static void WaitForTurn(ManualResetEventSlim started) => WaitForTurn(started, SinceLastStart, StallLimit);
+    internal static void WaitForTurn(ManualResetEventSlim started) => WaitForTurn(started, State, StallLimit);
 
     /// <summary>
-    /// The same question with the progress and the limit handed in, so it can be asked of a stalled queue without
-    /// wedging the shared thread the rest of the suite is using.
+    /// The same question with the queue's state and the limit handed in, so every case can be asked without wedging
+    /// the shared thread the rest of the suite is using.
     /// </summary>
-    internal static void WaitForTurn(ManualResetEventSlim started, Func<TimeSpan> sinceProgress, TimeSpan limit)
+    internal static void WaitForTurn(ManualResetEventSlim started, Func<QueueState> queue, TimeSpan limit)
     {
         var slice = TimeSpan.FromMilliseconds(100);
 
         while (!started.Wait(slice))
         {
-            var stalled = sinceProgress();
+            var state = queue();
 
-            if (stalled > limit)
+            if (state.Overdue)
                 throw new InvalidOperationException(
-                    $"the WPF test thread has started no work for {stalled.TotalSeconds:0.0}s (limit {limit.TotalSeconds:0}s), so an earlier fact is holding it");
+                    "the WPF test thread is still running work past its own deadline, so it is wedged rather than busy");
+
+            // Busy and not overdue is slow, not stuck: the fact ahead has a budget of its own and has not spent it.
+            if (!state.Running && state.SinceLastStart > limit)
+                throw new InvalidOperationException(
+                    $"the WPF test thread has started no work for {state.SinceLastStart.TotalSeconds:0.0}s (limit {limit.TotalSeconds:0}s), so an earlier fact is holding it");
         }
     }
 

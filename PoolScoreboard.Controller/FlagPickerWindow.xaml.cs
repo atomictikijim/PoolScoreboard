@@ -23,17 +23,17 @@ public partial class FlagPickerWindow : Window
         StatesList.ItemsSource = states;
         CountriesList.ItemsSource = countries;
 
-        // After the first layout, when the tiles exist and the viewport has a size: the flags on screen first, so the
-        // window appears for what the operator can see, and the half screen around them on idle. Every later scroll and
-        // resize asks for the margin too, because a scroll should land on rows already drawn.
-        Loaded += (_, _) =>
-        {
-            LoadFlags(marginScreens: 0);
-            Dispatcher.BeginInvoke(new Action(() => LoadFlags(marginScreens: 0.5)), DispatcherPriority.Background);
-        };
+        // LayoutUpdated rather than Loaded: it runs at the end of a layout pass, when the tiles exist and have boxes, so
+        // the first screenful is drawn before the window is on screen and every scroll draws the rows it reveals — and
+        // no dispatcher turn has to arrive before the window is right. A pass with nothing new to draw does nothing.
+        FlagsScroller.LayoutUpdated += (_, _) => LoadFlags(marginScreens: 0.5);
 
-        FlagsScroller.ScrollChanged += (_, _) => LoadFlags(marginScreens: 0.5);
-        FlagsScroller.SizeChanged += (_, _) => LoadFlags(marginScreens: 0.5);
+        // Scrolling moves the offset without a layout pass, so it needs the event of its own — without this the rows a
+        // scroll reveals stay blank, which is what a picture of the scrolled window showed. Deferred by one turn of the
+        // dispatcher because the event arrives before the new offset is in place: loading on it drew the rows the
+        // window had just left.
+        FlagsScroller.ScrollChanged += (_, _) =>
+            Dispatcher.BeginInvoke(new Action(() => LoadFlags(marginScreens: 0.5)), DispatcherPriority.Background);
     }
 
     /// <summary>
@@ -48,18 +48,20 @@ public partial class FlagPickerWindow : Window
         if (height <= 0)
             return;
 
-        var top = FlagsScroller.VerticalOffset;
-        var above = top - (height * marginScreens);
-        var below = top + (height * (1 + marginScreens));
+        // A tile's position from the transform is already relative to the viewport — the scroll offset is in it — so
+        // the range is the viewport plus its margin, not the offset plus the size. Adding the offset was invisible at
+        // the top of the list and aimed every scrolled load at the rows the window had just left.
+        var above = -(height * marginScreens);
+        var below = height * (1 + marginScreens);
 
         foreach (var tile in TilesIn(this))
         {
-            if (tile.DataContext is not FlagTile entry || entry.Icon is not null)
-                continue;
-
             var box = tile.TransformToAncestor(FlagsScroller).Transform(new Point(0, 0));
 
             if (box.Y + tile.ActualHeight < above || box.Y > below)
+                continue;
+
+            if (tile.DataContext is not FlagTile entry || entry.Icon is not null)
                 continue;
 
             entry.Icon = entry.Entry.PackUri;

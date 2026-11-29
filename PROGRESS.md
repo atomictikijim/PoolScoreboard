@@ -308,6 +308,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — A slow fact is not a wedged one, and the picker was drawing the rows it had left
+
+- The twenty-second stall limit was shorter than the flag picker's thirty-second budget, so one slow-but-working fact
+  would have failed the whole queue behind it. The wait now distinguishes the two: work in flight that has not overrun
+  its own deadline is busy and is waited on, and only a queue with nothing running and nothing started, or work still
+  running after its caller's deadline expired, fails the wait — the second case failing every queued fact at once rather
+  than one every two minutes. `WpfTestThreadTests` covers all four: stalled, busy-inside-budget, overdue, and the
+  in-flight bookkeeping itself.
+- Then the picker was drawn and scrolled for the first time since the lazy loading: the top was right and the scrolled
+  screen was **forty-nine empty boxes with their labels under them**, because the range was computed as scroll offset
+  plus viewport against tile positions that the transform already reports relative to the viewport. Correct at the top
+  (offset zero) and wrong everywhere else. Fixed, and the second picture is a full screen of flags.
+- Also fixed on the way: the first screenful depended on a dispatcher turn from `Loaded`, so a window built and read
+  without a message loop could come up blank — `LayoutUpdated` fills it deterministically — and a scroll needs its own
+  `ScrollChanged`, deferred by a turn because the event arrives before the new offset is in place.
+- 200 Core + 47 Overlay + 286 Controller (five new) + 16 Setup, 0 warnings. 0.53.9.
+
+
 ### 2026-11-29 — A stalled queue fails fast, and the flag picker stops parsing 305 SVGs to show two rows
 
 - The two-minute queue allowance was a flat wait, so a thread wedged in `Show()` failed one window fact every two

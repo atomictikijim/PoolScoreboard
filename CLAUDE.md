@@ -292,7 +292,12 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   holds the entry and a nullable source; the window loads the viewport on its first layout and half a screen either side
   on idle and on every scroll, and a tile keeps its flag once it has one. Opening went from 23.7 s to about 3 s with 63
   of 305 parsed, and `OnlyTheFlagsNearTheViewAreLoaded` holds it: nothing in the viewport may be blank, and not all of
-  them may be loaded. The facts are one line each — `TheMatchRowsKeepAReadableNameInANarrowWindow`,
+  them may be loaded. The range comes from each tile's transform to the scroller, which is already viewport-relative —
+  adding the scroll offset to it was invisible at the top of the list and aimed every scrolled load at the rows the window
+  had just left, which the first picture of the scrolled window showed as a screen of empty black boxes with their labels
+  under them. `LayoutUpdated` fills the first screenful (no dispatcher turn has to arrive first), `ScrollChanged` fills
+  what a scroll reveals, and `EveryTileOnScreenIsDrawnAndAScrollFillsTheNextScreenful` renders the top and a screen three
+  down, holding both pictures to no blank tile in view and the fill to under four seconds. The facts are one line each — `TheMatchRowsKeepAReadableNameInANarrowWindow`,
   `TheRecordTableKeepsAReadableNameInANarrowWindow`, `TheSetupFormStaysInsideANarrowWindow` and
   `TheNarrowPageIsWideEnoughToReadAndFitsItsLongestWord` — and all but the setup form measure a width worth reading, 100
   points for a name (fifteen characters at 13px) or 340 for a line of the page, rather than what a narrow window clips —
@@ -807,7 +812,15 @@ including the recycled-PID guard. The window is shown without activation on the 
 (`WpfTestThread`, the thread `HelpWindowTests` uses too: WPF allows one `Application` per process, and a window
 on a second STA thread stalled inside `Show()` on CI), and the test waits on the window Windows reports rather
 than on `Show()` returning — with every call into that thread bounded, so a `Show()` that throws or wedges fails
-the test instead of holding the run open. `MatchAutosaveTests` covers the autosave that used to live in `App`: a burst of
+the test instead of holding the run open. That bound is two waits, because they watch for different faults: a fact waits
+for its turn (the queue's business) and then for its work (the only part its budget pays for). Giving up on the first is
+about progress, not elapsed time — a fact near the back of the queue may wait a while so long as the facts ahead keep
+starting — and a queue with work in flight that has not overrun its own budget is busy, not stuck: the flag picker is
+allowed thirty seconds and must not make every fact behind it fail at twenty. Only when nothing is running and nothing
+has started for `StallLimit`, or when a fact's deadline expired with its work still inside, does a waiter give up — the
+second of those failing the whole queue at once instead of one fact every two minutes. `WpfTestThreadTests` holds both
+sides and the bookkeeping (`Running`, `Overdue`), with the state handed to `WaitForTurn` so the stalled and overdue cases
+are asked without wedging the shared thread. `MatchAutosaveTests` covers the autosave that used to live in `App`: a burst of
 points becomes one snapshot, a reset deletes it instead of writing a blank one, the exit snapshot does not wait for
 the debounce, changes after dispose are ignored, changes before `Restore()` are not watched (so applying the profile
 cannot delete the match about to be resumed), a saved match is restored, a fresh install stays at setup, and an
