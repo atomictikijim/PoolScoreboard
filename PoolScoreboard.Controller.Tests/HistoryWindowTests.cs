@@ -295,18 +295,35 @@ public sealed class HistoryWindowTests
 
                 var deleteColumn = rowGrid.ColumnDefinitions.Single(column => !column.Width.IsAbsolute && !column.Width.IsStar);
                 var stars = rowGrid.ColumnDefinitions.Count(column => column.Width.IsStar);
-                var expected = (rowGrid.ActualWidth - declared.Sum() - deleteColumn.ActualWidth) / stars;
+
+                // Delete's column is the one input nothing declares — it is Auto, sized by its button — so it is derived
+                // from what sizes that button: its own caption, its padding and its border. A font or a padding change
+                // then moves this number along with the layout instead of leaving a literal behind to fail naming the
+                // star width it landed on.
+                var delete = WindowSurface.Descendants(row)
+                    .OfType<Button>()
+                    .First(button => button.Content as string == "Delete");
+                var deleteCaption = WindowSurface.TextBlocks(delete).FirstOrDefault();
+                if (deleteCaption is null)
+                    return new[] { "the Delete button has no caption laid out, so the column it sizes cannot be derived" };
+
+                var deletePadding = delete.Padding;
+                var deleteBorder = delete.BorderThickness;
+                var deleteWidth = deleteCaption.ActualWidth + deletePadding.Left + deletePadding.Right
+                                  + deleteBorder.Left + deleteBorder.Right;
+                var deleteParts =
+                    $"its {Math.Round(deleteCaption.ActualWidth, 1)}-point caption, {deletePadding.Left} of padding each side of a {deleteBorder.Left}-point border";
+
+                if (Math.Abs(deleteColumn.ActualWidth - deleteWidth) > 0.5)
+                    problems.Add($"Delete's column is {Math.Round(deleteColumn.ActualWidth, 1)}, where {deleteParts} come to {Math.Round(deleteWidth, 1)}");
+
+                var expected = (rowGrid.ActualWidth - declared.Sum() - deleteWidth) / stars;
 
                 if (stars != 3)
                     problems.Add($"the row has {stars} star columns, not the three names and heading the comment describes");
 
                 if (Math.Abs(name.ActualWidth - expected) > 0.5)
                     problems.Add($"the home name column is {Math.Round(name.ActualWidth)}, where the row's own columns leave {Math.Round(expected)}");
-
-                // Delete's column is the one input nothing declares — it is Auto, sized by its button — so it is pinned
-                // as the width the comment's arithmetic uses.
-                if (Math.Abs(deleteColumn.ActualWidth - DeleteColumn) > 0.5)
-                    problems.Add($"Delete's column is {Math.Round(deleteColumn.ActualWidth, 1)}, not the {DeleteColumn} the comment's 110 is arithmetic on");
 
                 // The floor's content width is pinned at each scaling that was measured, so the comment's numbers are
                 // asked by arithmetic on the machine at hand: one whose frame stops leaving 604 or 606 fails here rather
@@ -321,7 +338,7 @@ public sealed class HistoryWindowTests
                 // The derivation is not allowed to land on a quieter number: if the floor's content stops giving the 110
                 // its comment records, that is the fact to fail rather than one that quietly follows it.
                 if (HomeNameAtTheFloor.TryGetValue(scale, out var recordedHome) && Math.Round(expected) != recordedHome)
-                    problems.Add($"the floor's columns leave {Math.Round(expected)} for the home name, not the {recordedHome} its comment records at {scale:0.##} scaling");
+                    problems.Add($"the floor's columns leave {Math.Round(expected)} for the home name, not the {recordedHome} its comment records at {scale:0.##} scaling, with Delete's column at {Math.Round(deleteWidth, 1)}: {deleteParts}");
 
                 // A readable column is not a name on screen: the cell trims, so this is the claim that fails when a change
                 // steals characters without moving a box.
@@ -345,9 +362,6 @@ public sealed class HistoryWindowTests
                 // What the comment says about the row's right end, asked here because it is a claim about the layout and
                 // was wrong for a while: the last column ends on the content's edge, and the heading starts where the
                 // comment records it.
-                var delete = WindowSurface.Descendants(row)
-                    .OfType<Button>()
-                    .First(button => button.Content as string == "Delete");
                 var deleteRight = WindowSurface.Bounds(delete, content).Right;
                 if (Math.Abs(deleteRight - content.ActualWidth) > 0.5)
                     problems.Add($"the Delete column ends {Math.Round(deleteRight)} in the content's {Math.Round(content.ActualWidth)} wide, so the row's last column does not reach its edge");
@@ -464,11 +478,6 @@ public sealed class HistoryWindowTests
     private static readonly Dictionary<double, double> HomeNameAtTheFloor = new() { [1.0] = 109, [1.25] = 110 };
 
     private static readonly Dictionary<double, double> WonByAtTheFloor = new() { [1.0] = 476, [1.25] = 477 };
-
-    /// <summary>
-    /// Delete's column, the one input nothing declares: its column is <c>Auto</c> and the button sizes it.
-    /// </summary>
-    private const double DeleteColumn = 56.6;
 
     /// <summary>Two matches: Bob wins the newer one, Alice the older.</summary>
     private static void SeedFolder(MatchHistoryStore store)

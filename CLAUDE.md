@@ -307,7 +307,9 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   change is caught wherever the suite runs. Each number is then an entry per scaling — 110 and 109, 477 and 476, 124 and
   122 — so the comment's figures are arithmetic on either machine rather than a 125%-only claim with the 100% ones
   appearing as a footnote after a red build.
-  History also pins Delete's column, the one input nothing declares, at the 56.6 its button comes to. The numbers those
+  History also derives Delete's column — the one input nothing declares, since its column is `Auto` and the button sizes
+  it — from that button's own caption, padding and border rather than pinning a literal: a font or a padding change
+  moves the number with the layout, and the floor's check names the parts it moved by. The numbers those
   two comments quote are read back rather than trusted: `WindowComment` takes each window's header and the numbers in it,
   and `TheHeaderCommentQuotesTheNumbersItsFactsHold` holds them to the lists and the 125% figures the facts pin — both
   ways, every number a fact holds still quoted and every number the prose puts against the floor one a fact holds — so a

@@ -304,6 +304,21 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — Delete's column derived from the button that sizes it
+
+- History's 56.6 was the one number the star derivation read from a literal. A font or a padding change moved the
+  layout under it and the fact failed naming the star width it landed on — the symptom — rather than the button. It is
+  now what the button comes to: the laid-out caption's `ActualWidth` plus the button's own `Padding` and
+  `BorderThickness`, read from the row's real Delete button, and that sum is what the star arithmetic divides out.
+- Because the input is now the cause, a change fails naming it: the floor's check appends the breakdown. Widening the
+  button's padding from 10 to 20 reports "the floor's columns leave 103 for the home name, not the 110 its comment
+  records at 1.25 scaling, with Delete's column at 76.2: its 34.2-point caption, 20 of padding each side of a 1-point
+  border", and a 16-point caption on the same button reports 106 and 67.6 with "its 45.6-point caption, 10 of padding".
+- Each restored and cmp-checked, and the column is asked against that sum as well, so a button whose column is not what
+  its own text, padding and border come to fails before the star moves. Full suite 197 Core + 47 Overlay + 278
+  Controller, 0 warnings. 0.52.91.
+
+
 ### 2026-11-29 — The header facts cannot pass on nothing
 
 - Both facts could pass vacuously: with the comment reworded out of the shape a floor claim is read from, the claim set
