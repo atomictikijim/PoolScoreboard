@@ -109,15 +109,17 @@ jobs:
 
             # Each attempt's numbers on the run page — the slowest wait and the slowest work against the limits they are
             # judged by, the handle and GDI counts the attempt ended on, which is the one number that says whether a window
-            # or bitmap was left behind, the same count read at a fixed point mid-run, which says whether an attempt that
-            # ended high was already high while it ran or only got there on the way out, and the climb verdict those counts
-            # earned — because eight whole tables is a wall of
+            # or bitmap was left behind, the same count read at a fixed point mid-run and again as the last turn ended — which
+            # together say whether an attempt that ended high was already high while it ran, or got there between the last
+            # fact and the exit hook, or only after the hook began — and the climb verdict those counts earned — because
+            # eight whole tables is a wall of
             # text nobody reads. The full table for an attempt, with every caller's own growth, is in its log and in
             # TestResults/run-$i.
             if (Test-Path $summaryFile) {
               $numbers = @(Get-Content $summaryFile | Select-Object -First 2)
               $numbers += Get-Content $summaryFile | Where-Object { $_ -match '^  handles ' } | Select-Object -First 1
               $numbers += Get-Content $summaryFile | Where-Object { $_ -match '^  mid-run ' } | Select-Object -First 1
+              $numbers += Get-Content $summaryFile | Where-Object { $_ -match '^  before shutdown' } | Select-Object -First 1
 
               if (Test-Path $verdictFile) {
                 $numbers += "  $((Get-Content $verdictFile -Raw).Trim())"

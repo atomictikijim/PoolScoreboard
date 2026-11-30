@@ -60,6 +60,11 @@ public sealed class ExitHookTests
         // are held in the source instead, so deleting either is caught wherever the writer's own fact happens to run.
         Assert.Contains("if (order == MidRunCall)", source, StringComparison.Ordinal);
         Assert.Contains("mid-run at call {MidRunCall}: handles", source, StringComparison.Ordinal);
+
+        // The reading the last turn leaves, which is the one that separates "a fact left something behind" from "the host
+        // released less on its way out": every turn writes it, so the value the exit hook reads back is the last turn's.
+        Assert.Contains("RecordBeforeShutdown(after);", source, StringComparison.Ordinal);
+        Assert.Contains("before shutdown: handles", source, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -128,6 +133,14 @@ public sealed class ExitHookTests
         var calls = int.Parse(
             Regex.Match(text, @"wpf test thread: (\d+) calls").Groups[1].Value,
             CultureInfo.InvariantCulture);
+
+        // The last turn's reading, which this fact can hold directly: it makes a call of its own, so a turn has finished
+        // by the time it writes the summary.
+        var beforeShutdown = text.Split('\n').FirstOrDefault(entry => entry.Contains("before shutdown:", StringComparison.Ordinal));
+        Assert.NotNull(beforeShutdown);
+        Assert.Matches(
+            @"before shutdown: handles (\d+|n/a) \([-+]?\d+\), GDI objects (\d+|n/a), threads (\d+|n/a)$",
+            beforeShutdown!.TrimEnd());
 
         if (calls >= WpfTestThread.MidRunCall)
         {

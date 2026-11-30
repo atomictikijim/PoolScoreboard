@@ -295,13 +295,16 @@ internal static class WpfTestThread
                 RecordHeld(tally, held.Elapsed);
                 RecordResources(tally, after, before);
 
-                if (order == MidRunCall)
-                    CaptureMidRun(after);
-
-
                 // The one fixed point mid-run, taken at the end of a turn so it is the same kind of reading as the one at
                 // exit. Its place in the queue rather than a fact's name is what fixes it: every attempt asks the same
                 // question about the same amount of work done, whatever order xunit ran the facts in.
+                if (order == MidRunCall)
+                    CaptureMidRun(after);
+
+                // Every turn rewrites this, so what survives the suite is the reading the last turn left behind: the count
+                // immediately before the host begins to shut down, which the count the exit hook reports can be compared
+                // against. The turns run one at a time on the dispatcher, so the last write is the last turn's.
+                RecordBeforeShutdown(after);
             }
         });
 
@@ -486,6 +489,15 @@ internal static class WpfTestThread
         Interlocked.Add(ref tally.GdiObjects, after.GdiObjects - before.GdiObjects);
     }
 
+    /// <summary>Records the count as the last turn ended, replacing whatever the turn before it left.</summary>
+    private static void RecordBeforeShutdown(ProcessResources resources)
+    {
+        Volatile.Write(ref _beforeShutdownHandles, resources.Handles);
+        Volatile.Write(ref _beforeShutdownGdi, resources.GdiObjects);
+        Volatile.Write(ref _beforeShutdownThreads, resources.Threads);
+        Volatile.Write(ref _beforeShutdownTaken, 1);
+    }
+
     /// <summary>Records the middle reading, from the one turn allowed to take it.</summary>
     private static void CaptureMidRun(ProcessResources resources)
     {
@@ -535,6 +547,12 @@ internal static class WpfTestThread
     private static int _midRunHandles;
     private static int _midRunGdi;
     private static int _midRunThreads;
+
+    /// <summary>The reading the last finished turn left, and whether any turn finished at all.</summary>
+    private static int _beforeShutdownTaken;
+    private static int _beforeShutdownHandles;
+    private static int _beforeShutdownGdi;
+    private static int _beforeShutdownThreads;
 
     /// <summary>
     /// The process's resource counts now. A window or a bitmap a fact forgets to release is otherwise invisible — the
@@ -652,6 +670,20 @@ internal static class WpfTestThread
 
             summary.AppendLine(
                 $"  mid-run at call {MidRunCall}: handles {Count(middle)} ({Delta(middle - started.Handles)}), GDI objects {Count(Volatile.Read(ref _midRunGdi))}, threads {Count(Volatile.Read(ref _midRunThreads))}");
+        }
+
+        // And the count as the last turn ended, which is the only reading the exit hook's own count can be told apart
+        // from: whatever separates that one from this one happened while the host was shutting down, not while a fact ran.
+        if (Volatile.Read(ref _beforeShutdownTaken) == 0)
+        {
+            summary.AppendLine("  before shutdown: not taken, because no turn finished in this run");
+        }
+        else
+        {
+            var last = Volatile.Read(ref _beforeShutdownHandles);
+
+            summary.AppendLine(
+                $"  before shutdown: handles {Count(last)} ({Delta(last - started.Handles)}), GDI objects {Count(Volatile.Read(ref _beforeShutdownGdi))}, threads {Count(Volatile.Read(ref _beforeShutdownThreads))}");
         }
         // As wide as the longest name in this run, so no fact is shortened to a prefix a reader has to guess at.
         var nameWidth = tallies.Max(entry => entry.Key.Length);

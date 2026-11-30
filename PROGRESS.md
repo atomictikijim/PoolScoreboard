@@ -308,6 +308,22 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — A reading from the last turn, to separate the suite from the shutdown
+
+- The handles row gains `before shutdown: handles 752 (+333), GDI objects 12, threads 34`: every turn rewrites it, so what
+  the exit hook reads back is the reading the last turn left — the count immediately before the host starts shutting down.
+  With it the run has three readings rather than two, and each difference names a different window: mid-run to last turn is
+  the suite still finishing, last turn to exit is what happens once the hook begins. It is on the run page beside the other
+  two.
+- The turns run one at a time on the dispatcher, so the last write is the last turn's without a counter or a lock; a run
+  whose no turn finished says `not taken` rather than reporting a zero.
+- Proved: deleting `RecordBeforeShutdown(after);` fails the source guard, and rewording the printed label fails it too, each
+  restored and followed by a green run. Also repaired on the way: a mutation step wrote a stray `$` into the dispatch's
+  finally block and dropped the record call — the file was re-read, the block rewritten in order, and the guards re-proved
+  against it rather than trusted.
+- Full solution green, no warnings. 0.53.41.
+
+
 ### 2026-11-30 — The run reads its own count in the middle, not only at the end
 
 - The handles row now has a second line under it, `mid-run at call 100: handles 903 (+488), GDI objects 18, threads 69`:
