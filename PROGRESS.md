@@ -308,6 +308,26 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — Finalisation cannot be forced on the way out, and the climb loop keeps going
+
+- Tried to settle the end count by collecting before it is read, so identical attempts would stop differing by sixty
+  handles. It cannot be done from either shutdown hook, and the way it fails is worth writing down:
+  - `GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();` inside `ProcessExit` never returned. The handler was
+    killed mid-wait and the table was never written — no file, no console output, exit code 0, so a green run would have
+    gone silent rather than red.
+  - The same collection on its own thread behind a five-second wait fared no better: the handler was still killed while
+    waiting, with the same silence.
+  - `AssemblyLoadContext.Default.Unloading`, which fires before `ProcessExit`, reached the collection and died there: the
+    hook wrote its first trace line and nothing after it, and `ProcessExit` never ran at all.
+  - So a WPF finalizer that needs the window thread and finds the runtime shutting down holds that wait for good, and the
+    CLR then ends the process — taking the handler with it. The experiment is reverted in full; `WpfTestThread.cs` is byte
+    for byte what it was.
+- The loop stops on a failed suite still, but no longer on a climb: the verdict is about the series, and stopping at the
+  first step is what hid attempts four to eight in the last measurement run. Every attempt now reports, and the job fails
+  at the end if any of them climbed.
+- 304 Controller facts are unchanged by this, since the only edit left is the workflow's. 0.53.35.
+
+
 ### 2026-11-30 — The climb verdict sits beside the numbers it is about
 
 - `check-handle-climb.ps1` takes a `-VerdictFile` and writes its one-line verdict there, and the stress job appends that

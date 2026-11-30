@@ -127,14 +127,17 @@ jobs:
               Write-Host "attempt ${i}: $($numbers -join ' / ')"
             }
 
+            # A failed suite stops the loop: the artifact and the log already name the fault. A climb does not, because
+            # the verdict is about the series — stopping at the first step hides the attempts that say whether it kept
+            # climbing, which is the question the loop exists to answer.
             if ($code -ne 0) {
               $failed = $true
               Write-Host "::error::the Controller suite failed on run $i of $runs"
+              Write-Host "::endgroup::"
+              break
             }
 
             Write-Host "::endgroup::"
-
-            if ($failed) { break }
           }
 
           if ($failed) { exit 1 }
