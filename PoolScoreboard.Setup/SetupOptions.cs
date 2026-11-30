@@ -27,11 +27,12 @@ internal sealed record SetupOptions
     /// <summary>The process that handed the work over, which the copy must let exit before deleting its folder.</summary>
     internal int? WaitFor { get; init; }
 
+    /// <summary>The folder this launch installs into or removes, never the parent an operator typed.</summary>
     internal string Directory { get; init; } = InstallLocations.DefaultDirectory;
 
     /// <summary>
-    /// True when <c>--dir</c> named the folder. An uninstall started from the installed copy takes its folder from
-    /// the copy itself, but only while nobody has said otherwise.
+    /// True when <c>--dir</c> named the parent to install under. An uninstall started from the installed copy takes
+    /// its folder from the copy itself, but only while nobody has said otherwise.
     /// </summary>
     internal bool DirectoryGiven { get; init; }
 
@@ -61,6 +62,13 @@ internal sealed record SetupOptions
                 _ => WithValue(options, argument)
             };
         }
+
+        // --dir names the folder to install under, the rule the form's Change… button applies: the app gets its own
+        // folder inside it, so an uninstall can never take a folder of the operator's own files with it. Read after
+        // the loop, since --handed-off may come before or after the switch; that copy is given the install folder
+        // itself and keeps it.
+        if (options.DirectoryGiven && !options.HandedOff)
+            options = options with { Directory = InstallLocations.InstallFolderIn(options.Directory) };
 
         return options;
     }

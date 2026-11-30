@@ -308,6 +308,17 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — Each installer rule lives where its meaning is read
+
+- `--dir`'s product folder moved from `Launch.Resolve` into `SetupOptions.Parse`, applied after the switches are all in
+  hand so `--handed-off` can keep the folder it was given: `SetupOptions.Directory` now means the folder a launch
+  installs into or removes everywhere, instead of meaning a parent until a later rewrite. `Launch` is back to one job —
+  what the folder this copy runs from says it is.
+- The uninstaller-lock check is its own method, `Installer.RefuseIfBeingUninstalled`, called by `Install` after the
+  app-running refusal, so neither refusal carries a flag meaning "skip this half of me". Same sentences and order, and
+  the same two facts hold them. 0.53.52.
+
+
 ### 2026-11-30 — `--dir` names a parent, and a reinstall mid-removal says so
 
 - `--dir` was the install folder verbatim while the form's Change… button treated its pick as a parent, so an uninstall

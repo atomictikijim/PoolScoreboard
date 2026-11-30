@@ -341,9 +341,11 @@ public sealed class InstallerTests : IDisposable
         var neighbour = Path.Combine(parent, "season-notes.txt");
         File.WriteAllText(neighbour, "not the app's to delete");
 
-        var chosen = Launch.Resolve(SetupOptions.Parse([$"--dir={parent}"]), installer);
+        // The switch's meaning is settled where it is read, so everything downstream — the window, the hand-off, a
+        // removal — already has a folder rather than a parent it has to remember to rewrite.
+        var chosen = SetupOptions.Parse([$"--dir={parent}"]);
         var appFolder = Path.Combine(parent, Installer.ProductName);
-        Assert.Equal(appFolder, chosen.Locations.InstallDirectory);
+        Assert.Equal(appFolder, chosen.Directory);
 
         Installer.Install(chosen.Locations, chosen.DesktopShortcut, chosen.StartMenuShortcut, Payload(), installer,
             _shortcuts, _registration, "9.9.9", At);

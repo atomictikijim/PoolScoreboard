@@ -3,6 +3,8 @@ namespace PoolScoreboard.Setup;
 /// <summary>
 /// What this launch is, once the folder it runs from has had its say: the download in a Downloads folder installs,
 /// and the copy an install leaves behind uninstalls — including when it is double-clicked, which asks for nothing.
+/// The switches have already been read as they mean them by the time this runs, so the folder is all that is left to
+/// settle.
 /// </summary>
 /// <remarks>
 /// Settings → Apps and the Start menu run that copy with <c>--uninstall</c>, but a double-click passes no arguments,
@@ -19,12 +21,6 @@ internal static class Launch
     /// </summary>
     internal static SetupOptions Resolve(SetupOptions options, string processPath)
     {
-        // --dir names the folder to install under, the rule the form's Change… button applies: the app gets its own
-        // folder inside it, so an uninstall can never take a folder of the operator's own files with it. The %TEMP%
-        // copy a removal hands its work to is given the install folder itself, which --handed-off marks.
-        if (options.DirectoryGiven && !options.HandedOff)
-            options = options with { Directory = InstallLocations.InstallFolderIn(options.Directory) };
-
         if (options.Uninstall)
         {
             // An uninstall started from the installed copy is about that copy's folder, which nothing else knows:

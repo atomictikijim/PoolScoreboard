@@ -32,6 +32,7 @@ internal static class Installer
         DateTimeOffset installedAt)
     {
         RefuseIfRunning(locations, uninstalling: false);
+        RefuseIfBeingUninstalled(locations);
 
         Directory.CreateDirectory(locations.InstallDirectory);
         Extract(payload, locations);
@@ -149,16 +150,21 @@ internal static class Installer
 
             throw new InvalidOperationException($"{ProductName} is running from {locations.InstallDirectory}. {then}");
         }
+    }
 
-        // A removal runs this folder's own uninstaller, and an install copies over that same file before it writes
-        // anything else — so a reinstall landing mid-removal failed with a file-in-use error naming the file rather
-        // than the removal still going. Not asked of an uninstall, where the operator is running that very file.
-        if (!uninstalling && IsLocked(locations.UninstallerPath))
-        {
-            throw new InvalidOperationException(
-                $"{ProductName} is being uninstalled from {locations.InstallDirectory}. "
-                + "Wait for that to finish, then run setup again.");
-        }
+    /// <summary>
+    /// Refuses to replace an install while its own uninstaller is still running: a removal runs that file, and an
+    /// install copies over it before it writes anything else, so the copy used to fail with a file-in-use error that
+    /// named the file rather than the removal. An uninstall does not ask, being run from that very file.
+    /// </summary>
+    internal static void RefuseIfBeingUninstalled(InstallLocations locations)
+    {
+        if (!IsLocked(locations.UninstallerPath))
+            return;
+
+        throw new InvalidOperationException(
+            $"{ProductName} is being uninstalled from {locations.InstallDirectory}. "
+            + "Wait for that to finish, then run setup again.");
     }
 
     /// <summary>
