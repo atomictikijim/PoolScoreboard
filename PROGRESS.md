@@ -308,6 +308,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The climb verdict sits beside the numbers it is about
+
+- `check-handle-climb.ps1` takes a `-VerdictFile` and writes its one-line verdict there, and the stress job appends that
+  line inside the fenced block under "Attempt N of M" — directly under the handles row it is about — so the run page
+  answers "is this climbing?" without the log. Three states appear: `no climb yet: attempt 1 is the baseline at 751 handles,
+  12 GDI objects`, `no climb: 759 handles, 12 GDI objects against attempt 1's 751 and the attempt before it (751), within 64
+  handles and 8 GDI objects`, and `climbs: handles ended on 972, 72 above attempt 1's 900`. A summary with no row, or a row
+  in some other shape, writes `not compared: ...` rather than leaving the page silent about a comparison that never happened.
+- The comparison now runs before the page is written, because the page carries its verdict; the verdict also lands in that
+  attempt's folder (`TestResults/run-N/climb.txt`), so the evidence travels with the failure artifacts.
+- The first attempt says `no climb yet ... baseline` rather than claiming a comparison against itself, which would read as a
+  trend that had been checked: a baseline and a passed comparison are different statements.
+- Proved against twenty-two synthetic attempts: four that did the same work, a drift of twelve a run (passes to the sixth,
+  fails on the seventh), one jump, a GDI drift, a summary with no row, a row in another shape, a missing summary, and a real
+  attempt's own summary — every verdict matching the text written — with the workflow block still parsing (70 lines).
+  0.53.34.
+
+
 ### 2026-11-30 — The stress loop fails on a count that climbs
 
 - `tools/check-handle-climb.ps1`, called by the stress job after every attempt, compares that attempt's end handles and GDI

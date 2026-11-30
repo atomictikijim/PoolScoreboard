@@ -91,30 +91,40 @@ jobs:
 
             $code = $LASTEXITCODE
 
+            # The comparison runs before the page is written, because its verdict is one of the lines the page carries:
+            # a count that climbs from attempt to attempt is the one fault eight runs can see that a single run cannot, so
+            # the job fails on it — and the trend belongs beside the numbers it is about, not at the end of a log nobody
+            # opens. The tolerances and the noise they clear are in the script, with the measurements.
+            $verdictFile = Join-Path $env:GITHUB_WORKSPACE "TestResults/run-$i/climb.txt"
+
+            if ($code -eq 0) {
+              & (Join-Path $env:GITHUB_WORKSPACE 'tools/check-handle-climb.ps1') `
+                -Attempt $i -Attempts $runs `
+                -SummaryFile $summaryFile `
+                -StateFile (Join-Path $env:GITHUB_WORKSPACE 'TestResults/handle-climb.json') `
+                -VerdictFile $verdictFile
+
+              if ($LASTEXITCODE -eq 1) { $failed = $true }
+            }
+
             # Each attempt's numbers on the run page — the slowest wait and the slowest work against the limits they are
-            # judged by, and the handle and GDI counts the attempt ended on, which is the one number that says whether a
-            # window or bitmap was left behind — because eight whole tables is a wall of text nobody reads. The full table
-            # for an attempt, with every caller's own growth, is in its log and in TestResults/run-$i.
+            # judged by, the handle and GDI counts the attempt ended on, which is the one number that says whether a window
+            # or bitmap was left behind, and the climb verdict those counts earned — because eight whole tables is a wall of
+            # text nobody reads. The full table for an attempt, with every caller's own growth, is in its log and in
+            # TestResults/run-$i.
             if (Test-Path $summaryFile) {
               $numbers = @(Get-Content $summaryFile | Select-Object -First 2)
               $numbers += Get-Content $summaryFile | Where-Object { $_ -match '^  handles ' } | Select-Object -First 1
+
+              if (Test-Path $verdictFile) {
+                $numbers += "  $((Get-Content $verdictFile -Raw).Trim())"
+              }
+
               Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "### Attempt $i of $runs"
               Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```'
               Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $numbers
               Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```'
               Write-Host "attempt ${i}: $($numbers -join ' / ')"
-            }
-
-            # And the same numbers compared rather than merely printed: a count that climbs from attempt to attempt is the
-            # one fault eight runs can see that a single run cannot, so the job fails on it instead of leaving it to whoever
-            # reads the page. The tolerances and the noise they clear are in the script, with the measurements.
-            if ($code -eq 0) {
-              & (Join-Path $env:GITHUB_WORKSPACE 'tools/check-handle-climb.ps1') `
-                -Attempt $i -Attempts $runs `
-                -SummaryFile $summaryFile `
-                -StateFile (Join-Path $env:GITHUB_WORKSPACE 'TestResults/handle-climb.json')
-
-              if ($LASTEXITCODE -eq 1) { $failed = $true }
             }
 
             if ($code -ne 0) {

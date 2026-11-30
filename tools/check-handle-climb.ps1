@@ -15,13 +15,26 @@ param(
     [Parameter(Mandatory)][int]$Attempt,
     [Parameter(Mandatory)][int]$Attempts,
     [Parameter(Mandatory)][string]$SummaryFile,
-    [Parameter(Mandatory)][string]$StateFile
+    [Parameter(Mandatory)][string]$StateFile,
+    # Where the one-line verdict goes, so the run page can show the trend beside the numbers it is about rather than
+    # leaving it at the end of that attempt's log.
+    [string]$VerdictFile
 )
 
 $HandleClimb = 64
 $GdiClimb = 8
 
+function Save-Verdict([string]$text) {
+    if (-not $VerdictFile) { return }
+
+    $folder = Split-Path -Parent $VerdictFile
+    if ($folder -and -not (Test-Path $folder)) { New-Item -ItemType Directory -Path $folder -Force | Out-Null }
+
+    Set-Content -Path $VerdictFile -Value $text
+}
+
 if (-not (Test-Path $SummaryFile)) {
+    Save-Verdict "not compared: attempt $Attempt left no queue summary"
     Write-Host "attempt ${Attempt} of ${Attempts}: no queue summary to compare, so this attempt's counts are unknown."
     exit 2
 }
@@ -29,6 +42,7 @@ if (-not (Test-Path $SummaryFile)) {
 $line = Get-Content $SummaryFile | Where-Object { $_ -match '^  handles ' } | Select-Object -First 1
 
 if (-not $line) {
+    Save-Verdict "not compared: attempt $Attempt's summary has no handles row"
     Write-Host "attempt ${Attempt} of ${Attempts}: the queue summary has no handles row to compare."
     exit 2
 }
@@ -37,6 +51,7 @@ if (-not $line) {
 # brackets matched nothing on a real run and read every count as 0, which passed -- so the shape is refused rather than
 # half-read, and a row that changes shape is as loud as a row that is missing.
 if (-not ($line -match '^  handles (?<start>\d+) -> (?<end>\d+) \([^)]*\), GDI objects (?<gdiStart>\S+) -> (?<gdiEnd>\S+)')) {
+    Save-Verdict "not compared: attempt $Attempt's handles row is not a shape this reads"
     Write-Host "attempt ${Attempt} of ${Attempts}: the handles row is not in the shape this comparison reads: $line"
     exit 2
 }
@@ -93,11 +108,23 @@ if ($folder -and -not (Test-Path $folder)) { New-Item -ItemType Directory -Path 
 } | ConvertTo-Json | Set-Content -Path $StateFile
 
 if ($problems.Count -gt 0) {
+    Save-Verdict "climbs: $($problems -join '; ')"
     Write-Host "::error::attempt ${Attempt} of ${Attempts}: $($problems -join '; ') - the counts climb across attempts, so something is outliving the run that leaks it"
     exit 1
 }
 
 $shown = if ($null -eq $gdi) { 'GDI objects unreadable' } else { "$gdi GDI objects" }
+
+# On the first attempt there is nothing behind it to climb from, which is a different verdict from a comparison that
+# passed: saying "against the first attempt and the first attempt" would read as if a trend had been checked.
+$verdict = if ($null -eq $first) {
+    "no climb yet: attempt 1 is the baseline at $ended handles, $shown"
+}
+else {
+    "no climb: $ended handles, $shown against attempt 1's $first and the attempt before it ($previous), within ${HandleClimb} handles and ${GdiClimb} GDI objects"
+}
+
+Save-Verdict $verdict
 Write-Host "attempt ${Attempt} of ${Attempts}: ended on $ended handles and $shown, no climb beyond the measured spread (${HandleClimb} handles, ${GdiClimb} GDI objects)"
 
 exit 0
