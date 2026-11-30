@@ -1006,7 +1006,12 @@ live. `MatchArchiveTests` pins the archive call: a finished match is
   it under `PoolScoreboard.Core.Tests` — so the step after it uploads `TestResults/**` and `**/TestResults/**` as the
   `test-results` artifact, `if: failure()` only, since a runner is discarded when the job ends and that file is the whole
   point of the timeout. `if-no-files-found: ignore` keeps a failure in the build (no results written at all) from being
-  buried by a step that failed on the empty folder.
+  buried by a step that failed on the empty folder. The same settings and the same artifact are what
+  `.github/workflows/stress.yml` uses on a schedule: the Controller project's suite is run in a loop — eight times daily,
+  or as many as a `workflow_dispatch` asks for — each attempt writing its own `TestResults/run-N`, so a rare flake is a
+  red run with a named test rather than a story about somebody's machine. It is a workflow of its own because only that
+  keeps the per-push path at one build and one run; it stops at the first failure, since the artifact and the log already
+  name that attempt and the rest would only delay the evidence.
 - `tools/verify-live.ps1` is what used to be hand-run in `%TEMP%` and vanished with it, so the five things a unit
   test cannot reach are now repeatable: `port-change` (the OVERLAY PORT field moves the overlay to 51241, the choice
   is saved and a relaunch comes back on it, the modal Help window opens and lists the overlay on 51241 and no longer

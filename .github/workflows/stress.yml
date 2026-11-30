@@ -1,0 +1,108 @@
+name: Stress
+
+# A rare flake is the one fault a single run cannot prove absent: the shared WPF thread's pipelining bug was about one run
+# in four, and finding it took looping the suite by hand. This job is that loop, daily and unattended, so a regression
+# shows up as a red run rather than as a mystery on a developer's machine.
+#
+# It is deliberately a workflow of its own, not a job in ci.yml: the per-push path must stay one build and one test run,
+# and a schedule added to that file would either duplicate its work or make every push pay for a branch test.
+on:
+  schedule:
+    # Daily, off the hour: GitHub's scheduled runs queue behind the ones every other project fires at :00.
+    - cron: '17 5 * * *'
+  # So the loop can be asked for on demand, at a length of your choosing, without waiting for tomorrow.
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: How many times to run the Controller suite (stops at the first failure)
+        required: false
+        default: '8'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  stress:
+    # The Controller tests are net8.0-windows with WPF, so this needs a Windows runner.
+    runs-on: windows-latest
+    # Eight runs at about a minute each, plus a build; a wedged run costs the blame-hang timeout on top of that.
+    timeout-minutes: 30
+
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      # A scheduled run has no inputs, so the default is written twice: here and in the dispatch input.
+      RUNS: ${{ github.event.inputs.runs || '8' }}
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      # The same key as the per-push job, so a scheduled run warmed by a push and a push warmed by a scheduled run both
+      # find the packages where they left them.
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props') }}
+          restore-keys: |
+            nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: dotnet restore PoolScoreboard.sln
+
+      - name: Build
+        run: dotnet build PoolScoreboard.sln --configuration Release --no-restore
+
+      # The Controller project alone, because that is where the shared thread and the window facts live; the Core,
+      # Overlay and Setup suites have no timing to hunt.
+      #
+      # The blame-hang settings are the per-push job's, for the same reason: a run wedged on the WPF thread never
+      # finishes, and after ten minutes vstest kills the process and names the test that was running. The loop stops at
+      # the first failure on purpose — the artifact and the log already name it, and the other runs would only delay the
+      # evidence.
+      - name: Run the Controller suite
+        shell: pwsh
+        run: |
+          $runs = [int]$env:RUNS
+          $failed = $false
+
+          for ($i = 1; $i -le $runs; $i++) {
+            Write-Host "::group::Controller suite, run $i of $runs"
+            dotnet test PoolScoreboard.Controller.Tests/PoolScoreboard.Controller.Tests.csproj `
+              --configuration Release --no-build `
+              --logger "console;verbosity=normal" `
+              --logger trx `
+              --results-directory "TestResults/run-$i" `
+              --blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none
+
+            if ($LASTEXITCODE -ne 0) {
+              $failed = $true
+              Write-Host "::error::the Controller suite failed on run $i of $runs"
+            }
+
+            Write-Host "::endgroup::"
+
+            if ($failed) { break }
+          }
+
+          if ($failed) { exit 1 }
+          Write-Host "The Controller suite passed $runs times in a row."
+
+      # The hang collector writes the sequence file that names the test that was running into the results folder, and a
+      # runner is thrown away the moment the job ends. Every attempt's folder is uploaded, not just the last, because the
+      # sequence file for the run that failed is the evidence.
+      - name: Upload the test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stress-test-results
+          path: TestResults/**
+          if-no-files-found: ignore
+          retention-days: 7

@@ -308,6 +308,22 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — A nightly job loops the Controller suite
+
+- `.github/workflows/stress.yml` runs the Controller project's suite in a loop: daily at 05:17 UTC, or on demand through
+  `workflow_dispatch` with a `runs` input (eight by default). Each attempt has its own `TestResults/run-N` and carries
+  `ci.yml`'s `--blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none`, so a run wedged on the shared WPF thread
+  still names its test. The loop stops at the first failure and exits non-zero; every attempt's folder is uploaded on
+  failure, so the sequence file for the run that broke is kept rather than overwritten by a later attempt.
+- It is a workflow of its own rather than a job in `ci.yml`: only that keeps the per-push path at one build and one test
+  run, which a schedule added to that file would either duplicate or make every push pay for on the way past.
+- Each attempt prints the end-of-run table, so the log carries eight readings of the queue's slowest wait and slowest
+  work beside the pass/fail line — the same numbers the limits are set from, sampled on the runner rather than on one
+  machine.
+- The loop's PowerShell was parsed with the same AST parser `ci.yml` uses for the `tools` scripts: 28 lines, no errors.
+  The YAML is otherwise checked by the dispatch below. 0.53.26.
+
+
 ### 2026-11-30 — The exit-hook guard says one thing
 
 - `ExitHookTests` drops its second assertion: `body.Contains("WriteCallSummaryAtExit")` is implied by the exact
