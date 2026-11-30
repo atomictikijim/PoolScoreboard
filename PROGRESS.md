@@ -323,7 +323,12 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   `72 above attempt 1's 900`, a single jump fails once, a GDI drift of ten fails, and a summary with no handles row is a
   message rather than a verdict. Two bugs the harness caught first: an inner `-match` replaced `$matches`, so the GDI count
   was read from a match with no such group and became 0; and both rules fired on one jump and said the same thing twice.
-  0.53.33.
+- The runner then found the third, and the worst: the first version read every count as 0 and reported success. The row it
+  parses carries the growth in brackets — `handles 583 -> 740 (+157), GDI objects 0 -> 12` — and the pattern expected the
+  comma straight after the end count; the fixtures had been written without the brackets, so the harness agreed with a
+  pattern that matched nothing a real run writes. The row is parsed whole now, through named groups, and a row that does not
+  match is refused rather than half-read into zeros: exit 2 with "not in the shape this comparison reads". The fixtures
+  carry the real row, and one of them is a summary a local attempt actually wrote. 0.53.33.
 
 
 ### 2026-11-30 — The repaint claim is a fact, not a note

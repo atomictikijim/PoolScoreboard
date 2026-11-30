@@ -33,12 +33,18 @@ if (-not $line) {
     exit 2
 }
 
-$null = $line -match 'handles (\d+) -> (\d+), GDI objects (\S+) -> (\S+)'
+# The whole row, growth in brackets and all: `handles 583 -> 740 (+157), GDI objects 0 -> 12`. A pattern that skipped the
+# brackets matched nothing on a real run and read every count as 0, which passed -- so the shape is refused rather than
+# half-read, and a row that changes shape is as loud as a row that is missing.
+if (-not ($line -match '^  handles (?<start>\d+) -> (?<end>\d+) \([^)]*\), GDI objects (?<gdiStart>\S+) -> (?<gdiEnd>\S+)')) {
+    Write-Host "attempt ${Attempt} of ${Attempts}: the handles row is not in the shape this comparison reads: $line"
+    exit 2
+}
 
-# Read out of $matches before anything else matches against it: a second -match would replace it, and the GDI count would
-# then be read from a match that has no fourth group -- which reads as 0 and passes every comparison it should fail.
-$ended = [int]$matches[2]
-$gdiText = $matches[4]
+# Read out of $Matches before anything else matches against it: a second -match replaces it, and the GDI count would then be
+# read from a match that has no such group -- which reads as 0 and passes every comparison it should fail.
+$ended = [int]$Matches['end']
+$gdiText = $Matches['gdiEnd']
 $gdi = if ($gdiText -match '^\d+$') { [int]$gdiText } else { $null }
 
 $state = if (Test-Path $StateFile) { Get-Content $StateFile -Raw | ConvertFrom-Json } else { $null }
