@@ -852,7 +852,15 @@ fact failed on arithmetic about work it never asked for, and `AnotherFactsChecks
 made on another thread to zero. Deleting the one line that calls
 `ExpectIdle` leaves every other fact green, because everything else asks the check directly. Counting rather than catching
 it in the act is the point — the first version parked work on the thread for six seconds so the check would find it, which
-is a fact that holds the dispatcher and leans on which of two things the thread does first. The wedge fact likewise asks
+is a fact that holds the dispatcher and leans on which of two things the thread does first. The limits and the excuse are
+measured rather than argued about: each caller's queue wait, its time inside the dispatcher, its idle checks and the
+checks that excused later work are tallied as the calls are made, and the table is printed when the test host exits
+(`CallSummary`, through a module initializer, because a passing run's own output is the only place a CI log carries it).
+A log therefore says whether the twenty-second stall limit and the hundred-and-twenty-second turn limit still fit the
+machine the suite runs on, and whether the leftover check is excusing work often enough to be decorative;
+`TheCallSummaryReportsTheFactsWaitWorkAndCheck` holds the tally to a call that really queued behind a hundred milliseconds
+of another fact's work and one that really slept, so an instrument that quietly records nothing fails instead of printing
+zeros nobody reads. The wedge fact likewise asks
 the queue's state (the overrun work is still in flight) rather than timing the gap with a stopwatch. The work's name and start are one immutable record published through
 `Interlocked`, so a reader on another thread gets both or neither and no message can name one fact's work beside another's
 clock. And a reported wedge costs the grace, not the turn limit: the fact whose turn ran out records the work that held

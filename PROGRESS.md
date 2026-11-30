@@ -308,6 +308,26 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The queue's numbers are printed at the end of a run
+
+- `WpfTestThread` now tallies every caller: calls, total and longest queue wait, total and longest time inside the
+  dispatcher, idle checks, and the checks that excused later work. `CallSummary()` renders one row per caller, and a
+  module initializer prints it at `ProcessExit` — the one place a passing run's output reaches the CI log. Measured
+  first with a throwaway probe: at `console;verbosity=normal`, both a fact's `Console.WriteLine` and a `ProcessExit`
+  write appear in `dotnet test`'s output.
+- So a CI log answers the two questions the limits rest on: whether 20 s (stall) and 120 s (turn) still fit the machine
+  the suite runs on, and whether the leftover check excuses later work often enough to be decorative. The summary prints
+  nothing when no call was made, so another suite's filtered run stays quiet.
+- `WindowSurface.InWindow` names its call for the fact that asked (`[CallerMemberName]`), and so does
+  `LookWindowSurface.InWindow` — which the LOOK facts reach through `using static`, so without it their thirteen
+  measurements pooled under one helper's name. A run reports a row per fact measured, not one row for every window in
+  the suite: 47 rows in the run that landed this.
+- `TheCallSummaryReportsTheFactsWaitWorkAndCheck` pins the instrument itself: a call queued behind another fact's 100 ms
+  of work and a call that slept report two calls, one check, nothing excused, a longest wait of at least 50 ms and a
+  longest time inside of at least 90 ms.
+- Behaviour is otherwise unchanged: counters per call, one line at exit. 0.53.23.
+
+
 ### 2026-11-29 — The idle check is a fact's own, and blames only work that predates its call
 
 - `WpfTestThread.IdleChecks` was one counter for the process, and `TheQueueMakesTheIdleCheckAfterItsCall` read it before

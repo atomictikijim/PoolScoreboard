@@ -413,6 +413,49 @@ public sealed class WpfTestThreadTests
     }
 
     /// <summary>
+    /// The run's tally is the evidence the limits are set from, so it has to be about the calls that were really made:
+    /// this fact's calls appear by its own name, with the wait behind another fact's work and the time its own work held
+    /// the dispatcher both recorded, one idle check for the one bounded call, and nothing excused. The row is what a CI
+    /// log prints when the host exits, so it has to be readable from the same tally the summary is built from.
+    /// </summary>
+    [Fact]
+    public async Task TheCallSummaryReportsTheFactsWaitWorkAndCheck()
+    {
+        using var holding = new ManualResetEventSlim();
+
+        var ahead = Task.Run(() => WpfTestThread.Invoke(() =>
+        {
+            holding.Set();
+            Thread.Sleep(100);
+        }));
+
+        Assert.True(holding.Wait(TimeSpan.FromSeconds(10)), "the work ahead of this fact never started");
+
+        WpfTestThread.InvokeWithin(() => true, TimeSpan.FromSeconds(20));
+        await ahead;
+
+        var (calls, checks, excused, longestWait, longestHeld) =
+            WpfTestThread.Tallied(nameof(TheCallSummaryReportsTheFactsWaitWorkAndCheck));
+
+        // Two calls, one check: the work ahead is unbounded, and an unbounded call stands down by design.
+        Assert.Equal(2, calls);
+        Assert.Equal(1, checks);
+        Assert.Equal(0, excused);
+
+        Assert.True(
+            longestWait >= TimeSpan.FromMilliseconds(50),
+            $"the longest wait was {longestWait.TotalMilliseconds:0} ms, but this fact's call was queued behind 100 ms of work, so the wait is not being recorded");
+
+        Assert.True(
+            longestHeld >= TimeSpan.FromMilliseconds(90),
+            $"the longest time inside the dispatcher was {longestHeld.TotalMilliseconds:0} ms, but one of these calls slept for 100, so the work is not being recorded");
+
+        var summary = WpfTestThread.CallSummary();
+        Assert.Contains(nameof(TheCallSummaryReportsTheFactsWaitWorkAndCheck), summary, StringComparison.Ordinal);
+        Assert.Contains("idle checks", summary, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// The bookkeeping the rule rests on, asked of the real thread: work inside the dispatcher is reported as running,
     /// and stops being reported as running once it finishes. Without this a slow fact and a stalled queue look the same
     /// to every fact behind them.

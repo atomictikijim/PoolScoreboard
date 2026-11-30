@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Text;
 using System.Windows;
 using System.Windows.Threading;
 
@@ -260,6 +262,7 @@ internal static class WpfTestThread
     private static Task<T> Queued<T>(Func<T> action, TimeSpan? timeout, string? work)
     {
         var started = new ManualResetEventSlim();
+        var tally = TallyFor(work);
 
         // This call's place in the queue, taken before it waits for a turn: the idle check compares it with the work it
         // finds running, since work queued after this call is a later fact's rather than this one's leftover.
@@ -268,6 +271,7 @@ internal static class WpfTestThread
         var operation = Thread.Value.InvokeAsync(() =>
         {
             MarkStarted(work, order);
+            var held = Stopwatch.StartNew();
 
             try
             {
@@ -280,8 +284,11 @@ internal static class WpfTestThread
             finally
             {
                 MarkFinished();
+                RecordHeld(tally, held.Elapsed);
             }
         });
+
+        var queued = Stopwatch.StartNew();
 
         try
         {
@@ -289,8 +296,11 @@ internal static class WpfTestThread
         }
         finally
         {
+            queued.Stop();
             started.Dispose();
         }
+
+        RecordWait(tally, queued.Elapsed);
 
         if (timeout is { } budget)
         {
@@ -360,6 +370,13 @@ internal static class WpfTestThread
 
         Counting.Value?.Increment();
 
+        // The check belongs to the call that has just finished, so its name is the row the run's tally adds to — when
+        // there is a row, which there is not for a fact asking the check directly with a name it made up.
+        var tally = after is not null && Tallies.TryGetValue(after, out var found) ? found : null;
+
+        if (tally is not null)
+            Interlocked.Increment(ref tally.Checks);
+
         var state = queue();
 
         if (state.Running)
@@ -373,7 +390,12 @@ internal static class WpfTestThread
             // their last bounded call. Everything left ahead of the check is still blamed, which is the case the check
             // exists for.
             if (state.RunningOrder > mine)
+            {
+                if (tally is not null)
+                    Interlocked.Increment(ref tally.Excused);
+
                 return;
+            }
 
             throw new InvalidOperationException(
                 $"the work of {state.RunningWork ?? "an unnamed fact"} is still inside the WPF test thread {state.RunningFor.TotalSeconds:0.0}s after {after ?? "this fact"} finished, so a fact is leaving work behind under the ones that follow it");
@@ -387,11 +409,148 @@ internal static class WpfTestThread
         // The probe can be held up by work that arrived while it waited, which is that fact's business as surely as the
         // work above: the thread is answering it, so there is nothing here to report.
         if (stuck.Running && stuck.RunningOrder > mine)
+        {
+            if (tally is not null)
+                Interlocked.Increment(ref tally.Excused);
+
             return;
+        }
 
         throw new InvalidOperationException(
             $"the WPF test thread did not answer for {DrainLimit.TotalSeconds:0}s after {after ?? "this fact"} finished, so the work of {stuck.RunningWork ?? Volatile.Read(ref _lastWork)?.Name ?? "an unnamed fact"} is holding it");
     }
+
+    /// <summary>
+    /// What each caller has asked of this thread: how long it waited for a turn, how long its work then held the
+    /// dispatcher, and how many of its calls were followed by the idle check and how many of those excused work that
+    /// arrived later. These are the numbers the three limits are chosen from, so they are printed when the run ends
+    /// rather than kept for a debugger: "are twenty and a hundred and twenty seconds still right, and is the leftover
+    /// check still doing work?" is asked of a CI log, weeks after the machine it was measured on is gone.
+    /// </summary>
+    private static readonly ConcurrentDictionary<string, CallTally> Tallies = new(StringComparer.Ordinal);
+
+    /// <summary>One caller's totals. Written on both its own thread and the dispatcher's, so every field is read and
+    /// written through <see cref="Interlocked" />.</summary>
+    private sealed class CallTally
+    {
+        internal long Calls;
+        internal long Waited;
+        internal long LongestWait;
+        internal long Held;
+        internal long LongestHeld;
+        internal long Checks;
+        internal long Excused;
+    }
+
+    /// <summary>The row for <paramref name="work" />, counting the call it is being asked about.</summary>
+    private static CallTally TallyFor(string? work)
+    {
+        var tally = Tallies.GetOrAdd(work ?? "an unnamed caller", static _ => new CallTally());
+        Interlocked.Increment(ref tally.Calls);
+
+        return tally;
+    }
+
+    private static void RecordWait(CallTally tally, TimeSpan waited)
+    {
+        Interlocked.Add(ref tally.Waited, waited.Ticks);
+        KeepLongest(ref tally.LongestWait, waited.Ticks);
+    }
+
+    /// <summary>The work and the bookkeeping after it: the dispatcher is this caller's until the call returns.</summary>
+    private static void RecordHeld(CallTally tally, TimeSpan held)
+    {
+        Interlocked.Add(ref tally.Held, held.Ticks);
+        KeepLongest(ref tally.LongestHeld, held.Ticks);
+    }
+
+    /// <summary>The largest value seen, without losing one another thread wrote between this thread's read and its
+    /// write.</summary>
+    private static void KeepLongest(ref long field, long value)
+    {
+        long seen;
+
+        while (value > (seen = Interlocked.Read(ref field)) &&
+               Interlocked.CompareExchange(ref field, value, seen) != seen)
+        {
+        }
+    }
+
+    /// <summary>What the run has recorded for one caller, for a fact that wants to hold the tally itself.</summary>
+    internal static (long Calls, long Checks, long Excused, TimeSpan LongestWait, TimeSpan LongestHeld) Tallied(string work) =>
+        Tallies.TryGetValue(work, out var tally)
+            ? (Interlocked.Read(ref tally.Calls), Interlocked.Read(ref tally.Checks), Interlocked.Read(ref tally.Excused),
+                TimeSpan.FromTicks(Interlocked.Read(ref tally.LongestWait)), TimeSpan.FromTicks(Interlocked.Read(ref tally.LongestHeld)))
+            : (0, 0, 0, TimeSpan.Zero, TimeSpan.Zero);
+
+    /// <summary>
+    /// The run's tally, one row per caller, or an empty string when nothing was asked of the thread. Every row is
+    /// named by the fact that made the call, because the name the queue already carries is the caller's.
+    /// </summary>
+    internal static string CallSummary()
+    {
+        var tallies = Tallies.ToArray();
+
+        if (tallies.Length == 0)
+            return string.Empty;
+
+        long calls = 0, checks = 0, excused = 0, longestWait = 0, longestHeld = 0;
+
+        foreach (var (_, tally) in tallies)
+        {
+            calls += Interlocked.Read(ref tally.Calls);
+            checks += Interlocked.Read(ref tally.Checks);
+            excused += Interlocked.Read(ref tally.Excused);
+            longestWait = Math.Max(longestWait, Interlocked.Read(ref tally.LongestWait));
+            longestHeld = Math.Max(longestHeld, Interlocked.Read(ref tally.LongestHeld));
+        }
+
+        var summary = new StringBuilder();
+
+        summary.AppendLine(
+            $"wpf test thread: {calls} calls from {tallies.Length} callers, {checks} idle checks ({excused} excused while later work held the thread)");
+        summary.AppendLine(
+            $"  slowest wait {Seconds(longestWait)} of {StallLimit.TotalSeconds:0}s (stall) and {TurnLimit.TotalSeconds:0}s (turn); slowest work {Seconds(longestHeld)} of {WindowBudget.TotalSeconds:0}s (window budget)");
+        // As wide as the longest name in this run, so no fact is shortened to a prefix a reader has to guess at.
+        var nameWidth = tallies.Max(entry => entry.Key.Length);
+
+        summary.AppendLine(
+            $"  {"caller".PadRight(nameWidth)}  calls    wait  wait max   inside  inside max  checks  excused");
+
+        foreach (var (name, tally) in tallies
+                     .OrderByDescending(entry => Interlocked.Read(ref entry.Value.LongestWait))
+                     .ThenByDescending(entry => Interlocked.Read(ref entry.Value.LongestHeld)))
+        {
+            summary.AppendLine(
+                $"  {name.PadRight(nameWidth)} {Interlocked.Read(ref tally.Calls),5} {Seconds(Interlocked.Read(ref tally.Waited)),7} {Seconds(Interlocked.Read(ref tally.LongestWait)),9} {Seconds(Interlocked.Read(ref tally.Held)),8} {Seconds(Interlocked.Read(ref tally.LongestHeld)),11} {Interlocked.Read(ref tally.Checks),7} {Interlocked.Read(ref tally.Excused),8}");
+        }
+
+        return summary.ToString();
+    }
+
+    private static string Seconds(long ticks) => $"{TimeSpan.FromTicks(ticks).TotalSeconds:0.00}s";
+
+    /// <summary>
+    /// Writes the run's tally when the test host ends. A module initializer rather than a fixture, because the numbers
+    /// are the process's: xunit has no assembly-level hook here, and the run's own output is the one place a CI log can
+    /// carry them. Printing nothing when no call was made keeps a filtered run of another suite quiet.
+    /// </summary>
+    [ModuleInitializer]
+    internal static void ReportCallsAtExit() =>
+        AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+        {
+            try
+            {
+                var summary = CallSummary();
+
+                if (summary.Length > 0)
+                    Console.WriteLine(summary);
+            }
+            catch
+            {
+                // The host is already on its way out; a diagnostic is not worth an unhandled exception on the way.
+            }
+        };
 
     /// <summary>
     /// Queued behind everything else at Background priority, so anything a fact left waits in front of it. Nothing here

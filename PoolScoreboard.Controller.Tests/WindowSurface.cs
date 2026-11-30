@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -32,7 +33,8 @@ internal static class WindowSurface
     internal static T InWindow<TWindow, T>(
         Func<TWindow> make,
         Func<TWindow, T> read,
-        Action<TWindow>? prepare = null)
+        Action<TWindow>? prepare = null,
+        [CallerMemberName] string? fact = null)
         where TWindow : Window =>
         WpfTestThread.InvokeWithin(
             () =>
@@ -62,7 +64,10 @@ internal static class WindowSurface
             // The one budget, the same one a screen that shows its own window gets: it bounds a wedge rather than
             // measuring a screen, so the slowest of them — the flag picker, about three seconds — and the quickest
             // are owed the same number, and one constant says what that is.
-            WpfTestThread.WindowBudget);
+            WpfTestThread.WindowBudget,
+            // Named for the fact rather than for this method, so the wait and work the queue records at the end of a run
+            // are the fact's: a row per screen measured, not one row for every window in the suite.
+            fact);
 
     /// <summary>Every element the window has drawn, its templates' contents included, nearest ancestor first.</summary>
     internal static IEnumerable<FrameworkElement> Descendants(DependencyObject root)
