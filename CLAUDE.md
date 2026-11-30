@@ -873,7 +873,10 @@ queue — `handles 423 -> 913 (+490), GDI objects 0 -> 14`, from `Process.Handle
 against a baseline taken on the dispatcher thread as it starts — because a window or a bitmap a fact forgets to release
 has no other symptom: every fact after it stays green, and this is the only number that would move. Each caller's row
 ends with its own two numbers — what its turns added, measured across each call while its work has the thread — and the
-rows are ordered by handle growth, because the run total says the process grew and only the row says which fact grew it. The wedge fact likewise asks
+rows are ordered by handle growth, because the run total says the process grew and only the row says which fact grew it.
+A big number there is usually the fact that got there first rather than the fact that leaked: measured, the first window a
+process shows costs about 250 handles and the first render target about 70, while every window and paint after that is
+single digits — so the leak signature is several facts each paying a similar amount, not one row with the whole total. The wedge fact likewise asks
 the queue's state (the overrun work is still in flight) rather than timing the gap with a stopwatch. The work's name and start are one immutable record published through
 `Interlocked`, so a reader on another thread gets both or neither and no message can name one fact's work beside another's
 clock. And a reported wedge costs the grace, not the turn limit: the fact whose turn ran out records the work that held

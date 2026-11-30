@@ -308,6 +308,27 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The first paint's handles are paid once, not by the fact that happened to be first
+
+- Asked whether the `+163` the flag picker showed on CI was a leak. Answered by a temporary `RenderCostProbe` in the
+  suite for one run and then deleted: three separate turns per case, each charged to its own name, run in a process that
+  had painted nothing.
+  - A window shown and closed with nothing drawn: `+247`, then `+2`, then `+10`.
+  - A drawing painted to a `RenderTargetBitmap` and PNG-encoded with no window at all: `+68`, then `0`, then `0`.
+  - A small window painted to a PNG three times: `+254`, then `+2`, then `+11`; the flag picker painted a second time
+    without being rebuilt: `0`; closing it gave `18` back.
+- So about a quarter of a thousand handles are the first window a process shows and about seventy more are the first
+  render target it paints, and every window and every paint after that is single digits. That is a one-time
+  initialisation, and the opposite of a leak: a leak charges every fact that does the work, and this charges exactly one
+  per process — which one depends on the order the facts run in, which is why `TheWindowRendersItsRows…` paid `+270` on
+  this machine and `EveryTileOnScreenIsDrawn…` paid `+163` on CI for the same suite.
+- The run corroborates it: 161 calls that show well over a hundred windows grew the process by `+345` on CI, less than
+  two first windows would cost, so nothing here scales with the number of windows.
+- No fix is warranted, and none was made: the cost is WPF's, once, and the table already names the fact that paid it —
+  the misleading part was the reading, not the measurement. `CLAUDE.md` now carries the numbers so the next reader does
+  not chase the biggest row. 0.53.31.
+
+
 ### 2026-11-30 — The table says which fact grew
 
 - Every caller's row now ends with two columns: the handles and GDI objects its own turns added. Each call is measured
