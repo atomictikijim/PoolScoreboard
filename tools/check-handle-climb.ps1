@@ -69,7 +69,9 @@ if (-not $line) {
 # The whole row, growth in brackets and all: `handles 583 -> 740 (+157), GDI objects 0 -> 12`. A pattern that skipped the
 # brackets matched nothing on a real run and read every count as 0, which passed - so the shape is refused rather than
 # half-read, and a row that changes shape is as loud as a row that is missing.
-if (-not ($line -match '^  handles (?<start>\d+) -> (?<end>\d+) \([^)]*\), GDI objects (?<gdiStart>\S+) -> (?<gdiEnd>\S+)')) {
+# The GDI end is digits or n/a rather than \S+ for a reason a real row showed: \S+ swallowed the comma before the thread
+# count, the optional group then had nothing to match, and a readable 12 came back as "12," and was reported unreadable.
+if (-not ($line -match '^  handles (?<start>\d+) -> (?<end>\d+) \([^)]*\), GDI objects (?<gdiStart>\S+) -> (?<gdiEnd>\d+|n/a)(?:, threads (?<threadsStart>\d+) -> (?<threadsEnd>\d+))?')) {
     Save-Verdict "not compared: attempt $Attempt's handles row is not a shape this reads"
     Write-Host "attempt ${Attempt} of ${Attempts}: the handles row is not in the shape this comparison reads: $line"
     exit 2
@@ -79,8 +81,14 @@ if (-not ($line -match '^  handles (?<start>\d+) -> (?<end>\d+) \([^)]*\), GDI o
 # read from a match that has no such group - which reads as 0 and passes every comparison it should fail.
 $ended = [int]$Matches['end']
 $gdiText = $Matches['gdiEnd']
+$threadsEnd = if ($Matches.ContainsKey('threadsEnd')) { $Matches['threadsEnd'] } else { $null }
 $gdi = if ($gdiText -match '^\d+$') { [int]$gdiText } else { $null }
 $shown = if ($null -eq $gdi) { 'GDI objects unreadable' } else { "$gdi GDI objects" }
+
+# The run's thread count rides along in the row but is not compared: it is here so the next dispatch can say whether an
+# attempt that ends high is holding threads, which the per-caller columns cannot rule out.
+$threads = if ($null -ne $threadsEnd -and $threadsEnd -match '^\d+$') { $threadsEnd } else { $null }
+$said = if ($null -eq $threads) { $shown } else { "$shown, $threads threads" }
 
 $state = if (Test-Path $StateFile) { Get-Content $StateFile -Raw | ConvertFrom-Json } else { $null }
 
@@ -98,9 +106,9 @@ $handles = @($seen | ForEach-Object { [int]$_.Handles })
 $split = [int][math]::Floor($handles.Count / 2)
 
 if ($split -lt $Half) {
-    $verdict = "no verdict yet: attempt $Attempt of $Attempts at $ended handles, $shown (the halves need $Half attempts each)"
+    $verdict = "no verdict yet: attempt $Attempt of $Attempts at $ended handles, $said (the halves need $Half attempts each)"
     Save-Verdict $verdict
-    Write-Host "attempt ${Attempt} of ${Attempts}: ended on $ended handles and $shown, too early for a verdict"
+    Write-Host "attempt ${Attempt} of ${Attempts}: ended on $ended handles and $said, too early for a verdict"
     exit 0
 }
 
@@ -137,7 +145,10 @@ if ($problems.Count -gt 0) {
     exit 1
 }
 
-Save-Verdict "no climb: handles $firstHalf and $lastHalf$gdiText ($splitText), within ${HandleClimb} handles and ${GdiClimb} GDI objects"
-Write-Host "attempt ${Attempt} of ${Attempts}: ended on $ended handles and $shown; halves $firstHalf and $lastHalf ($splitText), no climb"
+# The thread count goes on the verdict as well as the row above it: it is the one candidate the per-caller columns cannot
+# rule out when an attempt ends high, so the line that says "no climb" should say what the run ended up holding.
+$threadsText = if ($null -eq $threads) { '' } else { ", $threads threads at the end" }
+Save-Verdict "no climb: handles $firstHalf and $lastHalf$gdiText ($splitText)$threadsText, within ${HandleClimb} handles and ${GdiClimb} GDI objects"
+Write-Host "attempt ${Attempt} of ${Attempts}: ended on $ended handles and $said; halves $firstHalf and $lastHalf ($splitText), no climb"
 
 exit 0

@@ -308,6 +308,27 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The halves rule gets a test, and the row names the run's threads
+
+- `ClimbCheckTests` runs `tools/check-handle-climb.ps1` the way the stress job runs it — one attempt at a time against a
+  state file that accumulates, fed the three lines the harness's file really holds — and asks for the verdict each attempt
+  earns: both real eight-attempt runs (halves 760/753 and 755.5/767.5, passing), a drift of twelve a run (fails on the
+  eighth, naming `48 above the 48 allowed`), a GDI drift of two a run (fails on the eighth), and the three ways a summary
+  arrives without a number worth comparing, each reported rather than read as zero. Six facts, about ten seconds: the
+  sequence loop is one PowerShell process, because the script keeps nothing between attempts but the state file and a
+  start per attempt cost a second each (36 seconds for the same facts the straightforward way).
+- Writing that test found two faults in the script, both in the same class as the one it was written for: `\S+` for the
+  GDI end swallowed the comma before the new thread count and left the optional group unmatched, so a readable 12 came back
+  as "12," and was reported unreadable; and the thread group was read out of `$Matches` after a second `-match` had
+  already replaced it — the fault the comment above that block warns about, committed in the block below it. The row's GDI
+  end is now digits-or-n/a and every group is read out before anything else matches.
+- The handles row now ends `, threads 19 -> 71`: `Process.Threads.Count` beside the two counts any leaked window or bitmap
+  would move. It is printed rather than compared, and it is on the verdict line too, because a thread is a handle plus its
+  own bookkeeping and a run that ended sixty-six higher with fifty more threads would read exactly like an attempt that
+  holds nothing a caller named. That is the question the next dispatch answers.
+- Proved: 310 Controller facts green, local build with no warnings, the script still pure ASCII. 0.53.38.
+
+
 ### 2026-11-30 — The climb check compares halves, not attempts
 
 - The per-attempt rule was blind at 96: against a first-attempt baseline, a drift of twelve a run reaches 84 by the eighth

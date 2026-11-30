@@ -870,11 +870,15 @@ follow-up step appends it to `$GITHUB_STEP_SUMMARY`), and the stress job names o
 (`tools/check-handle-climb.ps1` compares the medians of the two halves — 48 handles or 8 GDI objects apart — because a single
 attempt can carry a sixty-six-handle spike that belongs to no caller while a drift of twelve a run moves the halves' medians
 forty-eight apart — so the same number that ignores the spike catches the drift) and writes
-its verdict onto the page under the handles row it is about, and puts that attempt's two numbers — its
+its verdict onto the page under the handles row it is about — and `ClimbCheckTests` holds that script to both real
+runs, a drift of twelve a run, a GDI drift and the three ways a summary arrives without a number, because the one
+decision this loop makes was a pattern that once read every count as zero and passed — and puts that attempt's two numbers — its
 slowest wait and slowest work against the limits — on the page, because eight whole tables is a wall of text nobody reads
 and the numbers are only worth recording if they are looked at. The table's second row is the process rather than the
-queue — `handles 423 -> 913 (+490), GDI objects 0 -> 14`, from `Process.HandleCount` and user32's `GetGuiResources`
-against a baseline taken on the dispatcher thread as it starts — because a window or a bitmap a fact forgets to release
+queue — `handles 412 -> 923 (+511), GDI objects 0 -> 18, threads 19 -> 71`, from `Process.HandleCount`, user32's
+`GetGuiResources` and `Process.Threads.Count` against a baseline taken on the dispatcher thread as it starts, the thread
+count riding along because it is what an attempt ending sixty-six handles high could be holding once its per-caller rows
+say no caller holds it — because a window or a bitmap a fact forgets to release
 has no other symptom: every fact after it stays green, and this is the only number that would move. Each caller's row
 ends with its own two numbers — what its turns added, measured across each call while its work has the thread — and the
 rows are ordered by handle growth, because the run total says the process grew and only the row says which fact grew it.

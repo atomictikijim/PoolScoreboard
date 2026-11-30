@@ -1,0 +1,312 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Text.RegularExpressions;
+
+namespace PoolScoreboard.Controller.Tests;
+
+/// <summary>
+/// <c>tools/check-handle-climb.ps1</c> is the one part of the stress loop that decides something, and it decided wrongly
+/// once already: a pattern that skipped the growth bracket matched nothing, read every count as zero and passed. It is
+/// also where the rule changed from comparing single attempts to comparing the loop's two halves, and the evidence for
+/// that change is two real eight-attempt runs. So the script is run here the way the workflow runs it — one attempt at a
+/// time, against a state file it accumulates in, with the summary the harness writes — and asked for the verdict each
+/// attempt earns.
+/// <para>
+/// The runs are the runner's own: 750, 762, 758, 824, 746, 753, 764 and 753 handles, whose fourth attempt is sixty-six
+/// above the one before it and belongs to no caller. Under the halves rule that spike is invisible and a drift of twelve a
+/// run is not, which is the trade these facts hold in place from both sides.
+/// </para>
+/// </summary>
+public sealed class ClimbCheckTests : IDisposable
+{
+    /// <summary>The job's own attempt count, so a verdict is asked for at the length the workflow asks for it.</summary>
+    private const int Attempts = 8;
+
+    /// <summary>The first verification run's ends, in order: the attempt carrying the +66 sits at index 3.</summary>
+    private static readonly int[] MeasuredRun = [750, 762, 758, 824, 746, 753, 764, 753];
+
+    /// <summary>Its GDI counts, in the 12-to-18 band a whole run stays inside.</summary>
+    private static readonly int[] MeasuredGdi = [18, 14, 12, 14, 14, 18, 18, 14];
+
+    /// <summary>The confirmation run, whose halves are further apart than the measured run's.</summary>
+    private static readonly int[] ConfirmationRun = [747, 758, 764, 753, 754, 763, 772, 772];
+
+    private static readonly int[] ConfirmationGdi = [14, 14, 16, 14, 12, 12, 18, 12];
+
+    private static readonly string Script = Path.Combine(RepositorySources.Root, "tools", "check-handle-climb.ps1");
+
+    /// <summary>
+    /// The sequence loop, written out for one PowerShell process. The script keeps nothing between attempts but the state
+    /// file it is handed, so running eight of them here is running the job's eight steps; a process per attempt is what
+    /// this avoids, because a PowerShell start costs about a second and turned these facts into half a minute.
+    /// </summary>
+    private const string Sequence = """
+        param(
+            [Parameter(Mandatory)][string]$Script,
+            [Parameter(Mandatory)][string]$State,
+            [Parameter(Mandatory)][string]$Folder,
+            [Parameter(Mandatory)][int]$Attempts
+        )
+
+        for ($n = 1; $n -le $Attempts; $n++) {
+            $summary = Join-Path $Folder "summary-$n.md"
+            $verdict = Join-Path $Folder "verdict-$n.txt"
+
+            & $Script -Attempt $n -Attempts $Attempts -SummaryFile $summary -StateFile $State -VerdictFile $verdict *> $null
+            $code = $LASTEXITCODE
+            $text = if (Test-Path $verdict) { (Get-Content $verdict -Raw).Trim() } else { '<none>' }
+
+            Write-Output "$n|$code|$text"
+        }
+        """;
+
+    private readonly string _folder = Path.Combine(
+        Path.GetTempPath(),
+        "PoolScoreboard-tests",
+        Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_folder))
+            Directory.Delete(_folder, recursive: true);
+    }
+
+    /// <summary>
+    /// The run that forced the rule to change: its fourth attempt ends sixty-six handles above the third, the per-caller
+    /// rows say nothing holds it, and the check must not turn that into a failure — the spike moves a median by nothing.
+    /// </summary>
+    [Fact]
+    public void TheRunsSixtySixHandleAttemptPassesAndItsHalvesAreSevenApart()
+    {
+        var outcomes = Replay(MeasuredRun, MeasuredGdi);
+
+        // Five attempts carry no verdict at all: two medians of two are the single-attempt comparison this replaced.
+        for (var attempt = 1; attempt <= 5; attempt++)
+        {
+            Assert.True(
+                outcomes[attempt - 1].Verdict.StartsWith($"no verdict yet: attempt {attempt} of {Attempts} at ", StringComparison.Ordinal),
+                $"attempt {attempt} of a run with no verdict yet should say so and name its own count, and it says: {outcomes[attempt - 1].Verdict}");
+        }
+
+        for (var attempt = 6; attempt <= Attempts; attempt++)
+        {
+            Assert.Equal(0, outcomes[attempt - 1].ExitCode);
+            Assert.StartsWith("no climb:", outcomes[attempt - 1].Verdict, StringComparison.Ordinal);
+        }
+
+        // The numbers themselves, not just the absence of a complaint: the +66 sits in the first half here, so the medians
+        // are 760 and 753 — seven apart where the check allows forty-eight.
+        Assert.Contains("handles 760 and 753", outcomes[Attempts - 1].Verdict, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The second run, whose halves are twelve apart rather than seven: still inside the tolerance, which is what makes
+    /// forty-eight a number taken from the runner rather than a guess below its noise.
+    /// </summary>
+    [Fact]
+    public void TheConfirmationRunsHalvesAreTwelveApartAndStillPass()
+    {
+        var outcomes = Replay(ConfirmationRun, ConfirmationGdi);
+
+        foreach (var outcome in outcomes.Skip(5))
+        {
+            Assert.Equal(0, outcome.ExitCode);
+            Assert.StartsWith("no climb:", outcome.Verdict, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("handles 755.5 and 767.5", outcomes[Attempts - 1].Verdict, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// What the old rule could not see: twelve handles a run reaches only +84 by the eighth attempt, so a per-attempt
+    /// tolerance of 96 never complained inside a run of eight. The halves rule moves the medians forty-eight apart, which
+    /// is the tolerance exactly, and the check fails on the eighth attempt naming both numbers.
+    /// </summary>
+    [Fact]
+    public void ADriftOfTwelveARunIsCaughtOnTheEighth()
+    {
+        var outcomes = Replay(
+            [.. Enumerable.Range(0, Attempts).Select(index => 900 + (12 * index))],
+            [.. Enumerable.Repeat(14, Attempts)]);
+
+        // Six and seven attempts are still inside it: the halves are three and four attempts wide and have not drifted far
+        // enough apart yet, which is the headroom the real runs sit in.
+        Assert.StartsWith("no climb:", outcomes[5].Verdict, StringComparison.Ordinal);
+        Assert.StartsWith("no climb:", outcomes[6].Verdict, StringComparison.Ordinal);
+
+        Assert.Equal(1, outcomes[7].ExitCode);
+        Assert.Contains("48 above the 48 allowed", outcomes[7].Verdict, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// GDI objects are compared the same way, at eight rather than forty-eight: a run leaking two a time reaches its
+    /// eighth attempt with the halves' medians eight apart.
+    /// </summary>
+    [Fact]
+    public void ADriftInGdiObjectsIsCaughtOnTheEighth()
+    {
+        var outcomes = Replay(
+            [.. Enumerable.Repeat(750, Attempts)],
+            [.. Enumerable.Range(0, Attempts).Select(index => 12 + (2 * index))]);
+
+        Assert.Equal(1, outcomes[7].ExitCode);
+        Assert.Contains("GDI median", outcomes[7].Verdict, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The handles row carries the run's thread count now, and a count beside the numbers it is compared with is a shape
+    /// change in the row the parse was written against: this one read a readable GDI count as unreadable the first time,
+    /// because the pattern's <c>\S+</c> swallowed the comma before the thread count. So the row the harness really writes
+    /// is what these facts feed it, threads and all.
+    /// </summary>
+    [Fact]
+    public void TheRowWithItsThreadCountIsStillReadForTheNumbers()
+    {
+        var outcomes = Replay([.. Enumerable.Repeat(750, Attempts)], [.. Enumerable.Repeat(14, Attempts)]);
+
+        Assert.DoesNotContain("unreadable", outcomes[^1].Verdict, StringComparison.Ordinal);
+        Assert.Contains("GDI objects 14 and 14", outcomes[^1].Verdict, StringComparison.Ordinal);
+        Assert.Contains("34 threads at the end", outcomes[^1].Verdict, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// And the three ways an attempt can arrive without a number worth comparing. Each is reported rather than read as
+    /// zero: a missing file, a summary whose handles row is gone, and a row in a shape this does not parse — the fault
+    /// that passed a real run silently the first time it was written.
+    /// </summary>
+    [Fact]
+    public void AnAttemptWithNoReadableCountIsReportedRatherThanCompared()
+    {
+        Directory.CreateDirectory(_folder);
+
+        // A path the job named and the attempt never wrote, which is the shape of the fault CI would see: the step still
+        // passes the file, the harness just did not leave one.
+        var missing = Run(Path.Combine(_folder, "never-written.md"), Path.Combine(_folder, "missing.json"));
+        Assert.Equal(2, missing.ExitCode);
+        Assert.StartsWith("not compared: attempt 1 left no queue summary", missing.Verdict, StringComparison.Ordinal);
+
+        var rowless = Path.Combine(_folder, "rowless.md");
+        File.WriteAllText(rowless, "wpf test thread: 165 calls from 54 callers, 110 idle checks (0 excused)" + Environment.NewLine);
+
+        var noRow = Run(rowless, Path.Combine(_folder, "rowless.json"));
+        Assert.Equal(2, noRow.ExitCode);
+        Assert.StartsWith("not compared: attempt 1's summary has no handles row", noRow.Verdict, StringComparison.Ordinal);
+
+        // The shape the first version of the script read as zero counts: no growth bracket, so the pattern matched nothing.
+        var odd = Path.Combine(_folder, "odd.md");
+        File.WriteAllText(odd, "  handles 410 to 900" + Environment.NewLine);
+
+        var unreadable = Run(odd, Path.Combine(_folder, "odd.json"));
+        Assert.Equal(2, unreadable.ExitCode);
+        Assert.StartsWith("not compared: attempt 1's handles row is not a shape this reads", unreadable.Verdict, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Runs the whole loop the workflow runs — one attempt at a time against one state file — and collects each attempt's
+    /// verdict. The attempts are fed the three lines the harness's file really holds, so the script is given the shape it
+    /// reads in CI rather than one built to fit it.
+    /// </summary>
+    private IReadOnlyList<Outcome> Replay(int[] handles, int[] gdi)
+    {
+        Directory.CreateDirectory(_folder);
+
+        var state = Path.Combine(_folder, $"state-{Guid.NewGuid():N}.json");
+        var driver = WriteDriver(Sequence, "replay");
+
+        for (var index = 0; index < handles.Length; index++)
+        {
+            File.WriteAllText(
+                Path.Combine(_folder, $"summary-{index + 1}.md"),
+                string.Join(
+                    Environment.NewLine,
+                    "wpf test thread: 165 calls from 54 callers, 110 idle checks (0 excused while later work held the thread)",
+                    "  slowest wait 0.60s of 20s (stall) and 120s (turn); slowest work 2.31s of 30s (window budget)",
+                    $"  handles 418 -> {handles[index]} ({Delta(handles[index] - 418)}), GDI objects 0 -> {gdi[index]}, threads 12 -> 34",
+                    string.Empty));
+        }
+
+        var output = PowerShell(
+            $"-File \"{driver}\" -Script \"{Script}\" -State \"{state}\" -Folder \"{_folder}\" -Attempts {Attempts}");
+
+        var outcomes = new List<Outcome>(handles.Length);
+
+        foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            // The attempt lines are the ones this wrote; anything else in the stream is the script's own narration.
+            var fields = Regex.Match(line, @"^(?<attempt>\d+)\|(?<code>-?\d+)\|(?<verdict>.*)$");
+
+            if (!fields.Success)
+                continue;
+
+            var verdict = fields.Groups["verdict"].Value;
+
+            Assert.NotEqual("<none>", verdict);
+            outcomes.Add(new Outcome(int.Parse(fields.Groups["code"].Value, CultureInfo.InvariantCulture), verdict));
+        }
+
+        Assert.Equal(handles.Length, outcomes.Count);
+        return outcomes;
+    }
+
+    /// <summary>
+    /// One attempt on its own, for the cases where there is nothing to accumulate: the verdict a single broken summary
+    /// earns. The attempt number is 1 because these cases are about a file, not about a place in the loop.
+    /// </summary>
+    private Outcome Run(string summary, string state)
+    {
+        var verdict = Path.Combine(Path.GetDirectoryName(state)!, $"verdict-{Guid.NewGuid():N}.txt");
+
+        var arguments = string.Join(
+            " ",
+            "-NoProfile -NonInteractive -ExecutionPolicy Bypass",
+            $"-File \"{Script}\"",
+            "-Attempt 1",
+            $"-Attempts {Attempts}",
+            $"-SummaryFile \"{summary}\"",
+            $"-StateFile \"{state}\"",
+            $"-VerdictFile \"{verdict}\"");
+
+        var output = PowerShell(arguments);
+        var text = File.Exists(verdict) ? File.ReadAllText(verdict).Trim() : string.Empty;
+
+        Assert.True(
+            text.Length > 0,
+            $"the check wrote no verdict for a summary at {summary}, and said: {output}");
+
+        return new Outcome(LastExitCode, text);
+    }
+
+    private string WriteDriver(string content, string name)
+    {
+        var path = Path.Combine(_folder, $"{name}-{Guid.NewGuid():N}.ps1");
+        File.WriteAllText(path, content);
+        return path;
+    }
+
+    private static string PowerShell(string arguments)
+    {
+        using var process = Process.Start(new ProcessStartInfo("powershell.exe", arguments)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        })!;
+
+        var output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
+        process.WaitForExit();
+
+        LastExitCode = process.ExitCode;
+        return output;
+    }
+
+    /// <summary>The exit code of the last script asked, which is what the job's step decides on.</summary>
+    private static int LastExitCode { get; set; }
+
+    private static string Delta(int value) =>
+        value > 0 ? "+" + value.ToString(CultureInfo.InvariantCulture) : value.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>One attempt's verdict: the exit code the job decides on, and the line the page shows.</summary>
+    private sealed record Outcome(int ExitCode, string Verdict);
+}

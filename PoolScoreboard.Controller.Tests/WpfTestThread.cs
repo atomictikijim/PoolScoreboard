@@ -497,12 +497,13 @@ internal static class WpfTestThread
         }
     }
 
-    /// <summary>How many handles and GDI objects this process is holding.</summary>
-    internal readonly record struct ProcessResources(int Handles, int GdiObjects);
+    /// <summary>How many handles, GDI objects and threads this process is holding.</summary>
+    internal readonly record struct ProcessResources(int Handles, int GdiObjects, int Threads);
 
-    /// <summary>Handle and GDI-object counts taken as the thread starts, before any fact has shown a window.</summary>
+    /// <summary>Handle, GDI-object and thread counts taken as the thread starts, before any fact has shown a window.</summary>
     private static int _baselineHandles;
     private static int _baselineGdi;
+    private static int _baselineThreads;
 
     /// <summary>
     /// The process's resource counts now. A window or a bitmap a fact forgets to release is otherwise invisible — the
@@ -513,7 +514,7 @@ internal static class WpfTestThread
     {
         using var process = Process.GetCurrentProcess();
 
-        return new ProcessResources(process.HandleCount, GdiObjects());
+        return new ProcessResources(process.HandleCount, GdiObjects(), process.Threads.Count);
     }
 
     /// <summary>
@@ -528,7 +529,7 @@ internal static class WpfTestThread
         }
         catch
         {
-            return new ProcessResources(-1, -1);
+            return new ProcessResources(-1, -1, -1);
         }
     }
 
@@ -594,11 +595,17 @@ internal static class WpfTestThread
         // A window or a bitmap a fact forgets to release has no other symptom: the run just gets heavier. The baseline
         // is taken as the thread starts, so what this line reports is the run's own growth, not what WPF held to begin
         // with. Unreadable counts are printed as n/a rather than failing the summary on the way out.
-        var started = new ProcessResources(Volatile.Read(ref _baselineHandles), Volatile.Read(ref _baselineGdi));
+        // Threads sit on the same line because they are the candidate the per-caller columns cannot rule out: an attempt
+        // that ends sixty-six handles high belongs to no caller, and a thread is one handle plus its own bookkeeping, so
+        // a run that left twenty more of them behind would read as exactly that.
+        var started = new ProcessResources(
+            Volatile.Read(ref _baselineHandles),
+            Volatile.Read(ref _baselineGdi),
+            Volatile.Read(ref _baselineThreads));
         var current = TryResources();
 
         summary.AppendLine(
-            $"  handles {Count(started.Handles)} -> {Count(current.Handles)} ({Delta(current.Handles - started.Handles)}), GDI objects {Count(started.GdiObjects)} -> {Count(current.GdiObjects)}");
+            $"  handles {Count(started.Handles)} -> {Count(current.Handles)} ({Delta(current.Handles - started.Handles)}), GDI objects {Count(started.GdiObjects)} -> {Count(current.GdiObjects)}, threads {Count(started.Threads)} -> {Count(current.Threads)}");
         // As wide as the longest name in this run, so no fact is shortened to a prefix a reader has to guess at.
         var nameWidth = tallies.Max(entry => entry.Key.Length);
 
@@ -767,6 +774,7 @@ internal static class WpfTestThread
                 var resources = Resources();
                 Volatile.Write(ref _baselineHandles, resources.Handles);
                 Volatile.Write(ref _baselineGdi, resources.GdiObjects);
+                Volatile.Write(ref _baselineThreads, resources.Threads);
             }
             catch (Exception exception)
             {
