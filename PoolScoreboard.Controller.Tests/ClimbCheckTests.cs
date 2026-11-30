@@ -30,13 +30,13 @@ public sealed class ClimbCheckTests : IDisposable
     /// <summary>The first verification run's ends, in order: the attempt carrying the +66 sits at index 3.</summary>
     private static readonly int[] MeasuredRun = [750, 762, 758, 824, 746, 753, 764, 753];
 
-    /// <summary>Its GDI counts, in the 12-to-18 band a whole run stays inside.</summary>
-    private static readonly int[] MeasuredGdi = [18, 14, 12, 14, 14, 18, 18, 14];
+    /// <summary>Its GDI counts, which swing from 12 objects to 30 inside one run: the noise a tolerance has to clear.</summary>
+    private static readonly int[] MeasuredGdi = [18, 28, 12, 18, 26, 12, 12, 26];
 
     /// <summary>The confirmation run, whose halves are further apart than the measured run's.</summary>
     private static readonly int[] ConfirmationRun = [747, 758, 764, 753, 754, 763, 772, 772];
 
-    private static readonly int[] ConfirmationGdi = [14, 14, 16, 14, 12, 12, 18, 12];
+    private static readonly int[] ConfirmationGdi = [16, 18, 26, 18, 12, 16, 12, 30];
 
     private static readonly string Script = Path.Combine(RepositorySources.Root, "tools", "check-handle-climb.ps1");
 
@@ -137,18 +137,36 @@ public sealed class ClimbCheckTests : IDisposable
     }
 
     /// <summary>
-    /// GDI objects are compared the same way, at eight rather than forty-eight: a run leaking two a time reaches its
-    /// eighth attempt with the halves' medians eight apart.
+    /// GDI objects are compared the same way, at sixteen rather than thirty-two: a run leaking four objects a time reaches
+    /// its eighth attempt with the halves' medians sixteen apart, which is the tolerance exactly.
     /// </summary>
     [Fact]
     public void ADriftInGdiObjectsIsCaughtOnTheEighth()
     {
         var outcomes = Replay(
             [.. Enumerable.Repeat(750, Attempts)],
-            [.. Enumerable.Range(0, Attempts).Select(index => 12 + (2 * index))]);
+            [.. Enumerable.Range(0, Attempts).Select(index => 12 + (4 * index))]);
 
         Assert.Equal(1, outcomes[7].ExitCode);
-        Assert.Contains("GDI median", outcomes[7].Verdict, StringComparison.Ordinal);
+        Assert.Contains("16 above the 16 allowed", outcomes[7].Verdict, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// And the other side of it, which is why the tolerance moved: the runner's own GDI readings span 12 objects to 30, and
+    /// a half of four drawn from that swings far enough that the old 8 tripped a loop with nothing climbing in it. Every
+    /// count here is one a dispatch produced; only the order is the arrangement that gives the gap, which is 8 at medians
+    /// of 14 and 22.
+    /// </summary>
+    [Fact]
+    public void ANoiseLevelGdiGapThatTrippedEightPassesAtSixteen()
+    {
+        var outcomes = Replay(
+            [.. Enumerable.Repeat(750, Attempts)],
+            [12, 16, 12, 16, 18, 26, 26, 18]);
+
+        Assert.Equal(0, outcomes[Attempts - 1].ExitCode);
+        Assert.StartsWith("no climb: last turn handles", outcomes[Attempts - 1].Verdict, StringComparison.Ordinal);
+        Assert.Contains("GDI objects 14 and 22", outcomes[Attempts - 1].Verdict, StringComparison.Ordinal);
     }
 
     /// <summary>

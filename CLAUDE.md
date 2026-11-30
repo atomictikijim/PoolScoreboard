@@ -867,8 +867,10 @@ is the half that can be run. Deleting that one line would otherwise leave every 
 the hook writes it to the file `QUEUE_SUMMARY` names (`ci.yml` sets that to an absolute path for its Test step — the test
 host's working directory is its own output folder, so a relative name lands in `bin/` and the step finds nothing — and a
 follow-up step appends it to `$GITHUB_STEP_SUMMARY`), and the stress job names one file per attempt, fails the job when the loop's second half ends higher than its first
-(`tools/check-handle-climb.ps1` compares the medians of the two halves at the last-turn reading — 32 handles or 8 GDI objects
-apart, on halves of four attempts each, so the verdict lands on the eighth — because a single attempt can carry a
+(`tools/check-handle-climb.ps1` compares the medians of the two halves at the last-turn reading — 32 handles or 16 GDI objects
+apart, on halves of four attempts each, so the verdict lands on the eighth — the GDI allowance is the same 1.8x headroom over
+the 9 objects a half of four swung on readings that span 12 to 30, because a 1-to-4-apart sample of three dispatches
+understates the noise the way 7-to-12 did for handles — because a single attempt can carry a
 sixty-six-handle spike that belongs to no caller while a drift of nine a run moves the halves' medians thirty-six apart, so
 the number that ignores the spike still catches the drift. A half of three was too few: it turned a dispatch red on numbers
 that finished level, 16 against 24 with three in each half and 19 against 18 with four. It reads the count

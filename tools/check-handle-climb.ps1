@@ -28,10 +28,15 @@ param(
 
 # A climb is a second half whose median is this far above the first half's, taken from the dispatches that have run since
 # the check moved to the last-turn reading: the complete halves came out 7 apart, 12 apart, 8 apart and 18 apart, so 32
-# clears the widest of those with headroom while a drift of nine a run still moves the medians 36 apart and trips. GDI came
-# out 1 and 2 apart on the same readings, so 8 still holds, and a GDI drift of two a run trips at 8.
+# clears the widest of those with headroom while a drift of nine a run still moves the medians 36 apart and trips.
+#
+# GDI gets the same headroom over a wider reading of its noise, because three dispatches are the sample that said 7, 12 and
+# 8 for handles before a fourth said 18: its complete halves came out 1, 1 and 4 apart, but one run's readings swing from
+# 12 objects to 30, and a half of four drawn from those eight moved 9 apart in one loop in twenty with no drift in it at
+# all - where the 8 tripped a loop in eleven. Sixteen is the same 1.8x over that 9 that 32 is over 18, it trips in one loop
+# in a thousand, and a leak of four objects a run still moves the halves 16 apart on the eighth attempt.
 $HandleClimb = 32
-$GdiClimb = 8
+$GdiClimb = 16
 
 # How many attempts each half needs before there is a verdict at all. Four, not three: a half of three attempts was what
 # turned a dispatch red on numbers that came out level once the run finished - 16 against 24 with three in each half, 19

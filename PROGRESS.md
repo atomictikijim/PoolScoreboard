@@ -308,6 +308,28 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The GDI tolerance re-derived on the same last-turn numbers
+
+- The check's GDI half was still at 8, and the last-turn readings it now compares span 12 objects to 30 inside a single
+  run — 18, 28, 12, 18, 26, 12, 12, 26 on 46352493229; 20, 14, 16, 24, 14, 30, 14, 24 on 46355700477; 16, 18, 26, 18, 12,
+  16, 12, 30 on 46357139017. A half of four drawn from readings that wide can move the two medians apart with nothing
+  climbing at all, which is the fault that turned the halves of three red.
+- The complete halves came out 1, 1 and 4 apart, which is why 8 looked safe — and it is the same sample that said 7, 12 and
+  8 for handles before a fourth dispatch said 18. Drawn from each run's own eight readings instead, a half of four came out
+  9 apart in one loop in twenty, and 8 would have tripped one loop in eleven: a red dispatch every eleven runs on a loop
+  that is not leaking.
+- So the GDI tolerance is 16: the same 1.8x headroom over that 9 that 32 is over the 18 the handles came out by, it trips
+  one loop in a thousand, and a leak of four objects a run still moves the halves 16 apart on the eighth attempt.
+- Proved: `ADriftInGdiObjectsIsCaughtOnTheEighth` now needs a drift of four and names `16 above the 16 allowed`; a new fact
+  pins the noise side — 12, 16, 12, 16, 18, 26, 26, 18 give halves of 14 and 22 and must pass, which they cannot at 8 — and
+  both replayed runs now carry the dispatches' own GDI numbers instead of a 12-to-18 band no run stayed inside. Seven
+  `ClimbCheckTests` facts green.
+- The handles tolerance stays 32, but the same draw says the handle side is the noisier one: a half of four over all three
+  runs' readings reaches 32 or more in one loop in twenty-eight, and 46355700477 alone, the run with the 862 attempt, reaches
+  36 at its ninetieth percentile. That is the next thing to look at if a dispatch goes red on handles.
+- 0.53.44.
+
+
 ### 2026-11-30 — The tolerance re-derived on the last-turn numbers, and a half made four
 
 - The first dispatch on the last-turn reading (46355700477) failed, and the failure is the finding: at attempt six the GDI
