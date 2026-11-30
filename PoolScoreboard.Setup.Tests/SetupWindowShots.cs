@@ -50,6 +50,9 @@ public sealed class SetupWindowShots
         var busyPath = Path.Combine(folder, "setup-busy.png");
         var donePath = Path.Combine(folder, "setup-done.png");
         var failedPath = Path.Combine(folder, "setup-failed.png");
+        var removingPath = Path.Combine(folder, "setup-removing.png");
+        var uninstalledPath = Path.Combine(folder, "setup-uninstalled.png");
+        var purgedPath = Path.Combine(folder, "setup-uninstalled-purged.png");
 
         // The message an operator really gets from an uninstall with the app open, so the picture is of the sentence
         // they would read rather than of a stand-in.
@@ -57,18 +60,46 @@ public sealed class SetupWindowShots
         var refusal = $"PoolScoreboard is running from {options.Directory}. Close it, then try again — it will not "
                       + "remove a copy that is in use.";
 
-        var (started, failed, done, installForm, busy) = UiThread.Invoke(
+        var (started, failed, done, installForm, busy, removing, uninstalled, purged) = UiThread.Invoke(
             () => (
                 Shot(new SetupWindow(options), null),
                 Shot(new SetupWindow(options), failedPath, window => window.ShowFailure(refusal)),
                 Shot(new SetupWindow(new SetupOptions()), donePath, window => window.ShowDone()),
                 Shot(new SetupWindow(new SetupOptions()), null),
-                Shot(new SetupWindow(new SetupOptions()), busyPath, window => window.ShowBusy("Installing PoolScoreboard…"))),
+                Shot(new SetupWindow(new SetupOptions()), busyPath, window => window.ShowBusy("Installing PoolScoreboard…")),
+                // The same window serves both jobs, so the removal has states of its own: the line it shows while the
+                // folder is being deleted, and the two ways it ends — with the saved data left in place, and purged.
+                Shot(new SetupWindow(options), removingPath, window => window.ShowBusy("Removing PoolScoreboard…")),
+                Shot(new SetupWindow(options), uninstalledPath, window => window.ShowDone()),
+                Shot(
+                    new SetupWindow(options),
+                    purgedPath,
+                    window =>
+                    {
+                        window.PurgeCheck.IsChecked = true;
+                        window.ShowDone();
+                    })),
             TimeSpan.FromSeconds(30));
 
         Assert.True(File.Exists(busyPath), $"the running install was not written to {busyPath}");
         Assert.True(File.Exists(donePath), $"the finished install was not written to {donePath}");
         Assert.True(File.Exists(failedPath), $"the failed uninstall was not written to {failedPath}");
+        Assert.True(File.Exists(removingPath), $"the running uninstall was not written to {removingPath}");
+        Assert.True(File.Exists(uninstalledPath), $"the finished uninstall was not written to {uninstalledPath}");
+        Assert.True(File.Exists(purgedPath), $"the purged uninstall was not written to {purgedPath}");
+
+        // Both removal states leave the form behind, as the finish of an install does — a render that never left the
+        // uninstall form would come out exactly as tall as it.
+        Assert.NotEqual(uninstalled.Height, started.Height);
+        Assert.True(
+            removing.Height > started.Height,
+            $"the running uninstall is {removing.Height} tall against the {started.Height} of the idle form, so nothing says what it is doing");
+
+        // And the two endings say different things — the app gone with the saved data left, and the app gone with it —
+        // so they cannot be one picture saved twice.
+        Assert.NotEqual(
+            new FileInfo(uninstalledPath).Length,
+            new FileInfo(purgedPath).Length);
 
         // The busy state is the form with its line under it, so it is the taller of the two: that line is the only
         // thing an operator has to go on while the copy runs.

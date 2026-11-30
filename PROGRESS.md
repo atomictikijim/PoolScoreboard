@@ -308,6 +308,19 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The setup's pictures cover every step of both jobs
+
+- The picture facts were missing the removal's own states, so the two endings an operator reads were never drawn: the
+  uninstall in progress (`Removing PoolScoreboard…`) and the finish — once with the saved settings, presets, icons and
+  history left in place and once with them purged. Nine PNGs now cover the install form, the running install, the
+  finished install, the uninstall form, the running uninstall, both endings and a failure, plus the focus ring.
+- Three assertions keep the new pictures honest: the running uninstall is taller than the idle form it started as, the
+  finish of an uninstall is not the height of that form, and the two endings differ in bytes so they cannot be one
+  picture saved twice.
+- Proved: `SETUP_SHOT_DIR=… dotnet test PoolScoreboard.Setup.Tests --filter SetupWindowShots` writes all nine and passes
+  its three facts; the whole Setup suite is green and the build has no warnings. 0.53.48.
+
+
 ### 2026-11-30 — Holding the pool still does not hold on the runner, so it is reverted
 
 - 0.53.46 warmed the thread pool to 44 and set its floor there so the handle reading would carry the same thread term
