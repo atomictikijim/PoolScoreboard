@@ -321,7 +321,9 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   work beside the pass/fail line — the same numbers the limits are set from, sampled on the runner rather than on one
   machine.
 - The loop's PowerShell was parsed with the same AST parser `ci.yml` uses for the `tools` scripts: 28 lines, no errors.
-  The YAML is otherwise checked by the dispatch below. 0.53.26.
+  The job was then dispatched by hand at `runs=2` (run 46329134758): green, both attempts' `wpf test thread:` tables in
+  the log and "The Controller suite passed 2 times in a row." at the end of the step. The scheduled trigger itself has not
+  fired yet — the cron is the one line nothing here can run. 0.53.26.
 
 
 ### 2026-11-30 — The exit-hook guard says one thing
