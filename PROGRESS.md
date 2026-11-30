@@ -308,6 +308,30 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The handle reading is the thread pool, so the pool is held still
+
+- The excursion is not a caller and not a fact. 46355700477's 862-handle attempt had no fact slower than its neighbours'
+  (its worst was 714 ms against a 319 ms median), and the facts finishing last differ every attempt because xunit's
+  collections interleave differently — the same suite ending on flag-picker facts in one attempt and settings-store facts
+  in the next.
+- It is not a property of the attempt either: mid-run and last-turn are uncorrelated within one attempt (616 then 862 in
+  46355700477 attempt 6; 868 then 815 in attempt 7), so nothing was becoming heavy — the count at the moment of reading
+  was.
+- What it is, measured where nothing else runs — the baseline, before the first fact: 19 threads starts at 409 to 413
+  handles, 20 at 413 to 438, 23 at 520, 27 at 601 to 653, 28 at 664. About twenty-six kernel handles a live thread, and
+  the thread count is not fixed: the suite blocks test threads on the one shared dispatcher for up to a turn, so the pool
+  injects threads on a schedule nobody chose — 18 at one turn, 41 at another, 61 to 67 here once warmed. Fifty to a
+  hundred and fifty handles between attempts is the pool's size, not the suite's leftovers.
+- So `WpfTestThread.HoldThePoolStill`, called from the module initializer before the exit hook is subscribed: sets the
+  pool's floor to `PoolThreads` (44) and warms it with that many blocking work items, so the threads exist, the floor
+  keeps them from retiring, and every attempt reads its count at the same thread term. `ThePoolIsHeldAtTheSizeTheCountIsReadAt`
+  holds both halves of that — the floor set, and the process really holding the threads — because a floor set is not a
+  thread created.
+- Proved locally: three runs, 313 facts green, 0 warnings, last-turn 911, 929 and 934 handles at 67, 66 and 68 threads —
+  23 apart where the dispatches were 99 to 159 — and mid-run 910 against last-turn 911 inside one run, where those two
+  used to differ by hundreds. The runner's own spread is the next dispatch's question. 0.53.46.
+
+
 ### 2026-11-30 — The handle tolerance moves to 56, because the noise cannot be thresholded
 
 - The same shuffle that gave GDI its 16 was run on the handle readings of all four dispatches that have the last-turn line

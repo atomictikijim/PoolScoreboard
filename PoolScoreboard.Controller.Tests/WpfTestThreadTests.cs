@@ -11,6 +11,29 @@ namespace PoolScoreboard.Controller.Tests;
 public sealed class WpfTestThreadTests
 {
     /// <summary>
+    /// The pool the handle count is read at has one size across attempts, which is the whole reason the count is
+    /// comparable: a thread is about twenty-six kernel handles, and the pool's size at any turn used to be whatever the
+    /// suite's blocking had made it — eighteen at one turn, forty-one at another, which reads as a hundred and fifty
+    /// handles of leak that no fact owns. The floor is what holds them, so it is the floor this asks about, and then
+    /// the process, because a floor set is not a thread created.
+    /// </summary>
+    [Fact]
+    public void ThePoolIsHeldAtTheSizeTheCountIsReadAt()
+    {
+        ThreadPool.GetMinThreads(out var worker, out _);
+
+        Assert.True(
+            worker >= WpfTestThread.PoolThreads,
+            $"the pool's floor is {worker} threads, below the {WpfTestThread.PoolThreads} the handle count is read at");
+
+        using var process = Process.GetCurrentProcess();
+
+        Assert.True(
+            process.Threads.Count >= WpfTestThread.PoolThreads,
+            $"the process holds {process.Threads.Count} threads, fewer than the {WpfTestThread.PoolThreads} the warm-up leaves it with, so the count is still read at whatever size the suite happened to make");
+    }
+
+    /// <summary>
     /// A fact that waits its turn is not blamed for the wait. Another piece of work holds the thread asleep, long
     /// enough that a deadline about the queue would trip, and the work asked for afterwards — with a deadline far
     /// shorter than its wait — still runs.
