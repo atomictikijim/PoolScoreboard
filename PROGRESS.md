@@ -308,6 +308,19 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The row's thread count gets its own guard
+
+- `TheWriterPrintsTheRunsTable` holds the handles row's end to `, threads (\d+|n/a) -> (\d+|n/a)`, because a count only
+  worth having is one the writer keeps printing: the fact already pinned the handle pair and the GDI pair, and the thread
+  pair was added to the row without anything reading it.
+- Mutation-proved both halves of the change this guards. Dropping the suffix fails with `Assert.Matches() Failure` and
+  restoring it passes. Setting `$HandleClimb` to 4 fails `ADriftOfTwelveARunIsCaughtOnTheEighth` (it wants attempts six and
+  seven still clear) and `TheConfirmationRunsHalvesAreTwelveApartAndStillPass`; the measured run's fact stays green under 4,
+  which is worth knowing rather than hiding — its sixty-six sits in the **first** half, so that run's difference is -7 and no
+  tolerance makes it a climb. The script is byte-identical to what was pushed, checked with `cmp` against the committed blob.
+  0.53.39.
+
+
 ### 2026-11-30 — The halves rule gets a test, and the row names the run's threads
 
 - `ClimbCheckTests` runs `tools/check-handle-climb.ps1` the way the stress job runs it — one attempt at a time against a

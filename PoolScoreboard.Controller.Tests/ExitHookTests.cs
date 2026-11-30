@@ -108,6 +108,10 @@ public sealed class ExitHookTests
         var resources = text.Split('\n').FirstOrDefault(entry => entry.Contains("handles ", StringComparison.Ordinal));
         Assert.NotNull(resources);
 
+        // And the thread count beside them: an attempt that ends sixty-six handles higher with no caller holding them is
+        // what extra threads would look like, so the row has to say how many the run started and ended with.
+        Assert.Matches(@", threads (\d+|n/a) -> (\d+|n/a)$", resources.TrimEnd());
+
         var counts = Regex.Match(resources, @"handles (\d+) -> (\d+)");
         Assert.True(counts.Success, $"the table's handle counts are not in the shape the run page shows: {resources}");
         Assert.True(
