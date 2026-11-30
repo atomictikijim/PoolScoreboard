@@ -70,7 +70,10 @@ jobs:
       - name: Name the assets
         shell: pwsh
         run: |
-          $version = '${{ github.ref_name }}'.Substring(1)
+          # The two downloads are named from VersionPrefix, which never carries the tag's suffix: v0.53.48-beta
+          # produces PoolScoreboard-Setup-0.53.48-win-x64.exe. The tag check above already proved the numbers agree,
+          # so dropping the suffix here is what makes the name this step looks for the one the build wrote.
+          $version = '${{ github.ref_name }}'.Substring(1) -replace '-.*$', ''
           $installer = "dist/PoolScoreboard-Setup-$version-win-x64.exe"
           $portable = "dist/PoolScoreboard-$version-win-x64.zip"
           foreach ($asset in @($installer, $portable)) {

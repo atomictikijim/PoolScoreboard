@@ -308,6 +308,20 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — A release tag names the file the build wrote, with its suffix dropped
+
+- The first tag for testers (v0.53.48-beta, run 46440369547) built, ran the suite and smoke-installed the setup — then
+  failed at "Name the assets" without uploading anything. The workflow took its version from the tag while
+  `tools/build-installer.ps1` takes it from `Directory.Build.props`: it looked for
+  `PoolScoreboard-Setup-0.53.48-beta-win-x64.exe` and the build had written
+  `PoolScoreboard-Setup-0.53.48-win-x64.exe`. Every tag the policy writes carries `-beta`, so every release would have
+  failed this way, and nothing had read the workflow to notice.
+- The version is now the tag without its `v` and without a suffix — the rule `tools/check-release-tag.ps1` already
+  applies — and `ReleaseNamingTests` compares the name the workflow uploads with the name the script writes, running
+  the workflow's own strip pattern rather than repeating it. Both downloads are compared, so a rename on either side
+  fails here rather than at upload time. 0.53.49.
+
+
 ### 2026-11-30 — The setup's pictures cover every step of both jobs
 
 - The picture facts were missing the removal's own states, so the two endings an operator reads were never drawn: the
