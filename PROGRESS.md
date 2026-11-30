@@ -308,6 +308,19 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The repaint claim is a fact, not a note
+
+- `ExitHookTests.RepaintingAWindowCostsTheProcessNothing` shows one window and paints it twice more, then reads the two
+  repaints out of the run's own table: each has to stay within 25 handles, which is the order of magnitude between a
+  repaint (measured 0 and 0) and what a first paint pays for the process's window and render target (about 250 and 70).
+- The smaller of the two is compared, because the suite runs its other classes in parallel and a single turn can catch a few
+  handles another class let go; a leak holds them in both.
+- This is the sentence that replaced a guess: "the big row is first-paint cost" is exactly what a real per-paint leak would
+  hide behind, so the reading is now something a red build can disagree with. Proved by opening 40 handles in each repaint —
+  "grew the process by 40 and 40 handles" — reverted and cmp-checked.
+- 304 Controller facts, 0 warnings. 0.53.32.
+
+
 ### 2026-11-30 — The first paint's handles are paid once, not by the fact that happened to be first
 
 - Asked whether the `+163` the flag picker showed on CI was a leak. Answered by a temporary `RenderCostProbe` in the

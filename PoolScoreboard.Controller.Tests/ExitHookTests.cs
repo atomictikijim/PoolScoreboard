@@ -1,6 +1,9 @@
 using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace PoolScoreboard.Controller.Tests;
 
@@ -153,6 +156,104 @@ public sealed class ExitHookTests
         {
             foreach (var handle in opened)
                 handle.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// How many handles a repaint of a window the run has already painted may add. The first paint of a process pays for its
+    /// window and its render target — measured at about 250 and 70 handles — and every paint after that came back at 0, 0
+    /// and 2. The bound is the order of magnitude between the two rather than the measurement: a per-paint leak of the first
+    /// paint's size fails here, and the few handles another class's window can hand back mid-turn do not.
+    /// </summary>
+    private const int RepaintGrowthLimit = 25;
+
+    /// <summary>
+    /// The other half of reading a big row: a repaint of a window the run has already shown costs the process nothing.
+    /// <para>
+    /// That is what makes a large number in the caller column first-paint cost rather than a leak — and it is exactly the
+    /// reading that would explain a real per-paint leak away, so the claim is held by a fact instead of by the note in the
+    /// log. Two repaints rather than one, because the suite runs its other classes in parallel and a single turn can catch
+    /// a few handles another class let go; a leak holds them in both, which is why the smaller of the two is compared.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public void RepaintingAWindowCostsTheProcessNothing()
+    {
+        const string Fact = nameof(RepaintingAWindowCostsTheProcessNothing);
+        const string Second = Fact + "-second";
+        const string Third = Fact + "-third";
+
+        var folder = Path.Combine(Path.GetTempPath(), "PoolScoreboard-tests", Guid.NewGuid().ToString("N"));
+        Window? painted = null;
+
+        Directory.CreateDirectory(folder);
+
+        try
+        {
+            WpfTestThread.InvokeWithin(
+                () =>
+                {
+                    painted = new Window
+                    {
+                        Width = 400,
+                        Height = 300,
+                        Background = Brushes.White,
+                        Content = new TextBlock { Text = "painted twice" },
+                    };
+
+                    painted.WindowStartupLocation = WindowStartupLocation.Manual;
+                    painted.ShowActivated = false;
+                    painted.ShowInTaskbar = false;
+                    painted.Left = -20000;
+                    painted.Top = -20000;
+                    painted.Show();
+                    painted.UpdateLayout();
+
+                    WindowImage.Save(painted, Path.Combine(folder, "first.png"));
+                },
+                WpfTestThread.WindowBudget,
+                Fact + "-first");
+
+            WpfTestThread.InvokeWithin(
+                () => WindowImage.Save(painted!, Path.Combine(folder, "second.png")),
+                WpfTestThread.WindowBudget,
+                Second);
+
+            WpfTestThread.InvokeWithin(
+                () => WindowImage.Save(painted!, Path.Combine(folder, "third.png")),
+                WpfTestThread.WindowBudget,
+                Third);
+
+            var written = new StringWriter();
+            WpfTestThread.WriteCallSummary(written);
+
+            var text = written.ToString();
+            var again = Deltas(RowFor(text, Second)).Handles;
+            var onceMore = Deltas(RowFor(text, Third)).Handles;
+
+            Assert.True(
+                Math.Min(again, onceMore) <= RepaintGrowthLimit,
+                $"repainting a window the run had already painted grew the process by {again} and {onceMore} handles, so a paint is holding handles of its own rather than the first paint paying for the process once");
+        }
+        finally
+        {
+            if (painted is not null)
+            {
+                try
+                {
+                    WpfTestThread.InvokeWithin(
+                        () => painted.Close(),
+                        WpfTestThread.WindowBudget,
+                        Fact + "-close");
+                }
+                catch (InvalidOperationException)
+                {
+                    // The window was already gone: a close that had nothing to close is not this fact's failure.
+                }
+            }
+
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
         }
     }
 

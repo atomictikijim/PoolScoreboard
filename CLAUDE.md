@@ -876,7 +876,10 @@ ends with its own two numbers — what its turns added, measured across each cal
 rows are ordered by handle growth, because the run total says the process grew and only the row says which fact grew it.
 A big number there is usually the fact that got there first rather than the fact that leaked: measured, the first window a
 process shows costs about 250 handles and the first render target about 70, while every window and paint after that is
-single digits — so the leak signature is several facts each paying a similar amount, not one row with the whole total. The wedge fact likewise asks
+single digits — so the leak signature is several facts each paying a similar amount, not one row with the whole total. That
+reading is held by a fact rather than a note: `RepaintingAWindowCostsTheProcessNothing` paints one window three times and
+requires both repaints to stay within 25 handles, so a per-paint leak fails instead of being explained away as first-paint
+cost. The wedge fact likewise asks
 the queue's state (the overrun work is still in flight) rather than timing the gap with a stopwatch. The work's name and start are one immutable record published through
 `Interlocked`, so a reader on another thread gets both or neither and no message can name one fact's work beside another's
 clock. And a reported wedge costs the grace, not the turn limit: the fact whose turn ran out records the work that held
