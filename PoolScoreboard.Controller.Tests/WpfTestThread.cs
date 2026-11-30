@@ -533,17 +533,6 @@ internal static class WpfTestThread
     /// </summary>
     internal const int MidRunCall = 100;
 
-    /// <summary>
-    /// The thread count the run's handle reading is taken at. Measured over five dispatches, an attempt that began with
-    /// nineteen threads began at 409 to 413 handles and one that began with twenty-seven began at 601 to 653 — about
-    /// twenty-six kernel handles a thread, before a single fact had run — and the pool's own size at any reading was
-    /// whatever the suite's blocking had made it: eighteen at one turn, forty-one at another. That is the whole of the
-    /// fifty to a hundred and fifty handles one attempt lands away from its neighbours, and it is not a leak, so the
-    /// pool is filled to one size before the first fact runs. The reading then carries the same thread term in every
-    /// attempt, and what moves across the loop is what the facts left behind, which is what the climb check asks about.
-    /// </summary>
-    internal const int PoolThreads = 44;
-
     /// <summary>How many handles, GDI objects and threads this process is holding.</summary>
     internal readonly record struct ProcessResources(int Handles, int GdiObjects, int Threads);
 
@@ -731,38 +720,7 @@ internal static class WpfTestThread
     [ModuleInitializer]
     internal static void ReportCallsAtExit()
     {
-        HoldThePoolStill();
         AppDomain.CurrentDomain.ProcessExit += WriteCallSummaryAtExit;
-    }
-
-    /// <summary>
-    /// Fills the thread pool to <see cref="PoolThreads" /> and leaves it there, so the count this run reports has the
-    /// same thread term as the attempt before it. The floor is what keeps the threads: a pool that warms up on demand
-    /// retires what it grew once the suite stops blocking, which is exactly the drift the reading was picking up.
-    /// <para>
-    /// Bounded at both ends, because a diagnostic that can hang the suite it measures is worse than the number it was
-    /// bought for: the work items wait on one event that is set whether or not all of them started.
-    /// </para>
-    /// </summary>
-    private static void HoldThePoolStill()
-    {
-        ThreadPool.GetMinThreads(out var worker, out var completion);
-
-        if (worker < PoolThreads)
-            ThreadPool.SetMinThreads(PoolThreads, Math.Max(completion, PoolThreads));
-
-        using var release = new ManualResetEventSlim();
-        using var started = new CountdownEvent(PoolThreads);
-
-        for (var i = 0; i < PoolThreads; i++)
-            ThreadPool.QueueUserWorkItem(_ =>
-            {
-                started.Signal();
-                release.Wait(TimeSpan.FromSeconds(30));
-            });
-
-        started.Wait(TimeSpan.FromSeconds(15));
-        release.Set();
     }
 
     /// <summary>

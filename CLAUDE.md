@@ -892,13 +892,7 @@ say no caller holds it — and under it `mid-run at call 100: handles 903 (+488)
 reading taken at the end of the hundredth turn (`WpfTestThread.MidRunCall`, three-fifths of the suite's 165 calls), which
 is the one comparison the exit count cannot make: an attempt that ends high because something was left behind is high
 here too, and one that ends high because the host released less on its way out is not. A run that never reached the
-hundredth call says so rather than reporting a zero. The count's dominant term is the thread pool's own size — about
-twenty-six kernel handles a live thread, measured before the first fact ran: 19 threads at 409 to 413 handles, 23 at 520,
-27 at 601 to 653 — and the pool's size is otherwise whatever the suite's blocking made it, 18 threads at one turn and 41 at
-another, which is the fifty to a hundred and fifty handles one attempt lands away from its neighbours. So the module
-initializer fills the pool to `PoolThreads` (44) before the exit hook is subscribed and holds it there with a floor, and
-`ThePoolIsHeldAtTheSizeTheCountIsReadAt` holds the floor and the threads it leaves; the reading then measures what the
-facts left behind, which is what the climb check is asking. Below it sits `before shutdown: handles 752 (+333), GDI objects 12,
+hundredth call says so rather than reporting a zero. Below it sits `before shutdown: handles 752 (+333), GDI objects 12,
 threads 34`, which every turn rewrites so the survivor is the last turn's: the count immediately before the host starts
 shutting down is the third reading the exit hook's own count is told apart by — mid-run differs from it means a fact was
 still finishing, it differs from the exit count means the difference happened after the hook began — because a window or a bitmap a fact forgets to release

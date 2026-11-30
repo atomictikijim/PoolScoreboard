@@ -308,6 +308,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — Holding the pool still does not hold on the runner, so it is reverted
+
+- 0.53.46 warmed the thread pool to 44 and set its floor there so the handle reading would carry the same thread term
+  every attempt. The dispatch (46434010419) failed on the guard written for exactly this: "the process holds 38 threads,
+  fewer than the 44 the warm-up leaves it with". The runner began the attempt at 61 threads and ended it at 38, so a
+  minimum does not keep idle pool threads there even though it does on this machine (67, 66, 68 threads across three local
+  runs, 23 handles apart). The local measurement was true and the general claim was not.
+- The cause it was aimed at still stands, and is why no tolerance moved: the count carries about twenty-six kernel handles
+  a live thread (measured before the first fact: 19 threads at 409 to 413 handles, 23 at 520, 27 at 601 to 653), the
+  pool's size at a reading is whatever the suite's blocking made it, and at a fixed thread count the readings still
+  differ by up to 55. Shuffled from the runs' own pairs, `handles - 26 x threads` is worse than the raw count (9.1% of
+  no-drift loops trip at 32 against 9.5%), and a joint rule that only counts a climb when the threads did not move takes
+  it to 3.6% — an improvement, not the one in a thousand that would let 32 see a twelve-a-run drift again.
+- So the harness is back to 0.53.45 and the tolerance stays at 56. What would change it is a reading taken where nothing
+  the suite started is still alive — the exit hook reads during teardown and gives back 14 to 43 — which is a different
+  measurement rather than a different threshold. 0.53.47.
+
+
 ### 2026-11-30 — The handle reading is the thread pool, so the pool is held still
 
 - The excursion is not a caller and not a fact. 46355700477's 862-handle attempt had no fact slower than its neighbours'
