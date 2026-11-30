@@ -9,9 +9,9 @@
 # parsing) each measured zero. A rule comparing single attempts therefore has to clear a spike that means nothing, and at
 # 96 it went blind in the other direction: a drift of twelve a run only trips on the tenth attempt, which eight never reach.
 #
-# Halves do not have that problem. A single spike of 66 moves a median by 0; a drift of twelve a run moves the two halves'
-# medians 48 apart, which trips at the eighth attempt. On the two eight-attempt runs measured here the halves came out 7
-# apart and 12 apart, so 48 clears both by a wide margin.
+# Halves do not have that problem: a single spike of 66 moves a median by 0. On the four eight-attempt dispatches measured
+# on the last-turn reading the halves came out 7, 12, 8 and 18 handles apart, and a drift of fourteen a run moves them 56
+# apart, which is where the allowance sits - see below for why it is not the 32 the observed gaps alone would suggest.
 #
 # Each attempt is a fresh test host, which is worth saying: what can climb from one attempt to the next is what outlives a
 # run - a leftover host holding its port and its windows, a temp folder filling, a machine-level handle table - and that
@@ -26,16 +26,26 @@ param(
     [string]$VerdictFile
 )
 
-# A climb is a second half whose median is this far above the first half's, taken from the dispatches that have run since
-# the check moved to the last-turn reading: the complete halves came out 7 apart, 12 apart, 8 apart and 18 apart, so 32
-# clears the widest of those with headroom while a drift of nine a run still moves the medians 36 apart and trips.
+# A climb is a second half whose median is this far above the first half's. The four dispatches on the last-turn reading
+# put their complete halves 7, 12, 8 and 18 handles apart, which is what 32 was derived from - and four draws is what the
+# 32 understated: shuffle each run's own eight readings and take the halves again, and a no-drift loop moved 32 or more
+# apart in 4.7 loops in a hundred over the four runs, one in eight on 46355700477 and one in five on 46427612534. A rule
+# that fails a green suite one dispatch in twenty-one is worse than no rule, because the red gets read as noise and the
+# next real climb with it.
 #
-# GDI gets the same headroom over a wider reading of its noise, because three dispatches are the sample that said 7, 12 and
-# 8 for handles before a fourth said 18: its complete halves came out 1, 1 and 4 apart, but one run's readings swing from
-# 12 objects to 30, and a half of four drawn from those eight moved 9 apart in one loop in twenty with no drift in it at
-# all - where the 8 tripped a loop in eleven. Sixteen is the same 1.8x over that 9 that 32 is over 18, it trips in one loop
-# in a thousand, and a leak of four objects a run still moves the halves 16 apart on the eighth attempt.
-$HandleClimb = 32
+# The noise is not a thread count that pinning could hold still: at a fixed thread count the readings still differ by up
+# to 55 (795 and 850 at 38 on 46357139017), and regressing handles on threads over the 32 attempts gives 13.7 a thread
+# with R2 0.58 and a residual spread of -57 to 58, which is no tighter. So the band moves instead. The 95th percentile of
+# the shuffle is 30, and 56 is the same 1.8x headroom over it that 16 GDI objects is over 9 - one loop in 91 over the
+# four runs, one in twelve on the worst of them. What it costs is stated where it is paid: 56 is four times a drift of
+# fourteen a run, so a twelve-a-run leak now climbs under the line, where 32 could see twelve and 80 would not false-alarm
+# on the worst loop. No threshold does both, and a check that cannot be trusted to be quiet is the one that gets ignored.
+#
+# GDI gets the same headroom, measured the same way: its complete halves came out 1, 1 and 4 apart, but one run's readings
+# swing from 12 objects to 30, and a half of four drawn from those eight moved 9 apart in one loop in twenty with no drift
+# in it at all - where an 8 tripped a loop in eleven. Sixteen is the same 1.8x over that 9 that 56 is over 30, it trips in
+# one loop in a thousand, and a leak of four objects a run still moves the halves 16 apart on the eighth attempt.
+$HandleClimb = 56
 $GdiClimb = 16
 
 # How many attempts each half needs before there is a verdict at all. Four, not three: a half of three attempts was what

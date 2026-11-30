@@ -867,12 +867,13 @@ is the half that can be run. Deleting that one line would otherwise leave every 
 the hook writes it to the file `QUEUE_SUMMARY` names (`ci.yml` sets that to an absolute path for its Test step — the test
 host's working directory is its own output folder, so a relative name lands in `bin/` and the step finds nothing — and a
 follow-up step appends it to `$GITHUB_STEP_SUMMARY`), and the stress job names one file per attempt, fails the job when the loop's second half ends higher than its first
-(`tools/check-handle-climb.ps1` compares the medians of the two halves at the last-turn reading — 32 handles or 16 GDI objects
-apart, on halves of four attempts each, so the verdict lands on the eighth — the GDI allowance is the same 1.8x headroom over
-the 9 objects a half of four swung on readings that span 12 to 30, because a 1-to-4-apart sample of three dispatches
-understates the noise the way 7-to-12 did for handles — because a single attempt can carry a
-sixty-six-handle spike that belongs to no caller while a drift of nine a run moves the halves' medians thirty-six apart, so
-the number that ignores the spike still catches the drift. A half of three was too few: it turned a dispatch red on numbers
+(`tools/check-handle-climb.ps1` compares the medians of the two halves at the last-turn reading — 56 handles or 16 GDI objects
+apart, on halves of four attempts each, so the verdict lands on the eighth — both allowances are 1.8x the 95th percentile of
+the noise the readings themselves produce: 30 handles, from a half of four drawn from each dispatch's own eight, and 9 GDI
+objects from readings that span 12 to 30, because a sample of four dispatches understates the noise the way 7-to-12 did for
+handles and a 1-to-4-apart one did for GDI — because a single attempt can carry a
+sixty-six-handle spike that belongs to no caller while a drift of fourteen a run moves the halves' medians fifty-six apart,
+so the number that ignores the spike still catches the drift. A half of three was too few: it turned a dispatch red on numbers
 that finished level, 16 against 24 with three in each half and 19 against 18 with four. It reads the count
 the last turn left rather than the one the exit hook prints, because that one is taken mid-teardown: measured, the shutdown
 gives back 14 handles in a host that showed nothing at all and up to 43 in a full suite, always downwards and not
@@ -880,7 +881,7 @@ proportional to the GDI objects or threads that leave with it, so comparing it c
 had got — the exit count stays on the page beside it as the diagnostic it is, and a summary with no last-turn reading, or
 one that says `not taken`, is reported rather than compared) and writes
 its verdict onto the page under the handles row it is about — and `ClimbCheckTests` holds that script to both real
-runs, a drift of twelve a run, a GDI drift and the four ways a summary arrives without a number, because the one
+runs, a drift of fourteen a run, a GDI drift, a loop's own excursions and the four ways a summary arrives without a number, because the one
 decision this loop makes was a pattern that once read every count as zero and passed — and puts that attempt's two numbers — its
 slowest wait and slowest work against the limits — on the page, because eight whole tables is a wall of text nobody reads
 and the numbers are only worth recording if they are looked at. The table's second row is the process rather than the

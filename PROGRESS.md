@@ -308,6 +308,27 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The handle tolerance moves to 56, because the noise cannot be thresholded
+
+- The same shuffle that gave GDI its 16 was run on the handle readings of all four dispatches that have the last-turn line
+  (46352493229, 46355700477, 46357139017 and 46427612534): drawing a half of four from each run's own eight, a no-drift loop
+  moved 32 or more apart in 4.7 loops in a hundred over the four runs — one in eight on 46355700477 and one in five on
+  46427612534. A check that reds a green suite one dispatch in twenty-one is worse than none, because the red is read as
+  noise and the next real climb is read with it.
+- Not the thread count. Regressing handles on threads over the 32 attempts gives 13.7 a thread, R2 0.58, residual spread
+  -57 to 58 — and at a fixed thread count the readings still differ by up to 55 (795 and 850 at 38 on 46357139017), so
+  pinning the pool would not have made 32 safe.
+- So the band moves, by the rule GDI was given: the 95th percentile of that shuffle is 30, and 56 is the same 1.8x headroom
+  over it that 16 GDI objects is over 9 — one loop in 91 over the four runs, one in twelve on the worst of them.
+- What it costs, stated where it is paid: 56 is four times a drift of fourteen a run, so a twelve-a-run leak now climbs under
+  the line. The runner's noise is too wide to separate twelve; 80 would not false-alarm on the worst loop but would see only
+  a twenty-a-run drift. No threshold does both, and the sensitivity was given up rather than the quiet.
+- Proved: `ADriftOfFourteenARunIsCaughtOnTheEighth` replaces the twelve-a-run fact and names `56 above the 56 allowed`; a new
+  fact replays 46427612534's own counts with its two excursions (638 and 707) in the first half, where the medians are 51
+  apart with nothing climbing and must pass. Set to 32 the excursion fact fails; set to 80 the drift fact fails; 56 passes
+  both. Eight `ClimbCheckTests` facts green. 0.53.45.
+
+
 ### 2026-11-30 — The GDI tolerance re-derived on the same last-turn numbers
 
 - The check's GDI half was still at 8, and the last-turn readings it now compares span 12 objects to 30 inside a single

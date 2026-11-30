@@ -14,7 +14,7 @@ namespace PoolScoreboard.Controller.Tests;
 /// attempt earns.
 /// <para>
 /// The runs are the runner's own: 750, 762, 758, 824, 746, 753, 764 and 753 handles, whose fourth attempt is sixty-six
-/// above the one before it and belongs to no caller. Under the halves rule that spike is invisible and a drift of twelve a
+/// above the one before it and belongs to no caller. Under the halves rule that spike is invisible and a drift of fourteen a
 /// run is not, which is the trade these facts hold in place from both sides.
 /// </para>
 /// </summary>
@@ -104,7 +104,7 @@ public sealed class ClimbCheckTests : IDisposable
 
     /// <summary>
     /// The second run, whose halves are twelve apart rather than seven: still inside the tolerance, which is what makes
-    /// forty-eight a number taken from the runner rather than a guess below its noise.
+    /// fifty-six a number taken from the runner rather than a guess below its noise.
     /// </summary>
     [Fact]
     public void TheConfirmationRunsHalvesAreTwelveApartAndStillPass()
@@ -118,22 +118,39 @@ public sealed class ClimbCheckTests : IDisposable
     }
 
     /// <summary>
-    /// What the old rule could not see: twelve handles a run reaches only +84 by the eighth attempt, so a per-attempt
-    /// tolerance of 96 never complained inside a run of eight. The halves rule moves the medians forty-eight apart, which
-    /// is the tolerance exactly, and the check fails on the eighth attempt naming both numbers.
+    /// What the old rule could not see, at the size that is still worth seeing: fourteen handles a run moves the medians
+    /// fifty-six apart, which is the tolerance exactly, and the check fails on the eighth attempt naming both numbers. A
+    /// drift of twelve is deliberate here rather than an oversight: it now climbs under the line, because the runner's own
+    /// no-drift loops move the halves that far (see the fact below) - the noise is too wide to separate twelve from it.
     /// </summary>
     [Fact]
-    public void ADriftOfTwelveARunIsCaughtOnTheEighth()
+    public void ADriftOfFourteenARunIsCaughtOnTheEighth()
     {
         var outcomes = Replay(
-            [.. Enumerable.Range(0, Attempts).Select(index => 900 + (12 * index))],
+            [.. Enumerable.Range(0, Attempts).Select(index => 900 + (14 * index))],
             [.. Enumerable.Repeat(14, Attempts)]);
 
         // Nothing is judged before the last attempt, which is where the two complete halves exist.
         Assert.StartsWith("no verdict yet:", outcomes[6].Verdict, StringComparison.Ordinal);
 
         Assert.Equal(1, outcomes[7].ExitCode);
-        Assert.Contains("48 above the 32 allowed", outcomes[7].Verdict, StringComparison.Ordinal);
+        Assert.Contains("56 above the 56 allowed", outcomes[7].Verdict, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// And the reading that says the old 32 was a coin toss: 46427612534's own last-turn counts, two of which are the
+    /// excursions that dispatch carried (638 and 707 against a pack around 790). Reordered so the excursions fall in the
+    /// first half, the medians are 51 apart with nothing climbing at all - a red dispatch on a green suite at 32, which is
+    /// the false alarm fifty-six is for.
+    /// </summary>
+    [Fact]
+    public void ALoopsOwnExcursionsLandInsideFiftySix()
+    {
+        var outcomes = Replay([638, 707, 780, 786, 783, 795, 797, 794], [.. Enumerable.Repeat(16, Attempts)]);
+
+        Assert.Equal(0, outcomes[Attempts - 1].ExitCode);
+        Assert.StartsWith("no climb: last turn handles", outcomes[Attempts - 1].Verdict, StringComparison.Ordinal);
+        Assert.Contains("handles 743.5 and 794.5", outcomes[Attempts - 1].Verdict, StringComparison.Ordinal);
     }
 
     /// <summary>
