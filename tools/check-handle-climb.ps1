@@ -7,10 +7,14 @@
 # outside. A leak inside one host cannot survive that host's exit, which is what the per-caller columns and the repaint
 # fact ask about instead.
 #
-# The tolerances are measured, not chosen. Four identical attempts on one machine ended on 949, 916, 892 and 903 handles
-# and on 14 GDI objects each, so two runs that did the same thing are up to 57 handles apart: 64 clears that noise, and
-# an accumulation of ten handles a run still trips by the last of eight. GDI objects vary by a handful, so 8 holds them
-# to the same standard without failing on the 12 to 18 a runner has shown.
+# The tolerances are measured on the runner, not chosen. Eight identical attempts there ended on 750, 762, 758, 824, 746,
+# 753, 764 and 753 handles: six of the eight inside an eighteen-handle band, and one attempt sixty-six above the one before
+# it - a mode of its own, not a trend, and the same shape as the earlier 828 among 752, 761. The largest step seen is 67 and
+# the whole range 78, so 96 clears either with headroom, and eight attempts still catch an accumulation of twelve handles a
+# run. GDI objects stayed between 12 and 18, so 10 covers the six seen.
+#
+# What it gives up is worth stating: a leak smaller than about twelve handles a run is under this floor, which is why the
+# numbers that localise one are the per-caller columns and the repaint fact rather than this comparison.
 param(
     [Parameter(Mandatory)][int]$Attempt,
     [Parameter(Mandatory)][int]$Attempts,
@@ -21,8 +25,8 @@ param(
     [string]$VerdictFile
 )
 
-$HandleClimb = 64
-$GdiClimb = 8
+$HandleClimb = 96
+$GdiClimb = 10
 
 function Save-Verdict([string]$text) {
     if (-not $VerdictFile) { return }

@@ -867,8 +867,9 @@ is the half that can be run. Deleting that one line would otherwise leave every 
 the hook writes it to the file `QUEUE_SUMMARY` names (`ci.yml` sets that to an absolute path for its Test step — the test
 host's working directory is its own output folder, so a relative name lands in `bin/` and the step finds nothing — and a
 follow-up step appends it to `$GITHUB_STEP_SUMMARY`), and the stress job names one file per attempt, fails the job when an attempt's end counts climb past the measured spread
-of the attempts before it (`tools/check-handle-climb.ps1`: 64 handles or 8 GDI objects, from four identical attempts 57
-apart, because comparing each attempt with the last and with the first is what catches both a jump and a drift) and writes
+of the attempts before it (`tools/check-handle-climb.ps1`: 96 handles or 10 GDI objects, from eight identical attempts on the runner whose widest
+range was 78 and largest step 67, because comparing each attempt with the last and with the first is what catches both a
+jump and a drift) and writes
 its verdict onto the page under the handles row it is about, and puts that attempt's two numbers — its
 slowest wait and slowest work against the limits — on the page, because eight whole tables is a wall of text nobody reads
 and the numbers are only worth recording if they are looked at. The table's second row is the process rather than the

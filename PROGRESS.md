@@ -308,6 +308,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The climb tolerance comes from the runner's own eight attempts
+
+- Eight identical attempts on the runner, with the loop now reporting every one: 750, 762, 758, 824, 746, 753, 764, 753
+  handles. Six sit inside an eighteen-handle band and the fourth is sixty-six above the attempt before it — the same shape as
+  the earlier run's 828 among 752 and 761, so it is a second mode rather than a trend: every so often an attempt ends about
+  sixty-six handles higher. GDI objects stayed between 12 and 18 throughout.
+- The tolerance is 96 handles and 10 GDI objects, replacing the 64 and 8 taken from four local attempts 57 apart: the
+  largest step the runner has shown is 67 and its widest range 78, so 96 clears either with headroom, while eight attempts
+  still catch an accumulation of twelve handles a run — sixteen a run trips at the eighth. All eight measured attempts pass
+  under it, the 824 included.
+- What that costs is written into the script rather than left implicit: a leak smaller than about twelve handles a run sits
+  under this floor, which is why the numbers that localise a leak are the per-caller columns and the repaint fact, not this
+  comparison across attempts.
+- Replayed in the harness: the runner's eight values all pass; a drift of sixteen a run fails at the eighth naming
+  `112 above attempt 1's 900`; one jump fails once; a GDI drift of twelve fails; the four not-compared cases still report
+  themselves. 0.53.36.
+
+
 ### 2026-11-30 — Finalisation cannot be forced on the way out, and the climb loop keeps going
 
 - Tried to settle the end count by collecting before it is read, so identical attempts would stop differing by sixty

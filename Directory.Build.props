@@ -7,7 +7,7 @@
     published app and both libraries agree. Bump it in the commit that earns it.
   -->
   <PropertyGroup>
-    <VersionPrefix>0.53.35</VersionPrefix>
+    <VersionPrefix>0.53.36</VersionPrefix>
   </PropertyGroup>
 
 </Project>
