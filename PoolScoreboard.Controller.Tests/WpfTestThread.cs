@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Windows;
@@ -534,23 +535,40 @@ internal static class WpfTestThread
     /// Writes the run's tally when the test host ends. A module initializer rather than a fixture, because the numbers
     /// are the process's: xunit has no assembly-level hook here, and the run's own output is the one place a CI log can
     /// carry them. Printing nothing when no call was made keeps a filtered run of another suite quiet.
+    /// <para>
+    /// The subscription is one line in a method nothing in this process ever calls, so deleting it would leave every
+    /// fact green and CI silent. <see cref="ExitHookTests" /> reads this body to hold the line there, and asks the writer
+    /// below what it writes.
+    /// </para>
     /// </summary>
     [ModuleInitializer]
-    internal static void ReportCallsAtExit() =>
-        AppDomain.CurrentDomain.ProcessExit += (_, _) =>
-        {
-            try
-            {
-                var summary = CallSummary();
+    internal static void ReportCallsAtExit()
+    {
+        AppDomain.CurrentDomain.ProcessExit += WriteCallSummaryAtExit;
+    }
 
-                if (summary.Length > 0)
-                    Console.WriteLine(summary);
-            }
-            catch
-            {
-                // The host is already on its way out; a diagnostic is not worth an unhandled exception on the way.
-            }
-        };
+    /// <summary>The handler the runtime calls once, on the way out; nothing here invokes it before then.</summary>
+    private static void WriteCallSummaryAtExit(object? sender, EventArgs e)
+    {
+        try
+        {
+            WriteCallSummary(Console.Out);
+        }
+        catch
+        {
+            // The host is already on its way out; a diagnostic is not worth an unhandled exception on the way.
+        }
+    }
+
+    /// <summary>What the exit handler carries: the table, or nothing at all when no call was made, so a filtered run of
+    /// another suite writes no header.</summary>
+    internal static void WriteCallSummary(TextWriter output)
+    {
+        var summary = CallSummary();
+
+        if (summary.Length > 0)
+            output.WriteLine(summary);
+    }
 
     /// <summary>
     /// Queued behind everything else at Background priority, so anything a fact left waits in front of it. Nothing here

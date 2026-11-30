@@ -308,6 +308,20 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The line that prints the numbers at exit is guarded
+
+- The exit hook is one line in a `[ModuleInitializer]` method that nothing in the process ever calls, so deleting it left
+  every fact green and CI silent — the summary is the point of the instrumentation, and nothing was testing it. The
+  initializer now subscribes a named handler, and `ExitHookTests` reads that method's own body (found by the attribute,
+  so a rename cannot retire the guard) for `AppDomain.CurrentDomain.ProcessExit += WriteCallSummaryAtExit`.
+- The half that can be run is asked separately: `WriteCallSummary(TextWriter)` is what the handler carries, and
+  `TheWriterPrintsTheRunsTable` makes one call, writes the table to a `StringWriter` and holds the header, its own row and
+  the checks line. A `TextWriter` parameter rather than a redirected `Console.Out`, which is process-wide and would
+  swallow the output of every fact running beside it.
+- Proved three ways, each reverted and cmp-checked: deleting the subscription line fails the guard, removing the attribute
+  fails it on "no [ModuleInitializer]", and making the writer write nothing fails the writer test. 0.53.24.
+
+
 ### 2026-11-30 — The queue's numbers are printed at the end of a run
 
 - `WpfTestThread` now tallies every caller: calls, total and longest queue wait, total and longest time inside the

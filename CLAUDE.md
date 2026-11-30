@@ -860,7 +860,10 @@ A log therefore says whether the twenty-second stall limit and the hundred-and-t
 machine the suite runs on, and whether the leftover check is excusing work often enough to be decorative;
 `TheCallSummaryReportsTheFactsWaitWorkAndCheck` holds the tally to a call that really queued behind a hundred milliseconds
 of another fact's work and one that really slept, so an instrument that quietly records nothing fails instead of printing
-zeros nobody reads. The wedge fact likewise asks
+zeros nobody reads. The hook that prints it is guarded too, because it is one line in a method nothing in the process
+calls: `ExitHookTests` reads the `[ModuleInitializer]` method's own body for the `ProcessExit` subscription — found by
+its attribute, so a rename does not retire the guard — and asks the writer it hands the runtime to print the table, which
+is the half that can be run. Deleting that one line would otherwise leave every fact green and CI silent. The wedge fact likewise asks
 the queue's state (the overrun work is still in flight) rather than timing the gap with a stopwatch. The work's name and start are one immutable record published through
 `Interlocked`, so a reader on another thread gets both or neither and no message can name one fact's work beside another's
 clock. And a reported wedge costs the grace, not the turn limit: the fact whose turn ran out records the work that held
