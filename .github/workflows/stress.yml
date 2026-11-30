@@ -77,8 +77,9 @@ jobs:
             Write-Host "::group::Controller suite, run $i of $runs"
 
             # The host writes the run's own queue table to the file this names, so every attempt leaves its numbers
-            # behind beside its results folder.
-            $summaryFile = "TestResults/run-$i/queue-summary.md"
+            # behind beside its results folder. Absolute on purpose: a test host's working directory is its own output
+            # folder, so a relative name would land in bin/ where this loop never looks.
+            $summaryFile = Join-Path $env:GITHUB_WORKSPACE "TestResults/run-$i/queue-summary.md"
             $env:QUEUE_SUMMARY = $summaryFile
 
             dotnet test PoolScoreboard.Controller.Tests/PoolScoreboard.Controller.Tests.csproj `

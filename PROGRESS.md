@@ -311,11 +311,14 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 ### 2026-11-30 — The queue's numbers go on the run page
 
 - The exit hook also writes its table to the file `QUEUE_SUMMARY` names, creating the folder if it has to. `ci.yml` sets
-  that to `queue-summary.md` for the Test step, and a new `always()` step appends it to `$GITHUB_STEP_SUMMARY` as a fenced
-  block under "The WPF test thread" — the slowest wait and the slowest work on the run's own page rather than at line 900
-  of a green log. A host killed by the hang timeout writes nothing, which the step reports as a message rather than a
-  failure, so it cannot bury the failure it exists to explain.
-- `stress.yml` names one file per attempt (`TestResults/run-$i/queue-summary.md`) and puts that attempt's first two lines
+  that to an absolute path under the workspace for the Test step, and a new `always()` step appends it to
+  `$GITHUB_STEP_SUMMARY` as a fenced block under "The WPF test thread" — the slowest wait and the slowest work on the
+  run's own page rather than at line 900 of a green log. A host killed by the hang timeout writes nothing, which the step
+  reports as a message rather than a failure, so it cannot bury the failure it exists to explain.
+- The path has to be absolute, and the first version was not: a test host's working directory is its own output folder, so
+  `queue-summary.md` landed in `bin/Release/net8.0-windows/` and the step reported "no queue summary was written" on a
+  green run. The dispatched stress run said so in its log, which is why the absolute path is now both used and commented.
+- `stress.yml` names one file per attempt (`$GITHUB_WORKSPACE/TestResults/run-$i/queue-summary.md`) and puts that attempt's first two lines
   — counts, then slowest wait and work against the limits — on the page under "Attempt N of M", with the same two lines
   echoed to the log. Eight whole tables is a wall of text nobody reads, so the full table stays in that attempt's log and
   results folder.

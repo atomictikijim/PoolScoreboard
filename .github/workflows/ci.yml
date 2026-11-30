@@ -75,7 +75,10 @@ jobs:
       - name: Test
         env:
           # The test host writes the queue table it prints to this file, so the step below can put it on the run page.
-          QUEUE_SUMMARY: queue-summary.md
+          # Absolute on purpose: a test host's working directory is its own output folder, so a relative name landed in
+          # `bin/Release/net8.0-windows/` where no later step looks — the first version of this did exactly that, and the
+          # step below reported "no queue summary was written" on a green run.
+          QUEUE_SUMMARY: ${{ github.workspace }}/queue-summary.md
         run: >
           dotnet test PoolScoreboard.sln --configuration Release --no-build
           --logger "console;verbosity=normal"
@@ -88,12 +91,14 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          if (-not (Test-Path 'queue-summary.md')) {
+          $summary = Join-Path $env:GITHUB_WORKSPACE 'queue-summary.md'
+
+          if (-not (Test-Path $summary)) {
             Write-Host 'No queue summary was written: no test reached the shared thread, or the host was killed.'
             exit 0
           }
 
-          $lines = Get-Content 'queue-summary.md'
+          $lines = Get-Content $summary
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '## The WPF test thread'
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```'
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $lines
