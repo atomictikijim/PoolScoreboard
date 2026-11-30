@@ -38,6 +38,43 @@ public sealed class ExitHookTests
             "AppDomain.CurrentDomain.ProcessExit += WriteCallSummaryAtExit",
             body,
             StringComparison.Ordinal);
+
+        // And the branch the CI job depends on: the table it wants on the run page is written to a file the environment
+        // names, so deleting that branch would empty the page while every fact here stayed green.
+        var handler = source.IndexOf("WriteCallSummaryAtExit(object? sender", StringComparison.Ordinal);
+        Assert.True(handler >= 0, "WpfTestThread has no WriteCallSummaryAtExit(object?, EventArgs) for the exit hook to name");
+
+        Assert.Contains(
+            "Environment.GetEnvironmentVariable(SummaryFileVariable)",
+            BodyAfter(source, handler),
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The file half, run: the table is written where the job named it, in a folder that may not exist yet, so the run
+    /// page has the same numbers the log does.
+    /// </summary>
+    [Fact]
+    public void TheSummaryIsWrittenToTheFileTheJobNames()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "PoolScoreboard-tests", Guid.NewGuid().ToString("N"));
+        var path = Path.Combine(folder, "queue-summary.md");
+
+        try
+        {
+            WpfTestThread.InvokeWithin(() => true, TimeSpan.FromSeconds(20));
+            WpfTestThread.WriteCallSummaryFile(path);
+
+            var written = File.ReadAllText(path);
+
+            Assert.Contains("wpf test thread:", written, StringComparison.Ordinal);
+            Assert.Contains(nameof(TheSummaryIsWrittenToTheFileTheJobNames), written, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
+        }
     }
 
     /// <summary>

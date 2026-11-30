@@ -547,17 +547,42 @@ internal static class WpfTestThread
         AppDomain.CurrentDomain.ProcessExit += WriteCallSummaryAtExit;
     }
 
+    /// <summary>
+    /// The variable a CI job sets to name a file for the table, so the run page can show the numbers instead of the log
+    /// at line 900. Named like the LOOK shots' `LOOK_SHOT_DIR`: a plain name the workflow sets per step.
+    /// </summary>
+    internal const string SummaryFileVariable = "QUEUE_SUMMARY";
+
     /// <summary>The handler the runtime calls once, on the way out; nothing here invokes it before then.</summary>
     private static void WriteCallSummaryAtExit(object? sender, EventArgs e)
     {
         try
         {
+            // The file first: the console is the one that can be closed already, and a table nobody can see is worth less
+            // than one the run page still gets.
+            if (Environment.GetEnvironmentVariable(SummaryFileVariable) is { Length: > 0 } path)
+                WriteCallSummaryFile(path);
+
             WriteCallSummary(Console.Out);
         }
         catch
         {
             // The host is already on its way out; a diagnostic is not worth an unhandled exception on the way.
         }
+    }
+
+    /// <summary>The table written to the file a CI job named, in its own folder if that does not exist yet.</summary>
+    internal static void WriteCallSummaryFile(string path)
+    {
+        var summary = CallSummary();
+
+        if (summary.Length == 0)
+            return;
+
+        if (Path.GetDirectoryName(path) is { Length: > 0 } directory)
+            Directory.CreateDirectory(directory);
+
+        File.WriteAllText(path, summary);
     }
 
     /// <summary>What the exit handler carries: the table, or nothing at all when no call was made, so a filtered run of

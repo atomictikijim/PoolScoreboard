@@ -863,7 +863,11 @@ of another fact's work and one that really slept, so an instrument that quietly 
 zeros nobody reads. The hook that prints it is guarded too, because it is one line in a method nothing in the process
 calls: `ExitHookTests` reads the `[ModuleInitializer]` method's own body for the `ProcessExit` subscription — found by
 its attribute, so a rename does not retire the guard — and asks the writer it hands the runtime to print the table, which
-is the half that can be run. Deleting that one line would otherwise leave every fact green and CI silent. The wedge fact likewise asks
+is the half that can be run. Deleting that one line would otherwise leave every fact green and CI silent. The table also goes on the run's own page:
+the hook writes it to the file `QUEUE_SUMMARY` names (`ci.yml` sets that for its Test step and a follow-up step appends it
+to `$GITHUB_STEP_SUMMARY`), and the stress job names one file per attempt and puts that attempt's two numbers — its
+slowest wait and slowest work against the limits — on the page, because eight whole tables is a wall of text nobody reads
+and the numbers are only worth recording if they are looked at. The wedge fact likewise asks
 the queue's state (the overrun work is still in flight) rather than timing the gap with a stopwatch. The work's name and start are one immutable record published through
 `Interlocked`, so a reader on another thread gets both or neither and no message can name one fact's work beside another's
 clock. And a reported wedge costs the grace, not the turn limit: the fact whose turn ran out records the work that held

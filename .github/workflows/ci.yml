@@ -73,10 +73,32 @@ jobs:
       # minutes vstest kills the process and names the test that was running, which is the only record of a hang. Dumps
       # are off: the name is what is wanted, and a dump on a runner is megabytes nobody reads.
       - name: Test
+        env:
+          # The test host writes the queue table it prints to this file, so the step below can put it on the run page.
+          QUEUE_SUMMARY: queue-summary.md
         run: >
           dotnet test PoolScoreboard.sln --configuration Release --no-build
           --logger "console;verbosity=normal"
           --blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none
+
+      # The numbers the limits are set from belong on the run's own page rather than at line 900 of a green log. `always()`
+      # because a red run wants them most — but a host killed by the hang timeout writes nothing, which is why the missing
+      # file is a message rather than a failure that would bury the failure it is here to explain.
+      - name: Show the queue's numbers on the run page
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path 'queue-summary.md')) {
+            Write-Host 'No queue summary was written: no test reached the shared thread, or the host was killed.'
+            exit 0
+          }
+
+          $lines = Get-Content 'queue-summary.md'
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '## The WPF test thread'
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```'
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $lines
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```'
+          Write-Host "$($lines.Count) lines of the queue summary added to the run page."
 
       # The hang collector writes its sequence file — the one that names the test that was running — into TestResults in
       # the working directory, and a runner is thrown away the moment the job ends, so without this the evidence the

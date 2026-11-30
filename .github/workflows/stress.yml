@@ -75,6 +75,12 @@ jobs:
 
           for ($i = 1; $i -le $runs; $i++) {
             Write-Host "::group::Controller suite, run $i of $runs"
+
+            # The host writes the run's own queue table to the file this names, so every attempt leaves its numbers
+            # behind beside its results folder.
+            $summaryFile = "TestResults/run-$i/queue-summary.md"
+            $env:QUEUE_SUMMARY = $summaryFile
+
             dotnet test PoolScoreboard.Controller.Tests/PoolScoreboard.Controller.Tests.csproj `
               --configuration Release --no-build `
               --logger "console;verbosity=normal" `
@@ -82,7 +88,21 @@ jobs:
               --results-directory "TestResults/run-$i" `
               --blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none
 
-            if ($LASTEXITCODE -ne 0) {
+            $code = $LASTEXITCODE
+
+            # Each attempt's two numbers on the run page — the slowest wait and the slowest work against the limits they
+            # are judged by — because eight whole tables is a wall of text nobody reads. The full table for an attempt is
+            # in its log and in TestResults/run-$i.
+            if (Test-Path $summaryFile) {
+              $numbers = Get-Content $summaryFile | Select-Object -First 2
+              Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "### Attempt $i of $runs"
+              Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```'
+              Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $numbers
+              Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```'
+              Write-Host "attempt ${i}: $($numbers -join ' / ')"
+            }
+
+            if ($code -ne 0) {
               $failed = $true
               Write-Host "::error::the Controller suite failed on run $i of $runs"
             }

@@ -308,6 +308,22 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The queue's numbers go on the run page
+
+- The exit hook also writes its table to the file `QUEUE_SUMMARY` names, creating the folder if it has to. `ci.yml` sets
+  that to `queue-summary.md` for the Test step, and a new `always()` step appends it to `$GITHUB_STEP_SUMMARY` as a fenced
+  block under "The WPF test thread" — the slowest wait and the slowest work on the run's own page rather than at line 900
+  of a green log. A host killed by the hang timeout writes nothing, which the step reports as a message rather than a
+  failure, so it cannot bury the failure it exists to explain.
+- `stress.yml` names one file per attempt (`TestResults/run-$i/queue-summary.md`) and puts that attempt's first two lines
+  — counts, then slowest wait and work against the limits — on the page under "Attempt N of M", with the same two lines
+  echoed to the log. Eight whole tables is a wall of text nobody reads, so the full table stays in that attempt's log and
+  results folder.
+- Proved: with `QUEUE_SUMMARY` set to a temp path the suite writes the table there (file present, header and rows read
+  back); both workflow pwsh blocks parse (17 and 44 lines); and two mutations — deleting the branch, and writing an empty
+  file — each fail the fact that owns it. 302 Controller facts, 0 warnings. 0.53.28.
+
+
 ### 2026-11-30 — The two guard holes close: any file, and the operator's folder
 
 - `WindowIdleCheckTests` no longer keys on `*WindowTests.cs`. Its claim is now the one it always meant — the unbounded
