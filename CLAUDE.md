@@ -871,7 +871,9 @@ slowest wait and slowest work against the limits — on the page, because eight 
 and the numbers are only worth recording if they are looked at. The table's second row is the process rather than the
 queue — `handles 423 -> 913 (+490), GDI objects 0 -> 14`, from `Process.HandleCount` and user32's `GetGuiResources`
 against a baseline taken on the dispatcher thread as it starts — because a window or a bitmap a fact forgets to release
-has no other symptom: every fact after it stays green, and this is the only number that would move. The wedge fact likewise asks
+has no other symptom: every fact after it stays green, and this is the only number that would move. Each caller's row
+ends with its own two numbers — what its turns added, measured across each call while its work has the thread — and the
+rows are ordered by handle growth, because the run total says the process grew and only the row says which fact grew it. The wedge fact likewise asks
 the queue's state (the overrun work is still in flight) rather than timing the gap with a stopwatch. The work's name and start are one immutable record published through
 `Interlocked`, so a reader on another thread gets both or neither and no message can name one fact's work beside another's
 clock. And a reported wedge costs the grace, not the turn limit: the fact whose turn ran out records the work that held

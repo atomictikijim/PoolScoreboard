@@ -91,11 +91,13 @@ jobs:
 
             $code = $LASTEXITCODE
 
-            # Each attempt's two numbers on the run page — the slowest wait and the slowest work against the limits they
-            # are judged by — because eight whole tables is a wall of text nobody reads. The full table for an attempt is
-            # in its log and in TestResults/run-$i.
+            # Each attempt's numbers on the run page — the slowest wait and the slowest work against the limits they are
+            # judged by, and the handle and GDI counts the attempt ended on, which is the one number that says whether a
+            # window or bitmap was left behind — because eight whole tables is a wall of text nobody reads. The full table
+            # for an attempt, with every caller's own growth, is in its log and in TestResults/run-$i.
             if (Test-Path $summaryFile) {
-              $numbers = Get-Content $summaryFile | Select-Object -First 2
+              $numbers = @(Get-Content $summaryFile | Select-Object -First 2)
+              $numbers += Get-Content $summaryFile | Where-Object { $_ -match '^  handles ' } | Select-Object -First 1
               Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "### Attempt $i of $runs"
               Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```'
               Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $numbers

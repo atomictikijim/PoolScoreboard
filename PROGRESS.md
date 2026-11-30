@@ -308,6 +308,28 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The table says which fact grew
+
+- Every caller's row now ends with two columns: the handles and GDI objects its own turns added. Each call is measured
+  across its own turn — `Resources()` before the work and after it, on the dispatcher, where the caller's work is the only
+  thing making windows — so the number belongs to the fact that asked for the work rather than to the run. Rows are
+  ordered by handle growth, which makes the answer to "which fact did it" the first row instead of one of fifty.
+- First reading on this machine: the run grew `+493` handles and
+  `TheWindowRendersItsRowsAtTheWidthItOpensAndAtItsFloor` is `+270` of it with `+18` GDI objects; everything below it is
+  single digits. That is what the run total could not say, and the reason for the change.
+- A plain `Window` shown and closed costs exactly nothing in these columns — an HWND is a USER object, which neither
+  `HandleCount` nor `GR_GDIOBJECTS` counts, and the theme was already loaded. The first version of the new fact asserted
+  that three blank windows would move the numbers and was wrong by `0 handles and 0 GDI objects`; it now opens twelve
+  mutexes inside one turn, kernel handles by definition, and demands its row be charged `+12`.
+- The guard needed counting, not matching: deleting the two columns left `checks` and `excused` at the end of the row and
+  a regex for "two numbers at the end" read them as handles, so that mutant passed. A caller's row now has to have ten
+  columns, and the mutant fails naming a row of eight.
+- `stress.yml` puts each attempt's handles row on the run page beside its slowest wait and work, so a stress run that
+  leaves windows behind says so without opening its log. Checked by running the workflow's own selection against a real
+  attempt file — three lines, the third `handles 414 -> 901 (+487), GDI objects 0 -> 18` — with its block still parsing
+  (48 lines). 303 Controller facts, 0 warnings. 0.53.30.
+
+
 ### 2026-11-30 — The table counts handles and GDI objects
 
 - The summary's second row is now the process itself: `handles 423 -> 913 (+490), GDI objects 0 -> 14` —

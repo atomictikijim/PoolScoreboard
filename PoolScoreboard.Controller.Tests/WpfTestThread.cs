@@ -275,6 +275,10 @@ internal static class WpfTestThread
             MarkStarted(work, order);
             var held = Stopwatch.StartNew();
 
+            // What the process held as this call began, so whatever the call adds is charged to the fact that asked for
+            // it: inside its own turn, its work is the only thing making windows.
+            var before = TryResources();
+
             try
             {
                 // Inside the try: a caller that has given up disposes this event, and a work that starts after that
@@ -285,8 +289,11 @@ internal static class WpfTestThread
             }
             finally
             {
+                var after = TryResources();
+
                 MarkFinished();
                 RecordHeld(tally, held.Elapsed);
+                RecordResources(tally, after, before);
             }
         });
 
@@ -442,6 +449,11 @@ internal static class WpfTestThread
         internal long LongestHeld;
         internal long Checks;
         internal long Excused;
+
+        /// <summary>What this caller's own turns added to the process's handles and GDI objects, which is the only number
+        /// that says which fact a run's growth belongs to.</summary>
+        internal long Handles;
+        internal long GdiObjects;
     }
 
     /// <summary>The row for <paramref name="work" />, counting the call it is being asked about.</summary>
@@ -457,6 +469,13 @@ internal static class WpfTestThread
     {
         Interlocked.Add(ref tally.Waited, waited.Ticks);
         KeepLongest(ref tally.LongestWait, waited.Ticks);
+    }
+
+    /// <summary>The resource growth across this call's own turn, added to the caller it belongs to.</summary>
+    private static void RecordResources(CallTally tally, ProcessResources after, ProcessResources before)
+    {
+        Interlocked.Add(ref tally.Handles, after.Handles - before.Handles);
+        Interlocked.Add(ref tally.GdiObjects, after.GdiObjects - before.GdiObjects);
     }
 
     /// <summary>The work and the bookkeeping after it: the dispatcher is this caller's until the call returns.</summary>
@@ -497,6 +516,22 @@ internal static class WpfTestThread
         return new ProcessResources(process.HandleCount, GdiObjects());
     }
 
+    /// <summary>
+    /// <see cref="Resources" />, or unreadable counts rather than an exception: this is asked on every call now, and on
+    /// the way out of the process as well, where a throw would cost the whole table.
+    /// </summary>
+    private static ProcessResources TryResources()
+    {
+        try
+        {
+            return Resources();
+        }
+        catch
+        {
+            return new ProcessResources(-1, -1);
+        }
+    }
+
     /// <summary>user32's count of this process's GDI objects, or -1 where the call is not available.</summary>
     private static int GdiObjects()
     {
@@ -516,7 +551,7 @@ internal static class WpfTestThread
     [DllImport("kernel32.dll")]
     private static extern IntPtr GetCurrentProcess();
 
-    private static string Delta(int value) => value > 0 ? $"+{value}" : value.ToString();
+    private static string Delta(long value) => value > 0 ? $"+{value}" : value.ToString();
 
     private static string Count(int value) => value < 0 ? "n/a" : value.ToString();
 
@@ -560,16 +595,7 @@ internal static class WpfTestThread
         // is taken as the thread starts, so what this line reports is the run's own growth, not what WPF held to begin
         // with. Unreadable counts are printed as n/a rather than failing the summary on the way out.
         var started = new ProcessResources(Volatile.Read(ref _baselineHandles), Volatile.Read(ref _baselineGdi));
-        ProcessResources current;
-
-        try
-        {
-            current = Resources();
-        }
-        catch
-        {
-            current = new ProcessResources(-1, -1);
-        }
+        var current = TryResources();
 
         summary.AppendLine(
             $"  handles {Count(started.Handles)} -> {Count(current.Handles)} ({Delta(current.Handles - started.Handles)}), GDI objects {Count(started.GdiObjects)} -> {Count(current.GdiObjects)}");
@@ -577,14 +603,17 @@ internal static class WpfTestThread
         var nameWidth = tallies.Max(entry => entry.Key.Length);
 
         summary.AppendLine(
-            $"  {"caller".PadRight(nameWidth)}  calls    wait  wait max   inside  inside max  checks  excused");
+            $"  {"caller".PadRight(nameWidth)}  calls    wait  wait max   inside  inside max  checks  excused {"handles",8} {"GDI",8}");
 
+        // Biggest handle growth first: the row that answers "which fact did it" has to be the one at the top, not one of
+        // fifty a reader has to compare by hand. The timing columns keep their order below it.
         foreach (var (name, tally) in tallies
-                     .OrderByDescending(entry => Interlocked.Read(ref entry.Value.LongestWait))
+                     .OrderByDescending(entry => Interlocked.Read(ref entry.Value.Handles))
+                     .ThenByDescending(entry => Interlocked.Read(ref entry.Value.LongestWait))
                      .ThenByDescending(entry => Interlocked.Read(ref entry.Value.LongestHeld)))
         {
             summary.AppendLine(
-                $"  {name.PadRight(nameWidth)} {Interlocked.Read(ref tally.Calls),5} {Seconds(Interlocked.Read(ref tally.Waited)),7} {Seconds(Interlocked.Read(ref tally.LongestWait)),9} {Seconds(Interlocked.Read(ref tally.Held)),8} {Seconds(Interlocked.Read(ref tally.LongestHeld)),11} {Interlocked.Read(ref tally.Checks),7} {Interlocked.Read(ref tally.Excused),8}");
+                $"  {name.PadRight(nameWidth)} {Interlocked.Read(ref tally.Calls),5} {Seconds(Interlocked.Read(ref tally.Waited)),7} {Seconds(Interlocked.Read(ref tally.LongestWait)),9} {Seconds(Interlocked.Read(ref tally.Held)),8} {Seconds(Interlocked.Read(ref tally.LongestHeld)),11} {Interlocked.Read(ref tally.Checks),7} {Interlocked.Read(ref tally.Excused),8} {Delta(Interlocked.Read(ref tally.Handles)),8} {Delta(Interlocked.Read(ref tally.GdiObjects)),8}");
         }
 
         return summary.ToString();

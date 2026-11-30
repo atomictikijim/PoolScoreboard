@@ -110,6 +110,74 @@ public sealed class ExitHookTests
         Assert.True(
             int.Parse(counts.Groups[1].Value, CultureInfo.InvariantCulture) > 0,
             $"the table's handle count starts at zero, so the run's baseline was never taken: {resources}");
+
+        // And the same two numbers per caller, which is what turns "the run grew by 490" into "this fact grew by 490".
+        Deltas(RowFor(text, nameof(TheWriterPrintsTheRunsTable)));
+    }
+
+    /// <summary>
+    /// The per-caller columns, run: what a call opens inside its own turn is charged to the fact that asked for it, so a
+    /// run's growth can be read back to its cause rather than to the queue as a whole.
+    /// <para>
+    /// Kernel handles rather than windows, because a window is not one: three blank <c>Window</c>s shown and closed cost
+    /// exactly nothing in this column — an HWND is a USER object, which neither <c>HandleCount</c> nor
+    /// <c>GR_GDIOBJECTS</c> counts, and the theme was already loaded. A mutex is a kernel handle by definition, so this
+    /// asks the measurement, not WPF's caching.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public void TheCallersRowIsChargedForWhatItsWorkOpens()
+    {
+        var opened = new List<Mutex>();
+
+        try
+        {
+            WpfTestThread.InvokeWithin(
+                () =>
+                {
+                    for (var count = 0; count < 12; count++)
+                        opened.Add(new Mutex());
+                },
+                TimeSpan.FromSeconds(20));
+
+            var written = new StringWriter();
+            WpfTestThread.WriteCallSummary(written);
+
+            var (handles, _) = Deltas(RowFor(written.ToString(), nameof(TheCallersRowIsChargedForWhatItsWorkOpens)));
+
+            Assert.True(
+                handles > 0,
+                $"a call that opened {opened.Count} kernel handles was charged {handles}, so the columns are not measuring the work they sit beside");
+        }
+        finally
+        {
+            foreach (var handle in opened)
+                handle.Dispose();
+        }
+    }
+
+    /// <summary>The table's row for one caller, which the caller named as its own call's work.</summary>
+    private static string RowFor(string text, string caller) =>
+        text.Split('\n').FirstOrDefault(entry => entry.Contains(caller, StringComparison.Ordinal))
+        ?? throw new InvalidOperationException($"the table has no row for {caller}:{Environment.NewLine}{text}");
+
+    /// <summary>
+    /// The last two columns of a caller's row: what its own turns cost the process. Counted rather than matched at the
+    /// end of the line — deleting the two columns leaves <c>checks</c> and <c>excused</c> standing where they were, and a
+    /// regex for "two numbers at the end" reads those and calls them handles, which is how the first version of this
+    /// guard passed against a table with no resource columns at all.
+    /// </summary>
+    private static (int Handles, int Gdi) Deltas(string row)
+    {
+        // No field of a row contains a space — a caller's name is a method name and the times carry their unit — so the
+        // columns are its whitespace-separated words: a name and the nine numbers under the header.
+        var columns = Regex.Split(row.Trim(), @"\s+");
+
+        Assert.True(
+            columns.Length == 10,
+            $"a caller's row has {columns.Length} columns where the table has ten, so a column has gone missing: {row}");
+
+        return (int.Parse(columns[8], CultureInfo.InvariantCulture), int.Parse(columns[9], CultureInfo.InvariantCulture));
     }
 
     /// <summary>
