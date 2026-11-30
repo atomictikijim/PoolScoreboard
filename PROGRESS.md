@@ -308,6 +308,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The two guard holes close: any file, and the operator's folder
+
+- `WindowIdleCheckTests` no longer keys on `*WindowTests.cs`. Its claim is now the one it always meant — the unbounded
+  `WpfTestThread.Invoke` belongs to `WpfTestThreadTests.cs` and to nothing else — read from every `*.cs` in the test
+  project, so the four `*WindowShots.cs` files (window facts, one each) are covered and a new screen's facts cannot land
+  outside it. Two positive assertions keep the widening honest: a scan that does not see a `*WindowShots.cs` file fails,
+  and the single exemption must still contain the call it is exempted for.
+- `TestAppData` captures the operator's real `%APPDATA%\PoolScoreboard` at module load and points `APPDATA` at a fresh
+  folder under the system temp folder, removed at exit, so a store built with the app's default root writes there and a
+  fact that forgets to inject a folder is harmless. `OperatorDataGuardTests` asks `AppDataFolder.Root` and fails on the
+  real path, and reads the sources for `Environment.GetFolderPath` — the one way a test can bypass the redirect, because
+  it asks the shell rather than the variable.
+- Proved four ways, each reverted and cmp-checked: an `Invoke` added to `LookWindowShots.cs` fails naming the file; the
+  scan narrowed back to `*WindowTests.cs` fails on "the scan does not see the *WindowShots.cs sources"; the redirect
+  removed fails naming `C:\Users\james\AppData\Roaming\PoolScoreboard`; and `GetFolderPath` added to
+  `OverlayBannerTests.cs` fails naming that file. 301 Controller facts, 0 warnings. 0.53.27.
+
+
 ### 2026-11-30 — A nightly job loops the Controller suite
 
 - `.github/workflows/stress.yml` runs the Controller project's suite in a loop: daily at 05:17 UTC, or on demand through

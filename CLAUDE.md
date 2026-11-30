@@ -882,11 +882,23 @@ Every window fact is checked: the screens that place their own window — `Histo
 30 s — one number for every screen, because it bounds a wedge rather than measuring one. A fact that calls the unbounded
 `Invoke` is the only thing left unchecked, and the suite has none that shows a window.
 `AQueuedCallAheadOfAnotherIsNotBlamedForIt` runs the pipelined pattern fifty times so a regression fails here rather
-than flaking in the suite. `WindowIdleCheckTests` is the guard for the next fact: it reads every `*WindowTests.cs` source
-and fails on the qualified call to the unbounded `WpfTestThread.Invoke`, naming the file and line, because a window fact
-on the wrong call does not fail — it quietly loses the check and the next fact pays. A scan that found no files fails
-rather than passing. The guard says one thing on purpose: an earlier version also demanded each file mention one of the
-budgeted entry points, which passed for a file that showed its window one way and made a five-second call another. `MatchAutosaveTests` covers the autosave that used to live in `App`: a burst of
+than flaking in the suite. `WindowIdleCheckTests` is the guard for the next fact, and its claim is about the call rather than about a filename:
+the unbounded `WpfTestThread.Invoke` belongs to the harness's own tests, which pipeline on purpose, and to nothing else —
+read from every source in the project, so a window fact is covered wherever it lives. It used to read `*WindowTests.cs`,
+and the four `*WindowShots.cs` files hold window facts of their own: a call added to one of them passed unseen, and a
+screen whose facts landed in `FlagPickerTests.cs` would have escaped entirely. Two assertions keep the widening from
+silently reverting — a scan that does not see a `*WindowShots.cs` file fails, and so does one that finds no sources at
+all — and the single exemption is checked to still make the call it is exempted for, since a stale allowance is how a
+guard comes to pass on nothing. An earlier version also demanded each file mention one of the budgeted entry points,
+which passed for a file that showed its window one way and made a five-second call another.
+
+And the operator's own `%APPDATA%\PoolScoreboard` is guarded the same way, because until now that was held only by every
+store being handed a temp root. `TestAppData` is a module initializer that captures the shell's real path and points
+`APPDATA` at a fresh folder under the system temp folder before any test can resolve it, so a store built with the app's
+default root writes there and not into the operator's folder — the guard has to hold for the test that does not exist
+yet. `OperatorDataGuardTests` then asks `AppDataFolder.Root` and refuses the real path, naming it when the redirect is
+gone, and reads the sources for `Environment.GetFolderPath`, the one bypass the redirect cannot cover because it asks
+the shell rather than the variable. `MatchAutosaveTests` covers the autosave that used to live in `App`: a burst of
 points becomes one snapshot, a reset deletes it instead of writing a blank one, the exit snapshot does not wait for
 the debounce, changes after dispose are ignored, changes before `Restore()` are not watched (so applying the profile
 cannot delete the match about to be resumed), a saved match is restored, a fresh install stays at setup, and an
