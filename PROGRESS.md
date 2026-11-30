@@ -308,6 +308,22 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The table counts handles and GDI objects
+
+- The summary's second row is now the process itself: `handles 423 -> 913 (+490), GDI objects 0 -> 14` —
+  `Process.HandleCount` and user32's `GetGuiResources(GR_GDIOBJECTS)`, measured against a baseline captured on the
+  dispatcher thread as it starts, before any fact has shown a window, so the difference is the run's own growth rather
+  than what WPF held to begin with. An unreadable count prints `n/a` instead of failing the summary on the way out.
+- That is the one leak with no symptom: a window or a bitmap a fact forgets to release leaves every fact after it green,
+  and this number is what would move. `TheWriterPrintsTheRunsTable` holds the line's shape and refuses a start of zero,
+  which would be a growth claim from nothing rather than from the process.
+- Proved two ways, each reverted and cmp-checked: renaming the row fails the writer fact on the missing `handles ` line,
+  and a baseline of zero fails it naming `handles 0 -> 417 (+417)`. 302 Controller facts, 0 warnings. 0.53.29.
+- First reading here: `423 -> 913 (+490)` handles and `0 -> 14` GDI objects over a run that shows and closes three
+  hundred windows. One run says "worth watching", not "leaking" — the line exists to make that a trend rather than a
+  guess, and the 0 at the start is honest: no GDI object existed before the first window did.
+
+
 ### 2026-11-30 — The queue's numbers go on the run page
 
 - The exit hook also writes its table to the file `QUEUE_SUMMARY` names, creating the folder if it has to. `ci.yml` sets

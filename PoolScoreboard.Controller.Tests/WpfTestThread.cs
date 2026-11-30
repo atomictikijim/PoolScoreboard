@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
 using System.Windows.Threading;
@@ -477,6 +478,48 @@ internal static class WpfTestThread
         }
     }
 
+    /// <summary>How many handles and GDI objects this process is holding.</summary>
+    internal readonly record struct ProcessResources(int Handles, int GdiObjects);
+
+    /// <summary>Handle and GDI-object counts taken as the thread starts, before any fact has shown a window.</summary>
+    private static int _baselineHandles;
+    private static int _baselineGdi;
+
+    /// <summary>
+    /// The process's resource counts now. A window or a bitmap a fact forgets to release is otherwise invisible — the
+    /// next fact simply runs — so the run's growth is printed as a number instead, from a baseline taken before the
+    /// first window.
+    /// </summary>
+    internal static ProcessResources Resources()
+    {
+        using var process = Process.GetCurrentProcess();
+
+        return new ProcessResources(process.HandleCount, GdiObjects());
+    }
+
+    /// <summary>user32's count of this process's GDI objects, or -1 where the call is not available.</summary>
+    private static int GdiObjects()
+    {
+        try
+        {
+            return (int)GetGuiResources(GetCurrentProcess(), 0);
+        }
+        catch (Exception exception) when (exception is DllNotFoundException or EntryPointNotFoundException)
+        {
+            return -1;
+        }
+    }
+
+    [DllImport("user32.dll")]
+    private static extern uint GetGuiResources(IntPtr process, uint flags);
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr GetCurrentProcess();
+
+    private static string Delta(int value) => value > 0 ? $"+{value}" : value.ToString();
+
+    private static string Count(int value) => value < 0 ? "n/a" : value.ToString();
+
     /// <summary>What the run has recorded for one caller, for a fact that wants to hold the tally itself.</summary>
     internal static (long Calls, long Checks, long Excused, TimeSpan LongestWait, TimeSpan LongestHeld) Tallied(string work) =>
         Tallies.TryGetValue(work, out var tally)
@@ -512,6 +555,24 @@ internal static class WpfTestThread
             $"wpf test thread: {calls} calls from {tallies.Length} callers, {checks} idle checks ({excused} excused while later work held the thread)");
         summary.AppendLine(
             $"  slowest wait {Seconds(longestWait)} of {StallLimit.TotalSeconds:0}s (stall) and {TurnLimit.TotalSeconds:0}s (turn); slowest work {Seconds(longestHeld)} of {WindowBudget.TotalSeconds:0}s (window budget)");
+
+        // A window or a bitmap a fact forgets to release has no other symptom: the run just gets heavier. The baseline
+        // is taken as the thread starts, so what this line reports is the run's own growth, not what WPF held to begin
+        // with. Unreadable counts are printed as n/a rather than failing the summary on the way out.
+        var started = new ProcessResources(Volatile.Read(ref _baselineHandles), Volatile.Read(ref _baselineGdi));
+        ProcessResources current;
+
+        try
+        {
+            current = Resources();
+        }
+        catch
+        {
+            current = new ProcessResources(-1, -1);
+        }
+
+        summary.AppendLine(
+            $"  handles {Count(started.Handles)} -> {Count(current.Handles)} ({Delta(current.Handles - started.Handles)}), GDI objects {Count(started.GdiObjects)} -> {Count(current.GdiObjects)}");
         // As wide as the longest name in this run, so no fact is shortened to a prefix a reader has to guess at.
         var nameWidth = tallies.Max(entry => entry.Key.Length);
 
@@ -672,6 +733,11 @@ internal static class WpfTestThread
                 var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                 application.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = ThemeUri });
                 dispatcher = Dispatcher.CurrentDispatcher;
+
+                // Before the first fact asks for anything: what the run adds is counted from here.
+                var resources = Resources();
+                Volatile.Write(ref _baselineHandles, resources.Handles);
+                Volatile.Write(ref _baselineGdi, resources.GdiObjects);
             }
             catch (Exception exception)
             {

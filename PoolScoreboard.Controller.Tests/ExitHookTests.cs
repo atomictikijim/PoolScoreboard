@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.IO;
+using System.Text.RegularExpressions;
 
 namespace PoolScoreboard.Controller.Tests;
 
@@ -95,6 +97,19 @@ public sealed class ExitHookTests
         Assert.Contains("wpf test thread:", text, StringComparison.Ordinal);
         Assert.Contains(nameof(TheWriterPrintsTheRunsTable), text, StringComparison.Ordinal);
         Assert.Contains("idle checks", text, StringComparison.Ordinal);
+
+        // The counts a leaked window or bitmap would move, and their start taken before any fact showed one — a baseline
+        // of zero is a line that claims a run's growth from nothing rather than from the process.
+        Assert.Contains("GDI objects", text, StringComparison.Ordinal);
+
+        var resources = text.Split('\n').FirstOrDefault(entry => entry.Contains("handles ", StringComparison.Ordinal));
+        Assert.NotNull(resources);
+
+        var counts = Regex.Match(resources, @"handles (\d+) -> (\d+)");
+        Assert.True(counts.Success, $"the table's handle counts are not in the shape the run page shows: {resources}");
+        Assert.True(
+            int.Parse(counts.Groups[1].Value, CultureInfo.InvariantCulture) > 0,
+            $"the table's handle count starts at zero, so the run's baseline was never taken: {resources}");
     }
 
     /// <summary>
