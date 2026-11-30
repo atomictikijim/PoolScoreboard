@@ -308,6 +308,27 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The tolerance re-derived on the last-turn numbers, and a half made four
+
+- The first dispatch on the last-turn reading (46355700477) failed, and the failure is the finding: at attempt six the GDI
+  medians of three and three read 16 and 24 and tripped the 8, while the same run's complete halves read 18 and 19. A
+  median of three is one attempt away from half its value, so a third of the run is not a sample a verdict should rest on.
+- So each half is four attempts, and with the job's eight that puts the verdict on the last attempt — which costs nothing,
+  because the loop runs every attempt whether or not one of them climbs. A loop shorter than eight now says
+  `no verdict: 4 attempts is short of the 8 this comparison needs` on its last attempt rather than passing as `no climb`.
+- The numbers, from the last-turn readings of the dispatches so far: complete halves 7, 12, 8 and 18 handles apart, so the
+  tolerance is 32 — 1.8x the widest of them, and a drift of nine a run still moves the medians 36 apart and trips. GDI
+  complete halves came out 1 and 2 apart, so 8 holds and a GDI drift of two a run still trips.
+- The dispatch's last-turn counts also show the reading is not quieter than the exit count on this machine: 733..862, a
+  spread of 129, against the exit counts' 743..840, spread 97 — while the previous dispatch had both at 33. What the
+  last-turn reading buys is not less variance but the absence of a teardown term whose size varies (14 to 43 handles, always
+  downwards); the spread on this runner is dominated by something else, which the start counts show too — attempts 2, 3 and
+  4 began at 653, 664 and 639 handles where the rest began near 416.
+- Proved: the six `ClimbCheckTests` facts green with the new tolerances and halves, including the new short-loop case; the
+  script's own comments and the ASCII-only rule checked (two em dashes had crept into the new comment block and were
+  replaced, which is the one way this script stops working under `powershell.exe` 5.1). 0.53.43.
+
+
 ### 2026-11-30 — The climb check compares the last turn, not the exit
 
 - `tools/check-handle-climb.ps1` now reads `before shutdown: handles 803 (+394), GDI objects 26, threads 41` instead of the

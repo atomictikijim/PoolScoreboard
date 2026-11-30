@@ -867,9 +867,11 @@ is the half that can be run. Deleting that one line would otherwise leave every 
 the hook writes it to the file `QUEUE_SUMMARY` names (`ci.yml` sets that to an absolute path for its Test step — the test
 host's working directory is its own output folder, so a relative name lands in `bin/` and the step finds nothing — and a
 follow-up step appends it to `$GITHUB_STEP_SUMMARY`), and the stress job names one file per attempt, fails the job when the loop's second half ends higher than its first
-(`tools/check-handle-climb.ps1` compares the medians of the two halves at the last-turn reading — 48 handles or 8 GDI objects
-apart — because a single attempt can carry a sixty-six-handle spike that belongs to no caller while a drift of twelve a run
-moves the halves' medians forty-eight apart, so the same number that ignores the spike catches the drift. It reads the count
+(`tools/check-handle-climb.ps1` compares the medians of the two halves at the last-turn reading — 32 handles or 8 GDI objects
+apart, on halves of four attempts each, so the verdict lands on the eighth — because a single attempt can carry a
+sixty-six-handle spike that belongs to no caller while a drift of nine a run moves the halves' medians thirty-six apart, so
+the number that ignores the spike still catches the drift. A half of three was too few: it turned a dispatch red on numbers
+that finished level, 16 against 24 with three in each half and 19 against 18 with four. It reads the count
 the last turn left rather than the one the exit hook prints, because that one is taken mid-teardown: measured, the shutdown
 gives back 14 handles in a host that showed nothing at all and up to 43 in a full suite, always downwards and not
 proportional to the GDI objects or threads that leave with it, so comparing it compares the suite plus however far teardown

@@ -26,13 +26,18 @@ param(
     [string]$VerdictFile
 )
 
-# A climb is a second half whose median is this far above the first half's.
-$HandleClimb = 48
+# A climb is a second half whose median is this far above the first half's, taken from the dispatches that have run since
+# the check moved to the last-turn reading: the complete halves came out 7 apart, 12 apart, 8 apart and 18 apart, so 32
+# clears the widest of those with headroom while a drift of nine a run still moves the medians 36 apart and trips. GDI came
+# out 1 and 2 apart on the same readings, so 8 still holds, and a GDI drift of two a run trips at 8.
+$HandleClimb = 32
 $GdiClimb = 8
 
-# How many attempts each half needs before there is a verdict at all: two medians of two are not a trend, they are the
-# single-attempt comparison this replaced.
-$Half = 3
+# How many attempts each half needs before there is a verdict at all. Four, not three: a half of three attempts was what
+# turned a dispatch red on numbers that came out level once the run finished - 16 against 24 with three in each half, 19
+# against 18 with four - because a median of three is one attempt away from half its value. With the job's eight attempts
+# that means the verdict exists on the last one, which costs nothing: the loop runs every attempt regardless of the verdict.
+$Half = 4
 
 function Save-Verdict([string]$text) {
     if (-not $VerdictFile) { return }
@@ -117,6 +122,15 @@ $handles = @($seen | ForEach-Object { [int]$_.Handles })
 $split = [int][math]::Floor($handles.Count / 2)
 
 if ($split -lt $Half) {
+    # The last attempt of a loop too short to halve says so rather than passing in silence: a four-attempt dispatch is a
+    # legitimate manual run, and it must not read as "no climb".
+    if ($Attempt -eq $Attempts) {
+        $verdict = "no verdict: $Attempts attempts is short of the $($Half * 2) this comparison needs, so nothing was judged"
+        Save-Verdict $verdict
+        Write-Host "attempt ${Attempt} of ${Attempts}: the loop is too short to judge - it needs $($Half * 2) attempts and got $Attempts"
+        exit 0
+    }
+
     $verdict = "no verdict yet: attempt $Attempt of $Attempts at $ended handles on its last turn, $said (the halves need $Half attempts each)"
     Save-Verdict $verdict
     Write-Host "attempt ${Attempt} of ${Attempts}: last turn held $ended handles and $said, too early for a verdict"

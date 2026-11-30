@@ -85,8 +85,8 @@ public sealed class ClimbCheckTests : IDisposable
     {
         var outcomes = Replay(MeasuredRun, MeasuredGdi);
 
-        // Five attempts carry no verdict at all: two medians of two are the single-attempt comparison this replaced.
-        for (var attempt = 1; attempt <= 5; attempt++)
+        // Seven attempts carry no verdict at all: a half of four needs all eight of the job's attempts.
+        for (var attempt = 1; attempt <= 7; attempt++)
         {
             Assert.True(
                 outcomes[attempt - 1].Verdict.StartsWith($"no verdict yet: attempt {attempt} of {Attempts} at ", StringComparison.Ordinal),
@@ -94,14 +94,11 @@ public sealed class ClimbCheckTests : IDisposable
             Assert.Contains("on its last turn", outcomes[attempt - 1].Verdict, StringComparison.Ordinal);
         }
 
-        for (var attempt = 6; attempt <= Attempts; attempt++)
-        {
-            Assert.Equal(0, outcomes[attempt - 1].ExitCode);
-            Assert.StartsWith("no climb:", outcomes[attempt - 1].Verdict, StringComparison.Ordinal);
-        }
+        Assert.Equal(0, outcomes[Attempts - 1].ExitCode);
+        Assert.StartsWith("no climb: last turn handles", outcomes[Attempts - 1].Verdict, StringComparison.Ordinal);
 
         // The numbers themselves, not just the absence of a complaint: the +66 sits in the first half here, so the medians
-        // are 760 and 753 — seven apart where the check allows forty-eight.
+        // are 760 and 753 — seven apart where the check allows thirty-two.
         Assert.Contains("handles 760 and 753", outcomes[Attempts - 1].Verdict, StringComparison.Ordinal);
     }
 
@@ -114,12 +111,9 @@ public sealed class ClimbCheckTests : IDisposable
     {
         var outcomes = Replay(ConfirmationRun, ConfirmationGdi);
 
-        foreach (var outcome in outcomes.Skip(5))
-        {
-            Assert.Equal(0, outcome.ExitCode);
-            Assert.StartsWith("no climb: last turn handles", outcome.Verdict, StringComparison.Ordinal);
-        }
-
+        // Twelve apart, and still inside the thirty-two the check allows.
+        Assert.Equal(0, outcomes[Attempts - 1].ExitCode);
+        Assert.StartsWith("no climb: last turn handles", outcomes[Attempts - 1].Verdict, StringComparison.Ordinal);
         Assert.Contains("handles 755.5 and 767.5", outcomes[Attempts - 1].Verdict, StringComparison.Ordinal);
     }
 
@@ -135,13 +129,11 @@ public sealed class ClimbCheckTests : IDisposable
             [.. Enumerable.Range(0, Attempts).Select(index => 900 + (12 * index))],
             [.. Enumerable.Repeat(14, Attempts)]);
 
-        // Six and seven attempts are still inside it: the halves are three and four attempts wide and have not drifted far
-        // enough apart yet, which is the headroom the real runs sit in.
-        Assert.StartsWith("no climb:", outcomes[5].Verdict, StringComparison.Ordinal);
-        Assert.StartsWith("no climb:", outcomes[6].Verdict, StringComparison.Ordinal);
+        // Nothing is judged before the last attempt, which is where the two complete halves exist.
+        Assert.StartsWith("no verdict yet:", outcomes[6].Verdict, StringComparison.Ordinal);
 
         Assert.Equal(1, outcomes[7].ExitCode);
-        Assert.Contains("48 above the 48 allowed", outcomes[7].Verdict, StringComparison.Ordinal);
+        Assert.Contains("48 above the 32 allowed", outcomes[7].Verdict, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -232,6 +224,20 @@ public sealed class ClimbCheckTests : IDisposable
         var unreadable = Run(odd, Path.Combine(_folder, "odd.json"));
         Assert.Equal(2, unreadable.ExitCode);
         Assert.StartsWith("not compared: attempt 1's last-turn row is not a shape this reads", unreadable.Verdict, StringComparison.Ordinal);
+
+        // And a loop too short to split into halves says so on its last attempt instead of passing as "no climb".
+        var short_ = Path.Combine(_folder, "short.md");
+        File.WriteAllText(
+            short_,
+            string.Join(
+                Environment.NewLine,
+                "wpf test thread: 80 calls from 20 callers, 50 idle checks (0 excused)",
+                "  before shutdown: handles 700 (+290), GDI objects 14, threads 30",
+                string.Empty));
+
+        var tooShort = Run(short_, Path.Combine(_folder, "short.json"), attempt: 4, attempts: 4);
+        Assert.Equal(0, tooShort.ExitCode);
+        Assert.StartsWith("no verdict: 4 attempts is short of the 8 this comparison needs", tooShort.Verdict, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -289,7 +295,7 @@ public sealed class ClimbCheckTests : IDisposable
     /// One attempt on its own, for the cases where there is nothing to accumulate: the verdict a single broken summary
     /// earns. The attempt number is 1 because these cases are about a file, not about a place in the loop.
     /// </summary>
-    private Outcome Run(string summary, string state)
+    private Outcome Run(string summary, string state, int attempt = 1, int attempts = Attempts)
     {
         var verdict = Path.Combine(Path.GetDirectoryName(state)!, $"verdict-{Guid.NewGuid():N}.txt");
 
@@ -297,8 +303,8 @@ public sealed class ClimbCheckTests : IDisposable
             " ",
             "-NoProfile -NonInteractive -ExecutionPolicy Bypass",
             $"-File \"{Script}\"",
-            "-Attempt 1",
-            $"-Attempts {Attempts}",
+            $"-Attempt {attempt}",
+            $"-Attempts {attempts}",
             $"-SummaryFile \"{summary}\"",
             $"-StateFile \"{state}\"",
             $"-VerdictFile \"{verdict}\"");
