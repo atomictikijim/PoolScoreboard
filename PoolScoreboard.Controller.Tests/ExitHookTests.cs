@@ -32,16 +32,12 @@ public sealed class ExitHookTests
 
         var body = BodyAfter(source, install);
 
+        // The whole subscription, handler included: a handler that prints nothing is silent at exit as surely as no
+        // handler at all, which is why the writer it names is asked on its own below.
         Assert.Contains(
             "AppDomain.CurrentDomain.ProcessExit += WriteCallSummaryAtExit",
             body,
             StringComparison.Ordinal);
-
-        // A handler that prints nothing is silent at exit as surely as no handler at all, so the name is only half: the
-        // writer itself is asked below.
-        Assert.True(
-            body.Contains("WriteCallSummaryAtExit", StringComparison.Ordinal),
-            "the [ModuleInitializer] subscribes to ProcessExit but not to the run summary: " + body.Trim());
     }
 
     /// <summary>

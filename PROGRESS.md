@@ -308,6 +308,15 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The exit-hook guard says one thing
+
+- `ExitHookTests` drops its second assertion: `body.Contains("WriteCallSummaryAtExit")` is implied by the exact
+  subscription string asserted above it, so it could only ever pass when that one did — a line that looks like a check and
+  can never fail on its own. The comment about the writer being asked separately moved onto the assertion that stands, and
+  the writer's own fact is unchanged.
+- 0.53.25.
+
+
 ### 2026-11-30 — The line that prints the numbers at exit is guarded
 
 - The exit hook is one line in a `[ModuleInitializer]` method that nothing in the process ever calls, so deleting it left
