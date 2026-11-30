@@ -226,7 +226,7 @@ public sealed class ClimbCheckTests : IDisposable
                     string.Empty));
         }
 
-        var output = PowerShell(
+        var (_, output) = PowerShell(
             $"-File \"{driver}\" -Script \"{Script}\" -State \"{state}\" -Folder \"{_folder}\" -Attempts {Attempts}");
 
         var outcomes = new List<Outcome>(handles.Length);
@@ -267,14 +267,14 @@ public sealed class ClimbCheckTests : IDisposable
             $"-StateFile \"{state}\"",
             $"-VerdictFile \"{verdict}\"");
 
-        var output = PowerShell(arguments);
+        var (exitCode, output) = PowerShell(arguments);
         var text = File.Exists(verdict) ? File.ReadAllText(verdict).Trim() : string.Empty;
 
         Assert.True(
             text.Length > 0,
             $"the check wrote no verdict for a summary at {summary}, and said: {output}");
 
-        return new Outcome(LastExitCode, text);
+        return new Outcome(exitCode, text);
     }
 
     private string WriteDriver(string content, string name)
@@ -284,7 +284,11 @@ public sealed class ClimbCheckTests : IDisposable
         return path;
     }
 
-    private static string PowerShell(string arguments)
+    /// <summary>
+    /// The script's exit code and everything it printed. Both come back from the call that made them: a static holding the
+    /// last one would be shared by every fact in this class, and two facts asking at once would read each other's answer.
+    /// </summary>
+    private static (int ExitCode, string Output) PowerShell(string arguments)
     {
         using var process = Process.Start(new ProcessStartInfo("powershell.exe", arguments)
         {
@@ -297,12 +301,8 @@ public sealed class ClimbCheckTests : IDisposable
         var output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
         process.WaitForExit();
 
-        LastExitCode = process.ExitCode;
-        return output;
+        return (process.ExitCode, output);
     }
-
-    /// <summary>The exit code of the last script asked, which is what the job's step decides on.</summary>
-    private static int LastExitCode { get; set; }
 
     private static string Delta(int value) =>
         value > 0 ? "+" + value.ToString(CultureInfo.InvariantCulture) : value.ToString(CultureInfo.InvariantCulture);

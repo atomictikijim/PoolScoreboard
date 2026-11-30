@@ -308,6 +308,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The run reads its own count in the middle, not only at the end
+
+- The handles row now has a second line under it, `mid-run at call 100: handles 903 (+488), GDI objects 18, threads 69`:
+  `TryResources` taken at the end of the hundredth turn, which is three-fifths of the suite's 165 calls and the same point
+  of work in every attempt. It is on the run page beside the exit counts, because the exit count alone cannot say whether
+  an attempt that ended sixty-six handles high was already high while it ran or only got there as the host shut down.
+- The point is fixed by the call's place in the queue rather than by a fact's name, so xunit's ordering cannot move it, and
+  a filtered run that never reaches the hundredth call prints `not reached` rather than a zero it does not have.
+- Proved: deleting the capture (`if (order == MidRunCall) CaptureMidRun(after);`) fails, as does rewording the counted
+  branch, both reverted and followed by a green run. The first attempt at that proof passed for the wrong reason worth
+  recording: a filtered run prints the `not reached` branch, which carries the same label, so the guard has to read the
+  source for the capture and the counted branch — as `TheRunSummaryIsPrintedWhenTheHostExits` already does for the exit
+  subscription — because the writer's own fact may run before the hundredth call and cannot hold a line it never shows.
+- `ClimbCheckTests` no longer keeps a static exit code: the helper returns `(ExitCode, Output)` with the verdict it belongs
+  to, so two facts running at once cannot read each other's answer.
+- Full solution green (200 / 47 / 16 / 310), no warnings. 0.53.40.
+
+
 ### 2026-11-30 — The row's thread count gets its own guard
 
 - `TheWriterPrintsTheRunsTable` holds the handles row's end to `, threads (\d+|n/a) -> (\d+|n/a)`, because a count only

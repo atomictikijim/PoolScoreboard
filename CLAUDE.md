@@ -878,7 +878,11 @@ and the numbers are only worth recording if they are looked at. The table's seco
 queue — `handles 412 -> 923 (+511), GDI objects 0 -> 18, threads 19 -> 71`, from `Process.HandleCount`, user32's
 `GetGuiResources` and `Process.Threads.Count` against a baseline taken on the dispatcher thread as it starts, the thread
 count riding along because it is what an attempt ending sixty-six handles high could be holding once its per-caller rows
-say no caller holds it — because a window or a bitmap a fact forgets to release
+say no caller holds it — and under it `mid-run at call 100: handles 903 (+488), GDI objects 18, threads 69`, the same
+reading taken at the end of the hundredth turn (`WpfTestThread.MidRunCall`, three-fifths of the suite's 165 calls), which
+is the one comparison the exit count cannot make: an attempt that ends high because something was left behind is high
+here too, and one that ends high because the host released less on its way out is not. A run that never reached the
+hundredth call says so rather than reporting a zero — because a window or a bitmap a fact forgets to release
 has no other symptom: every fact after it stays green, and this is the only number that would move. Each caller's row
 ends with its own two numbers — what its turns added, measured across each call while its work has the thread — and the
 rows are ordered by handle growth, because the run total says the process grew and only the row says which fact grew it.

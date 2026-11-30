@@ -53,6 +53,13 @@ public sealed class ExitHookTests
             "Environment.GetEnvironmentVariable(SummaryFileVariable)",
             BodyAfter(source, handler),
             StringComparison.Ordinal);
+
+        // The middle reading, on the same argument as the subscription above: it is one line in a long method and only a
+        // run that reaches the hundredth call ever shows a count there, so the fact that runs the writer cannot hold it
+        // — it may sit before that call, and a filtered run never gets there at all. Its capture and its counted branch
+        // are held in the source instead, so deleting either is caught wherever the writer's own fact happens to run.
+        Assert.Contains("if (order == MidRunCall)", source, StringComparison.Ordinal);
+        Assert.Contains("mid-run at call {MidRunCall}: handles", source, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -111,6 +118,23 @@ public sealed class ExitHookTests
         // And the thread count beside them: an attempt that ends sixty-six handles higher with no caller holding them is
         // what extra threads would look like, so the row has to say how many the run started and ended with.
         Assert.Matches(@", threads (\d+|n/a) -> (\d+|n/a)$", resources.TrimEnd());
+
+        // The reading taken while the suite is still going, which is the one that separates a surplus existing during the
+        // run from one accruing as the host shuts down. A run that made enough calls to reach the fixed point has to
+        // report the count; a filtered run that never got there says so instead of reporting a zero.
+        var midRun = text.Split('\n').FirstOrDefault(entry => entry.Contains("mid-run at call", StringComparison.Ordinal));
+        Assert.NotNull(midRun);
+
+        var calls = int.Parse(
+            Regex.Match(text, @"wpf test thread: (\d+) calls").Groups[1].Value,
+            CultureInfo.InvariantCulture);
+
+        if (calls >= WpfTestThread.MidRunCall)
+        {
+            Assert.Matches(
+                $"mid-run at call {WpfTestThread.MidRunCall}: handles \\d+ \\([-+]\\d+\\), GDI objects (\\d+|n/a), threads (\\d+|n/a)$",
+                midRun!.TrimEnd());
+        }
 
         var counts = Regex.Match(resources, @"handles (\d+) -> (\d+)");
         Assert.True(counts.Success, $"the table's handle counts are not in the shape the run page shows: {resources}");

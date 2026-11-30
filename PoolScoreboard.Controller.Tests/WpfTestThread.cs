@@ -294,6 +294,14 @@ internal static class WpfTestThread
                 MarkFinished();
                 RecordHeld(tally, held.Elapsed);
                 RecordResources(tally, after, before);
+
+                if (order == MidRunCall)
+                    CaptureMidRun(after);
+
+
+                // The one fixed point mid-run, taken at the end of a turn so it is the same kind of reading as the one at
+                // exit. Its place in the queue rather than a fact's name is what fixes it: every attempt asks the same
+                // question about the same amount of work done, whatever order xunit ran the facts in.
             }
         });
 
@@ -478,6 +486,15 @@ internal static class WpfTestThread
         Interlocked.Add(ref tally.GdiObjects, after.GdiObjects - before.GdiObjects);
     }
 
+    /// <summary>Records the middle reading, from the one turn allowed to take it.</summary>
+    private static void CaptureMidRun(ProcessResources resources)
+    {
+        Volatile.Write(ref _midRunHandles, resources.Handles);
+        Volatile.Write(ref _midRunGdi, resources.GdiObjects);
+        Volatile.Write(ref _midRunThreads, resources.Threads);
+        Volatile.Write(ref _midRunTaken, 1);
+    }
+
     /// <summary>The work and the bookkeeping after it: the dispatcher is this caller's until the call returns.</summary>
     private static void RecordHeld(CallTally tally, TimeSpan held)
     {
@@ -497,6 +514,13 @@ internal static class WpfTestThread
         }
     }
 
+    /// <summary>
+    /// The call whose turn ends the run's middle reading. The suite makes about 165 calls, so this is three-fifths of
+    /// the way in — far enough that the first window and the first render target are behind it — and a filtered run that
+    /// never reaches it says so rather than reporting a count it does not have.
+    /// </summary>
+    internal const int MidRunCall = 100;
+
     /// <summary>How many handles, GDI objects and threads this process is holding.</summary>
     internal readonly record struct ProcessResources(int Handles, int GdiObjects, int Threads);
 
@@ -504,6 +528,13 @@ internal static class WpfTestThread
     private static int _baselineHandles;
     private static int _baselineGdi;
     private static int _baselineThreads;
+
+    /// <summary>The middle reading, taken once by the turn of <see cref="MidRunCall" />, and whether it was taken at
+    /// all: a filtered run never gets there and must not report a zero as a count.</summary>
+    private static int _midRunTaken;
+    private static int _midRunHandles;
+    private static int _midRunGdi;
+    private static int _midRunThreads;
 
     /// <summary>
     /// The process's resource counts now. A window or a bitmap a fact forgets to release is otherwise invisible — the
@@ -606,6 +637,22 @@ internal static class WpfTestThread
 
         summary.AppendLine(
             $"  handles {Count(started.Handles)} -> {Count(current.Handles)} ({Delta(current.Handles - started.Handles)}), GDI objects {Count(started.GdiObjects)} -> {Count(current.GdiObjects)}, threads {Count(started.Threads)} -> {Count(current.Threads)}");
+
+        // What the process held while the suite was still going, which is the reading the exit count cannot give: a run
+        // that ends high because something was left behind shows it here too, and one that ends high because the host
+        // released less on its way out does not.
+        if (Volatile.Read(ref _midRunTaken) == 0)
+        {
+            summary.AppendLine(
+                $"  mid-run at call {MidRunCall}: not reached, so this run says nothing about the count while it was still going");
+        }
+        else
+        {
+            var middle = Volatile.Read(ref _midRunHandles);
+
+            summary.AppendLine(
+                $"  mid-run at call {MidRunCall}: handles {Count(middle)} ({Delta(middle - started.Handles)}), GDI objects {Count(Volatile.Read(ref _midRunGdi))}, threads {Count(Volatile.Read(ref _midRunThreads))}");
+        }
         // As wide as the longest name in this run, so no fact is shortened to a prefix a reader has to guess at.
         var nameWidth = tallies.Max(entry => entry.Key.Length);
 
