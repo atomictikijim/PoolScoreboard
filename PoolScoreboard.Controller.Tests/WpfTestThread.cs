@@ -79,22 +79,56 @@ internal static class WpfTestThread
     /// is moving under it.</summary>
     private static long _lastStarted = Stopwatch.GetTimestamp();
 
+    /// <summary>
+    /// The place each call took in the queue, taken as it enqueues. A check compares its own call's place with the work
+    /// it finds running: work that was queued later belongs to a fact that has still to make its own check.
+    /// </summary>
+    private static long _queued;
+
     /// <summary>How many pieces of work are inside the dispatcher right now.</summary>
     private static int _running;
 
     /// <summary>
-    /// How many times the idle check has been made, so a fact can show that the queue makes it at all: the check's two
-    /// failures are asked directly elsewhere, and what is left to pin is the call site, which a count pins without
-    /// needing work to be in flight at the right instant.
+    /// The idle check count the calling fact is keeping, if any. Ambient rather than one number for the process:
+    /// eleven classes queue on this one thread while xunit runs them in parallel, so a shared count tells a fact that a
+    /// check was made, not that <em>its own</em> call made one — another class's bounded call moves the number between
+    /// the fact's calls, and the fact fails on arithmetic about work it never asked for.
     /// </summary>
-    private static int _idleChecks;
-
-    /// <summary>How many idle checks have been made since the process started.</summary>
-    internal static int IdleChecks => Volatile.Read(ref _idleChecks);
+    private static readonly AsyncLocal<IdleCheckCount?> Counting = new();
 
     /// <summary>
-    /// The work inside the dispatcher, name and start together in one object: a reader on another thread gets both or
-    /// neither, so no message can name one fact's work and quote another's clock. Swapped by
+    /// Counts the idle checks made while it is alive, so a fact can show that the queue makes them at all: the check's
+    /// two failures are asked directly elsewhere, and what is left to pin is the call site, which a count pins without
+    /// needing work to be in flight at the right instant. One per fact, disposed by the fact that opened it, because
+    /// the count has to be this fact's own for the fact to be able to read it.
+    /// </summary>
+    internal sealed class IdleCheckCount : IDisposable
+    {
+        private readonly IdleCheckCount? _outer = Counting.Value;
+        private int _count;
+
+        internal IdleCheckCount() => Counting.Value = this;
+
+        /// <summary>The checks this fact's own calls have made.</summary>
+        internal int Count => Volatile.Read(ref _count);
+
+        internal void Increment() => Interlocked.Increment(ref _count);
+
+        /// <summary>Only the innermost count is replaced, so a scope disposed out of order cannot take an inner one
+        /// with it.</summary>
+        public void Dispose()
+        {
+            if (ReferenceEquals(Counting.Value, this))
+                Counting.Value = _outer;
+        }
+    }
+
+    /// <summary>Starts a count of the idle checks the calling fact makes, which the fact disposes.</summary>
+    internal static IdleCheckCount CountIdleChecks() => new();
+
+    /// <summary>
+    /// The work inside the dispatcher, name, place and start together in one object: a reader on another thread gets
+    /// them all or none, so no message can name one fact's work and quote another's clock or place. Swapped by
     /// <see cref="MarkStarted"/> and cleared by <see cref="MarkFinished"/>, both on the dispatcher.
     /// </summary>
     private static Work? _current;
@@ -109,10 +143,14 @@ internal static class WpfTestThread
     /// </summary>
     private static string? _wedge;
 
-    /// <summary>One piece of work as a reader outside the dispatcher sees it: an immutable pair, published whole.</summary>
-    private sealed class Work(string? name)
+    /// <summary>One piece of work as a reader outside the dispatcher sees it: name, place and start, published whole.</summary>
+    private sealed class Work(string? name, long order)
     {
         internal string? Name { get; } = name;
+
+        /// <summary>The place this work took in the queue, which says whether it can be an earlier call's leftover.
+        /// </summary>
+        internal long Order { get; } = order;
 
         internal long StartedAt { get; } = Stopwatch.GetTimestamp();
     }
@@ -122,7 +160,8 @@ internal static class WpfTestThread
         TimeSpan SinceLastStart,
         bool Running,
         string? RunningWork,
-        TimeSpan RunningFor);
+        TimeSpan RunningFor,
+        long RunningOrder = 0);
 
     internal static QueueState State()
     {
@@ -137,15 +176,15 @@ internal static class WpfTestThread
 
         return work is null
             ? new QueueState(sinceStart, true, null, TimeSpan.Zero)
-            : new QueueState(sinceStart, true, work.Name, Stopwatch.GetElapsedTime(work.StartedAt));
+            : new QueueState(sinceStart, true, work.Name, Stopwatch.GetElapsedTime(work.StartedAt), work.Order);
     }
 
     /// <summary>The work an earlier fact gave up on, while it is still holding the thread.</summary>
     internal static string? Wedge => Volatile.Read(ref _wedge);
 
-    private static void MarkStarted(string? work)
+    private static void MarkStarted(string? work, long order)
     {
-        Interlocked.Exchange(ref _current, new Work(work));
+        Interlocked.Exchange(ref _current, new Work(work, order));
         Interlocked.Increment(ref _running);
         Interlocked.Exchange(ref _lastStarted, Stopwatch.GetTimestamp());
     }
@@ -221,9 +260,14 @@ internal static class WpfTestThread
     private static Task<T> Queued<T>(Func<T> action, TimeSpan? timeout, string? work)
     {
         var started = new ManualResetEventSlim();
+
+        // This call's place in the queue, taken before it waits for a turn: the idle check compares it with the work it
+        // finds running, since work queued after this call is a later fact's rather than this one's leftover.
+        var order = Interlocked.Increment(ref _queued);
+
         var operation = Thread.Value.InvokeAsync(() =>
         {
-            MarkStarted(work);
+            MarkStarted(work, order);
 
             try
             {
@@ -280,7 +324,7 @@ internal static class WpfTestThread
         // work as a leftover of the first. That was the flake: `WorkThatWaitsItsTurnIsNotBlamedForTheWait`, failing about
         // one run in four with 0.0s on the clock.
         if (timeout is not null && operation.Task.Status == TaskStatus.RanToCompletion)
-            ExpectIdle(work);
+            ExpectIdle(work, State, Probe, order);
 
         // Rethrows the work's own exception rather than an AggregateException around it.
         return operation.Task;
@@ -295,30 +339,55 @@ internal static class WpfTestThread
     /// next fact would be the one reported.
     /// </para>
     /// </summary>
-    internal static void ExpectIdle(string? after = null) => ExpectIdle(after, State, Probe);
+    internal static void ExpectIdle(string? after = null) => ExpectIdle(after, State, Probe, long.MaxValue);
 
     /// <summary>
     /// The same check with the queue's state and the probe handed in, so both of its failures can be asked without
     /// leaving work on the thread the rest of the suite is using.
     /// </summary>
-    internal static void ExpectIdle(string? after, Func<QueueState> queue, Func<bool> drain)
+    internal static void ExpectIdle(string? after, Func<QueueState> queue, Func<bool> drain) =>
+        ExpectIdle(after, queue, drain, long.MaxValue);
+
+    /// <summary>
+    /// The check itself, told the place in the queue <paramref name="mine" /> took so it can leave a later fact's work
+    /// alone. <see cref="long.MaxValue" /> blames whatever it finds, which is what a caller that queued nothing wants.
+    /// </summary>
+    internal static void ExpectIdle(string? after, Func<QueueState> queue, Func<bool> drain, long mine)
     {
         // Nested: a fact's work calling back in has that fact's own work in flight, which is not a leftover.
         if (Thread.Value.CheckAccess())
             return;
 
-        Interlocked.Increment(ref _idleChecks);
+        Counting.Value?.Increment();
 
         var state = queue();
 
         if (state.Running)
+        {
+            // Work that took its place in the queue after this call is not this call's leftover: eleven classes queue
+            // on this one thread, so the work inside it right now may be a fact that has still to make its own check.
+            // Leaving it to that fact is the same reasoning that keeps a pipelined sibling out of the unbounded call's
+            // way, met from the other end of the queue. What it does not reach is a second call a fact posts from
+            // inside its own bounded one, which would be numbered later than the check: that is a pipeline, the
+            // unbounded Invoke is the call for it, and WindowIdleCheckTests keeps window facts off the queue after
+            // their last bounded call. Everything left ahead of the check is still blamed, which is the case the check
+            // exists for.
+            if (state.RunningOrder > mine)
+                return;
+
             throw new InvalidOperationException(
                 $"the work of {state.RunningWork ?? "an unnamed fact"} is still inside the WPF test thread {state.RunningFor.TotalSeconds:0.0}s after {after ?? "this fact"} finished, so a fact is leaving work behind under the ones that follow it");
+        }
 
         if (drain())
             return;
 
         var stuck = queue();
+
+        // The probe can be held up by work that arrived while it waited, which is that fact's business as surely as the
+        // work above: the thread is answering it, so there is nothing here to report.
+        if (stuck.Running && stuck.RunningOrder > mine)
+            return;
 
         throw new InvalidOperationException(
             $"the WPF test thread did not answer for {DrainLimit.TotalSeconds:0}s after {after ?? "this fact"} finished, so the work of {stuck.RunningWork ?? Volatile.Read(ref _lastWork)?.Name ?? "an unnamed fact"} is holding it");

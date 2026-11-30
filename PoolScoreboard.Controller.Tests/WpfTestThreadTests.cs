@@ -233,24 +233,112 @@ public sealed class WpfTestThreadTests
     /// directly, so what is left is that it is made at all — counted, rather than raced. An earlier version left work
     /// parked on the thread for six seconds to catch the check in the act, which is a fact that holds the dispatcher and
     /// depends on which of two things the thread does first.
+    /// <para>
+    /// The count is this fact's own, opened for it, because eleven classes queue on this thread while xunit runs them
+    /// in parallel: the process-wide count this used to read moved whenever another class made a bounded call, so the
+    /// fact failed on arithmetic about work it never asked for.
+    /// </para>
     /// </summary>
     [Fact]
     public void TheQueueMakesTheIdleCheckAfterItsCall()
     {
-        var before = WpfTestThread.IdleChecks;
+        using var checks = WpfTestThread.CountIdleChecks();
 
         WpfTestThread.InvokeWithin(() => true, TimeSpan.FromSeconds(20));
-        Assert.Equal(before + 1, WpfTestThread.IdleChecks);
+        Assert.Equal(1, checks.Count);
 
         WpfTestThread.Invoke(() => true);
 
         // Only the bounded call checks: an unbounded one may be pipelined, so it stands down by design.
-        Assert.Equal(before + 1, WpfTestThread.IdleChecks);
+        Assert.Equal(1, checks.Count);
 
         // The budgeted wrapper a fact uses when it shows its own window is a bounded call too, which is what gives
         // History, Records and Help the idle check.
         WpfTestThread.WithWindowBudget(() => true);
-        Assert.Equal(before + 2, WpfTestThread.IdleChecks);
+        Assert.Equal(2, checks.Count);
+    }
+
+    /// <summary>
+    /// And the count is per fact, which is what makes the fact above deterministic: a bounded call made by another
+    /// class is a check, but not this fact's, so it cannot move this fact's arithmetic. The call is made on a thread
+    /// whose execution context was suppressed, which is what another fact's thread is — a thread started normally, like
+    /// a task, captures this fact's context and would count here.
+    /// </summary>
+    [Fact]
+    public void AnotherFactsChecksDoNotMoveThisFactsCount()
+    {
+        using var checks = WpfTestThread.CountIdleChecks();
+        Thread other;
+
+        using (ExecutionContext.SuppressFlow())
+        {
+            other = new Thread(() => WpfTestThread.InvokeWithin(() => true, TimeSpan.FromSeconds(20)));
+            other.Start();
+        }
+
+        other.Join();
+
+        Assert.Equal(0, checks.Count);
+    }
+
+    /// <summary>
+    /// Work that took its place in the queue after this fact's call is a later fact's, not this fact's leftover: the
+    /// check a fact makes on its own thread can meet the next fact's work, which has already been granted the turn.
+    /// Asked with the state handed in, because staging that race on the real thread would be a fact leaning on which of
+    /// two threads gets there first — the same trap the counted fact above avoids.
+    /// </summary>
+    [Fact]
+    public void WorkQueuedAfterTheCallIsNotBlamedForIt()
+    {
+        // Place 1 is this fact's call; the work found inside the thread took place at 2, after it.
+        WpfTestThread.ExpectIdle(
+            nameof(WorkQueuedAfterTheCallIsNotBlamedForIt),
+            () => new WpfTestThread.QueueState(
+                TimeSpan.FromSeconds(1),
+                Running: true,
+                RunningWork: "TheNextFactsWindow",
+                RunningFor: TimeSpan.Zero,
+                RunningOrder: 2),
+            () => true,
+            mine: 1);
+
+        // And the courtesy is not "never blame anything": work already in the queue when this call was is the leftover
+        // the check exists for, and it is still reported.
+        var failure = Assert.Throws<InvalidOperationException>(() => WpfTestThread.ExpectIdle(
+            nameof(WorkQueuedAfterTheCallIsNotBlamedForIt),
+            () => new WpfTestThread.QueueState(
+                TimeSpan.FromSeconds(1),
+                Running: true,
+                RunningWork: "ALeftover",
+                RunningFor: TimeSpan.FromMilliseconds(200),
+                RunningOrder: 1),
+            () => true,
+            mine: 2));
+
+        Assert.Contains("ALeftover", failure.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The drain's half of the same question: the probe can be held up by work that arrived while it waited, so the
+    /// queue is read again when it gives up and that newer work is left to its own fact rather than reported here.
+    /// </summary>
+    [Fact]
+    public void WorkThatArrivesDuringTheProbeIsNotBlamedForIt()
+    {
+        var sampled = 0;
+
+        WpfTestThread.ExpectIdle(
+            nameof(WorkThatArrivesDuringTheProbeIsNotBlamedForIt),
+            () => Interlocked.Increment(ref sampled) == 1
+                ? new WpfTestThread.QueueState(TimeSpan.FromSeconds(1), Running: false, RunningWork: null, RunningFor: TimeSpan.Zero)
+                : new WpfTestThread.QueueState(
+                    TimeSpan.FromSeconds(1),
+                    Running: true,
+                    RunningWork: "TheNextFactsWindow",
+                    RunningFor: TimeSpan.Zero,
+                    RunningOrder: 2),
+            () => false,
+            mine: 1);
     }
 
     /// <summary>

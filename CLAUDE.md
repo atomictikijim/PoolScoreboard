@@ -835,13 +835,21 @@ Every message about the queue names the work it is about, taken from `[CallerMem
 the thread ends with `WpfTestThread.ExpectIdle` — work still inside it, or a background probe that does not answer within
 five seconds, is reported against the call that left it, naming it with the seconds it has been in there — which is the
 check every window fact gets for free from its last call, so a window left open or work queued and never awaited fails
-where it happened instead of as the next fact's missing turn. Both branches are asked with the state and the probe
+where it happened instead of as the next fact's missing turn. Only work that was already in the queue when the checking
+call was is blamed: every call takes a place as it enqueues, and work placed after the call belongs to a fact that has
+still to make its own check, so it is left to that fact — the pipelined sibling's argument met from the other end of the
+queue, and without it the check names the next fact's work whenever eleven classes queue on one thread. The drain reads
+the queue again when its probe gives up, since a probe held up by work that arrived while it waited is that work's fact's
+business too. Both branches are asked with the state and the probe
 handed in, and a real leftover work is asked end to end by `WorkLeftOnTheThreadIsNamedByTheCheckThatFindsIt`. Two
 harness bugs came out of writing it: an unbounded `Invoke` returned its task without waiting for it, so a check placed
 after the work ran before the work had; and a work that started after its caller had given up threw on the disposed
 start signal before the counter was ever decremented, leaving a phantom in flight that every later fact would be told
 about — both now fixed, which is why `ExpectIdle` asks only work that ran to completion. That the check happens at all is
-pinned by `TheQueueMakesTheIdleCheckAfterItsCall`, which counts the checks a call makes: deleting the one line that calls
+pinned by `TheQueueMakesTheIdleCheckAfterItsCall`, which counts the checks its own calls make through an ambient count
+opened for the fact — one counter for the process moved under the fact whenever another class made a bounded call, so the
+fact failed on arithmetic about work it never asked for, and `AnotherFactsChecksDoNotMoveThisFactsCount` holds a call
+made on another thread to zero. Deleting the one line that calls
 `ExpectIdle` leaves every other fact green, because everything else asks the check directly. Counting rather than catching
 it in the act is the point — the first version parked work on the thread for six seconds so the check would find it, which
 is a fact that holds the dispatcher and leans on which of two things the thread does first. The wedge fact likewise asks

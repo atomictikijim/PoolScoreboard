@@ -308,6 +308,30 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-29 — The idle check is a fact's own, and blames only work that predates its call
+
+- `WpfTestThread.IdleChecks` was one counter for the process, and `TheQueueMakesTheIdleCheckAfterItsCall` read it before
+  and after its own calls. Eleven classes queue on that thread while xunit runs them in parallel, so another class's
+  bounded call incremented it between this fact's calls and the fact failed on arithmetic about work it never asked for.
+  It is now `CountIdleChecks()`, an ambient count on the calling fact's execution context, disposed by the fact — and
+  `AnotherFactsChecksDoNotMoveThisFactsCount` makes a bounded call on a real thread while a count is open and holds it
+  at zero. The old global counter is gone rather than kept beside it.
+- The same false blame, in the running check: after a fact's bounded call returned, another fact's work could already
+  have been granted the turn, and the check named it as this fact's leftover. Every call now takes a place in the queue
+  as it enqueues, `QueueState` carries `RunningOrder`, and a check leaves alone any work placed after its own call —
+  the same reasoning that keeps a pipelined sibling out of the unbounded call's way. Work placed before the call is
+  still reported, which the new fact asks both ways through the injected state.
+- The drain got the same courtesy: it re-reads the queue when the probe gives up, and a thread answering work that
+  arrived during the wait is that fact's business, not this one's.
+- `TheQueueMakesTheIdleCheckAfterItsCall` reads the count it opened, so its numbers are absolute (1, 1, 2) rather than
+  deltas against a moving process-wide number. Three new facts in `WpfTestThreadTests`; 0.53.22.
+- Measured before believing the excuse costs nothing: a throwaway probe inside `ExpectIdle` recorded 108 checks in a
+  full Controller run and found the excuse taken twice — once in each of the two facts written to take it. A cross-fact
+  meeting at check time did not happen in that run, so the excuse is insurance against the race rather than a blanket
+  over the leftover check; what it deliberately does not reach is a second call posted from inside a bounded one, which
+  is the pipeline the guard keeps window facts off.
+
+
 ### 2026-11-29 — Review: one window budget, and a guard that says one thing
 
 - `WindowSurface.InWindow` takes `WindowBudget` instead of its own 20 s default, and the `budget` parameter is gone. Same
@@ -318,7 +342,7 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   what is left is the claim that is decidable — no qualified `WpfTestThread.Invoke` in a window fact, named by file and
   line. The scan reads each file once.
 - Kept, and why: the unbounded `Invoke` (the only way to pipeline two calls without one's check blaming the other —
-  exactly the flake), `WedgeGrace`, the `IdleChecks` counter, `_lastWork`, `StallLimit`/`TurnLimit`.
+  exactly the flake), `WedgeGrace`, the idle-check counter, `_lastWork`, `StallLimit`/`TurnLimit`.
 - 0.53.21.
 
 
