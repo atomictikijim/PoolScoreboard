@@ -105,6 +105,18 @@ jobs:
               Write-Host "attempt ${i}: $($numbers -join ' / ')"
             }
 
+            # And the same numbers compared rather than merely printed: a count that climbs from attempt to attempt is the
+            # one fault eight runs can see that a single run cannot, so the job fails on it instead of leaving it to whoever
+            # reads the page. The tolerances and the noise they clear are in the script, with the measurements.
+            if ($code -eq 0) {
+              & (Join-Path $env:GITHUB_WORKSPACE 'tools/check-handle-climb.ps1') `
+                -Attempt $i -Attempts $runs `
+                -SummaryFile $summaryFile `
+                -StateFile (Join-Path $env:GITHUB_WORKSPACE 'TestResults/handle-climb.json')
+
+              if ($LASTEXITCODE -eq 1) { $failed = $true }
+            }
+
             if ($code -ne 0) {
               $failed = $true
               Write-Host "::error::the Controller suite failed on run $i of $runs"

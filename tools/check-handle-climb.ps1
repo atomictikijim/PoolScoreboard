@@ -1,0 +1,97 @@
+# Compares one stress attempt's handle and GDI counts with the attempts before it, so a count that climbs across the
+# loop fails the job rather than reading as noise in eight separate logs.
+#
+# Each attempt is a fresh test host, which is why the comparison has to be written down rather than assumed: what can
+# climb from one attempt to the next is what outlives a run - a leftover host holding its port and its windows, a temp
+# folder filling up, a machine-level handle table - and that shape is the same as a leak's when it is read from the
+# outside. A leak inside one host cannot survive that host's exit, which is what the per-caller columns and the repaint
+# fact ask about instead.
+#
+# The tolerances are measured, not chosen. Four identical attempts on one machine ended on 949, 916, 892 and 903 handles
+# and on 14 GDI objects each, so two runs that did the same thing are up to 57 handles apart: 64 clears that noise, and
+# an accumulation of ten handles a run still trips by the last of eight. GDI objects vary by a handful, so 8 holds them
+# to the same standard without failing on the 12 to 18 a runner has shown.
+param(
+    [Parameter(Mandatory)][int]$Attempt,
+    [Parameter(Mandatory)][int]$Attempts,
+    [Parameter(Mandatory)][string]$SummaryFile,
+    [Parameter(Mandatory)][string]$StateFile
+)
+
+$HandleClimb = 64
+$GdiClimb = 8
+
+if (-not (Test-Path $SummaryFile)) {
+    Write-Host "attempt ${Attempt} of ${Attempts}: no queue summary to compare, so this attempt's counts are unknown."
+    exit 2
+}
+
+$line = Get-Content $SummaryFile | Where-Object { $_ -match '^  handles ' } | Select-Object -First 1
+
+if (-not $line) {
+    Write-Host "attempt ${Attempt} of ${Attempts}: the queue summary has no handles row to compare."
+    exit 2
+}
+
+$null = $line -match 'handles (\d+) -> (\d+), GDI objects (\S+) -> (\S+)'
+
+# Read out of $matches before anything else matches against it: a second -match would replace it, and the GDI count would
+# then be read from a match that has no fourth group -- which reads as 0 and passes every comparison it should fail.
+$ended = [int]$matches[2]
+$gdiText = $matches[4]
+$gdi = if ($gdiText -match '^\d+$') { [int]$gdiText } else { $null }
+
+$state = if (Test-Path $StateFile) { Get-Content $StateFile -Raw | ConvertFrom-Json } else { $null }
+
+$first = $null
+$firstGdi = $null
+$previous = $null
+$previousGdi = $null
+
+if ($null -ne $state) {
+    if ($null -ne $state.First) { $first = [int]$state.First }
+    if ($null -ne $state.FirstGdi) { $firstGdi = [int]$state.FirstGdi }
+    if ($null -ne $state.Previous) { $previous = [int]$state.Previous }
+    if ($null -ne $state.PreviousGdi) { $previousGdi = [int]$state.PreviousGdi }
+}
+
+$problems = @()
+
+# The step first, then the drift from the first attempt: one message per count, because a single jump clears both rules and
+# saying it twice reads as two faults.
+if ($null -ne $previous -and $ended -gt $previous + $HandleClimb) {
+    $problems += "handles ended on $ended, $($ended - $previous) above attempt $($Attempt - 1)'s $previous"
+}
+elseif ($null -ne $first -and $ended -gt $first + $HandleClimb) {
+    $problems += "handles ended on $ended, $($ended - $first) above attempt 1's $first"
+}
+
+if ($null -ne $gdi) {
+    if ($null -ne $previousGdi -and $gdi -gt $previousGdi + $GdiClimb) {
+        $problems += "GDI objects ended on $gdi, $($gdi - $previousGdi) above attempt $($Attempt - 1)'s $previousGdi"
+    }
+    elseif ($null -ne $firstGdi -and $gdi -gt $firstGdi + $GdiClimb) {
+        $problems += "GDI objects ended on $gdi, $($gdi - $firstGdi) above attempt 1's $firstGdi"
+    }
+}
+
+$folder = Split-Path -Parent $StateFile
+if ($folder -and -not (Test-Path $folder)) { New-Item -ItemType Directory -Path $folder -Force | Out-Null }
+
+[pscustomobject]@{
+    Attempt     = $Attempt
+    First       = if ($null -eq $first) { $ended } else { $first }
+    FirstGdi    = if ($null -eq $firstGdi) { $gdi } else { $firstGdi }
+    Previous    = $ended
+    PreviousGdi = $gdi
+} | ConvertTo-Json | Set-Content -Path $StateFile
+
+if ($problems.Count -gt 0) {
+    Write-Host "::error::attempt ${Attempt} of ${Attempts}: $($problems -join '; ') - the counts climb across attempts, so something is outliving the run that leaks it"
+    exit 1
+}
+
+$shown = if ($null -eq $gdi) { 'GDI objects unreadable' } else { "$gdi GDI objects" }
+Write-Host "attempt ${Attempt} of ${Attempts}: ended on $ended handles and $shown, no climb beyond the measured spread (${HandleClimb} handles, ${GdiClimb} GDI objects)"
+
+exit 0

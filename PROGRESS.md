@@ -308,6 +308,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The stress loop fails on a count that climbs
+
+- `tools/check-handle-climb.ps1`, called by the stress job after every attempt, compares that attempt's end handles and GDI
+  objects with the attempt before it and with the first, and fails the job when one climbs past the tolerance — so eight
+  runs say what one log cannot, rather than leaving it to whoever reads the page.
+- The tolerances are measured, not chosen: four identical attempts on this machine ended on 949, 916, 892 and 903 handles
+  — 57 apart — so 64 handles and 8 GDI objects clear that noise, and a climb of ten a run still trips by the seventh
+  attempt. Comparing with no tolerance would have failed this machine's own spread on its first run.
+- Honest about its subject: every attempt is a fresh host, so what can climb across attempts is what outlives a run — a
+  leftover host holding its port and windows, a temp folder filling, a machine-level table. A leak inside one host still
+  cannot cross that boundary; the per-caller columns and the repaint fact are what ask about those.
+- Proved against synthetic attempts: the four same-work counts pass, twelve an attempt fails on the seventh naming
+  `72 above attempt 1's 900`, a single jump fails once, a GDI drift of ten fails, and a summary with no handles row is a
+  message rather than a verdict. Two bugs the harness caught first: an inner `-match` replaced `$matches`, so the GDI count
+  was read from a match with no such group and became 0; and both rules fired on one jump and said the same thing twice.
+  0.53.33.
+
+
 ### 2026-11-30 — The repaint claim is a fact, not a note
 
 - `ExitHookTests.RepaintingAWindowCostsTheProcessNothing` shows one window and paints it twice more, then reads the two
