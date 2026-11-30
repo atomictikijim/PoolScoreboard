@@ -66,8 +66,8 @@ current Windows account only — no administrator password, nothing machine-wide
 `%LocalAppData%\Programs\PoolScoreboard`, offers a desktop shortcut and a Start menu entry (each can be declined),
 and lists itself in Settings → Apps. The app is self-contained, so there is no .NET runtime to install first.
 
-The same setup is the uninstaller: **Uninstall** in Settings → Apps, or `Uninstall PoolScoreboard.exe` in the install
-folder, removes the app, its shortcuts and that entry. Saved settings, presets, end-cap icons and match history in
+The same setup is the uninstaller: **Uninstall** in Settings → Apps, or double-click `Uninstall PoolScoreboard.exe` in
+the install folder, removes the app, its shortcuts and that entry. Saved settings, presets, end-cap icons and match history in
 `%AppData%\PoolScoreboard` are left alone unless you tick the box that says to delete them.
 
 `PoolScoreboard-<version>-win-x64.zip` is the portable build for anyone who would rather not install anything:

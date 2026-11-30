@@ -28,21 +28,21 @@ internal static class Program
             return Report(refused.Message, SetupOptions.IsQuiet(args));
         }
 
-        if (!options.Uninstall && !Payload.IsCarried)
-        {
-            return Report(
-                "This build of the setup carries no app inside it, so there is nothing to install. Build the download "
-                + "with tools/build-installer.ps1, which packs the published Controller in before the setup is compiled.",
-                options.Quiet);
-        }
-
         try
         {
-            // An uninstall started from the installed copy is about that copy's folder, which nothing else knows:
-            // Settings -> Apps runs it with no arguments at all. Only an explicit --dir overrides what the copy's
-            // own folder says, and a copy sitting somewhere that is not an install answers with the default.
-            if (options.Uninstall && !options.DirectoryGiven)
-                options = options with { Directory = InstallLocations.InstalledAt(Self()) };
+            // What the folder this copy runs from says the launch is, read before the payload: the copy an install
+            // leaves behind, double-clicked, asks for nothing and is that install's uninstaller. Settings -> Apps
+            // runs the same copy with --uninstall, and a download somewhere else stays a download.
+            options = Launch.Resolve(options, Self());
+
+            if (!options.Uninstall && !Payload.IsCarried)
+            {
+                return Report(
+                    "This build of the setup carries no app inside it, so there is nothing to install. Build the "
+                    + "download with tools/build-installer.ps1, which packs the published Controller in before the "
+                    + "setup is compiled.",
+                    options.Quiet);
+            }
 
             // Asked here as well as inside the removal, because an uninstall hands its work to another process and
             // exits: this is the copy the operator ran, so this is where the answer has to come from. Without it a

@@ -308,6 +308,20 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — A double-clicked uninstaller removes the app instead of reinstalling it
+
+- The release page's known issue: `Uninstall PoolScoreboard.exe` run with no arguments was read as a fresh download, so
+  it installed over the app it was meant to remove — at the default location failing when it copied its own running
+  image onto itself, with the files already replaced. `Launch.Resolve` now reads the folder for a launch that names no
+  switch at all: a copy sitting in an install folder is that install's uninstaller
+  (`InstallLocations.RunsFromAnInstall`), which is also the rule Settings → Apps' `--uninstall` resolves through, while a
+  download or a copy dragged out of an install is not one. `--install` in an install folder still installs, which is
+  the repair path for an install whose own copy is what broke.
+- Proved: three facts over an install built into a temp tree — the double-click uninstalls that folder and shows the
+  uninstall form, the download and a stray desktop copy stay installs, and a switch outranks the folder — plus the
+  `%TEMP%` copy the removal hands its work to, which is an uninstall only because it names the folder. 0.53.50.
+
+
 ### 2026-11-30 — A release tag names the file the build wrote, with its suffix dropped
 
 - The first tag for testers (v0.53.48-beta, run 46440369547) built, ran the suite and smoke-installed the setup — then

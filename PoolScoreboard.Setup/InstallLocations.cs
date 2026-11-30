@@ -69,6 +69,18 @@ internal sealed class InstallLocations
         return File.Exists(Path.Combine(folder, Installer.AppFileName)) ? folder : DefaultDirectory;
     }
 
+    /// <summary>
+    /// True when the copy at <paramref name="exePath" /> sits in the folder it was installed into, which is what makes
+    /// it the uninstaller: the folder <see cref="InstalledAt" /> answers with is the one it runs from. A download, or
+    /// a copy dragged out of an install, answers with the default folder and so is not one.
+    /// </summary>
+    internal static bool RunsFromAnInstall(string exePath) =>
+        Path.GetDirectoryName(exePath) is { Length: > 0 } folder
+        && string.Equals(
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(InstalledAt(exePath))),
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)),
+            StringComparison.OrdinalIgnoreCase);
+
     internal static InstallLocations For(string installDirectory) => new(
         installDirectory,
         Path.Combine(

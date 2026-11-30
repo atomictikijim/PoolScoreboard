@@ -9,6 +9,13 @@ internal sealed record SetupOptions
 {
     internal bool Uninstall { get; init; }
 
+    /// <summary>
+    /// True when the launch named no switch at all, which is a double-click. A copy sitting in an install folder is
+    /// then that install's uninstaller (see <see cref="Launch.Resolve" />); one switch of any kind is the operator
+    /// saying what they meant.
+    /// </summary>
+    internal bool NothingAsked { get; init; }
+
     /// <summary>No window, no dialogs: the exit code is the whole answer.</summary>
     internal bool Quiet { get; init; }
 
@@ -39,7 +46,7 @@ internal sealed record SetupOptions
 
     internal static SetupOptions Parse(IReadOnlyList<string> arguments)
     {
-        var options = new SetupOptions();
+        var options = new SetupOptions { NothingAsked = arguments.Count == 0 };
 
         foreach (var argument in arguments)
         {

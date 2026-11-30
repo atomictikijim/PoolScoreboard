@@ -213,6 +213,81 @@ public sealed class InstallerTests : IDisposable
         Assert.False(File.Exists(path), "the shortcut was not deleted");
     }
 
+    /// <summary>
+    /// Double-clicking the copy an install leaves behind is how an operator uninstalls without opening Settings, and
+    /// it names no switch at all: the folder the copy sits in is what has to say it is that install's uninstaller.
+    /// Read as an install it did the worst thing available — extracted over the app, then failed copying its own
+    /// running image onto itself, with the files already replaced.
+    /// </summary>
+    [Fact]
+    public void ADoubleClickedCopyInAnInstallFolderIsThatInstallsUninstaller()
+    {
+        var installer = WriteInstaller();
+        Installer.Install(Locations, desktopShortcut: false, startMenuShortcut: false, Payload(), installer,
+            _shortcuts, _registration, "9.9.9", At);
+
+        var resolved = Launch.Resolve(SetupOptions.Parse([]), Locations.UninstallerPath);
+
+        Assert.True(resolved.Uninstall, "a double-clicked uninstaller was read as an install, so it would install over itself");
+        Assert.Equal(Locations.InstallDirectory, resolved.Directory);
+        Assert.False(resolved.DirectoryGiven, "the folder came from the copy itself, not from --dir");
+        Assert.False(resolved.Quiet, "a double-click shows the uninstall form");
+
+        // The %TEMP% copy the removal hands its work to is not in an install folder, so it is the switch that makes
+        // that launch an uninstall — and it has to name the folder it was handed.
+        var handedOff = Launch.Resolve(
+            SetupOptions.Parse(["--uninstall", "--handed-off", $"--dir={Locations.InstallDirectory}"]),
+            Path.Combine(Path.GetTempPath(), "PoolScoreboard Setup", Installer.UninstallerFileName));
+
+        Assert.True(handedOff.Uninstall);
+        Assert.Equal(Locations.InstallDirectory, handedOff.Directory);
+    }
+
+    /// <summary>
+    /// The other half of the rule, and the reason it asks where the copy runs from rather than what its file is
+    /// called: the download installs, and a copy of the uninstaller dragged out of an install must not be able to
+    /// make the folder it landed in the thing a removal deletes.
+    /// </summary>
+    [Fact]
+    public void ACopyOutsideAnInstallFolderIsStillTheDownloadThatInstalls()
+    {
+        var installer = WriteInstaller();
+
+        var downloaded = Launch.Resolve(SetupOptions.Parse([]), installer);
+        Assert.False(downloaded.Uninstall, "the download was read as an uninstaller, so it would not install anything");
+
+        var desktop = Path.Combine(_root, "Elsewhere", Installer.UninstallerFileName);
+        Directory.CreateDirectory(Path.GetDirectoryName(desktop)!);
+        File.Copy(installer, desktop);
+
+        var stray = Launch.Resolve(SetupOptions.Parse([]), desktop);
+        Assert.False(stray.Uninstall, "an uninstaller copy outside an install was read as one");
+    }
+
+    /// <summary>
+    /// A switch is the operator saying what they meant, so it outranks the folder: <c>--install</c> in an install
+    /// folder still installs, which is the repair path for an install whose own copy is the thing that broke.
+    /// </summary>
+    [Fact]
+    public void ASwitchOfItsOwnOutranksTheFolderItRunsFrom()
+    {
+        var installer = WriteInstaller();
+        Installer.Install(Locations, desktopShortcut: false, startMenuShortcut: false, Payload(), installer,
+            _shortcuts, _registration, "9.9.9", At);
+
+        var install = Launch.Resolve(SetupOptions.Parse(["--install"]), Locations.UninstallerPath);
+
+        Assert.False(install.Uninstall, "--install was overruled by the folder the copy runs from");
+        Assert.Equal(InstallLocations.DefaultDirectory, install.Directory);
+
+        var elsewhere = Path.Combine(_root, "apps", "Elsewhere");
+        var uninstall = Launch.Resolve(
+            SetupOptions.Parse(["--uninstall", $"--dir={elsewhere}"]), Locations.UninstallerPath);
+
+        Assert.True(uninstall.Uninstall);
+        Assert.Equal(elsewhere, uninstall.Directory);
+    }
+
     private string WriteInstaller()
     {
         var installer = Path.Combine(_root, "download", "PoolScoreboard.Setup.exe");
