@@ -23,6 +23,10 @@ public sealed class ClimbCheckTests : IDisposable
     /// <summary>The job's own attempt count, so a verdict is asked for at the length the workflow asks for it.</summary>
     private const int Attempts = 8;
 
+    /// <summary>What the shutdown gave back in the dispatches measured, so the generated summary's exit count is the
+    /// last turn's less that — the difference the check must not be reading.</summary>
+    private const int ShutdownRelease = 31;
+
     /// <summary>The first verification run's ends, in order: the attempt carrying the +66 sits at index 3.</summary>
     private static readonly int[] MeasuredRun = [750, 762, 758, 824, 746, 753, 764, 753];
 
@@ -87,6 +91,7 @@ public sealed class ClimbCheckTests : IDisposable
             Assert.True(
                 outcomes[attempt - 1].Verdict.StartsWith($"no verdict yet: attempt {attempt} of {Attempts} at ", StringComparison.Ordinal),
                 $"attempt {attempt} of a run with no verdict yet should say so and name its own count, and it says: {outcomes[attempt - 1].Verdict}");
+            Assert.Contains("on its last turn", outcomes[attempt - 1].Verdict, StringComparison.Ordinal);
         }
 
         for (var attempt = 6; attempt <= Attempts; attempt++)
@@ -112,7 +117,7 @@ public sealed class ClimbCheckTests : IDisposable
         foreach (var outcome in outcomes.Skip(5))
         {
             Assert.Equal(0, outcome.ExitCode);
-            Assert.StartsWith("no climb:", outcome.Verdict, StringComparison.Ordinal);
+            Assert.StartsWith("no climb: last turn handles", outcome.Verdict, StringComparison.Ordinal);
         }
 
         Assert.Contains("handles 755.5 and 767.5", outcomes[Attempts - 1].Verdict, StringComparison.Ordinal);
@@ -167,7 +172,7 @@ public sealed class ClimbCheckTests : IDisposable
 
         Assert.DoesNotContain("unreadable", outcomes[^1].Verdict, StringComparison.Ordinal);
         Assert.Contains("GDI objects 14 and 14", outcomes[^1].Verdict, StringComparison.Ordinal);
-        Assert.Contains("34 threads at the end", outcomes[^1].Verdict, StringComparison.Ordinal);
+        Assert.Contains("33 threads at the end", outcomes[^1].Verdict, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -186,20 +191,47 @@ public sealed class ClimbCheckTests : IDisposable
         Assert.Equal(2, missing.ExitCode);
         Assert.StartsWith("not compared: attempt 1 left no queue summary", missing.Verdict, StringComparison.Ordinal);
 
-        var rowless = Path.Combine(_folder, "rowless.md");
-        File.WriteAllText(rowless, "wpf test thread: 165 calls from 54 callers, 110 idle checks (0 excused)" + Environment.NewLine);
+        // A file with the exit counts and no last-turn reading: what an older build's harness leaves, and the reason the
+        // check must say so rather than fall back to the count it no longer trusts.
+        var stale = Path.Combine(_folder, "stale.md");
+        File.WriteAllText(
+            stale,
+            string.Join(
+                Environment.NewLine,
+                "wpf test thread: 165 calls from 54 callers, 110 idle checks (0 excused)",
+                "  handles 418 -> 750 (+332), GDI objects 0 -> 14, threads 12 -> 34",
+                string.Empty));
 
-        var noRow = Run(rowless, Path.Combine(_folder, "rowless.json"));
-        Assert.Equal(2, noRow.ExitCode);
-        Assert.StartsWith("not compared: attempt 1's summary has no handles row", noRow.Verdict, StringComparison.Ordinal);
+        var noLastTurn = Run(stale, Path.Combine(_folder, "stale.json"));
+        Assert.Equal(2, noLastTurn.ExitCode);
+        Assert.StartsWith("not compared: attempt 1's summary has no last-turn reading", noLastTurn.Verdict, StringComparison.Ordinal);
 
-        // The shape the first version of the script read as zero counts: no growth bracket, so the pattern matched nothing.
+        // A run that finished no turn says so in the line itself, which is not a count of zero and must not be compared as
+        // one: zero would sit under every tolerance there is.
+        var notTaken = Path.Combine(_folder, "not-taken.md");
+        File.WriteAllText(
+            notTaken,
+            string.Join(
+                Environment.NewLine,
+                "wpf test thread: 0 calls from 0 callers, 0 idle checks (0 excused)",
+                "  before shutdown: not taken, because no turn finished in this run",
+                string.Empty));
+
+        var none = Run(notTaken, Path.Combine(_folder, "not-taken.json"));
+        Assert.Equal(2, none.ExitCode);
+        Assert.StartsWith(
+            "not compared: attempt 1's last-turn reading was not taken, because no turn finished",
+            none.Verdict,
+            StringComparison.Ordinal);
+
+        // The shape a pattern can half-read: the line without its growth bracket, which the first version of this check
+        // read as zero counts and passed.
         var odd = Path.Combine(_folder, "odd.md");
-        File.WriteAllText(odd, "  handles 410 to 900" + Environment.NewLine);
+        File.WriteAllText(odd, "  before shutdown: handles 750" + Environment.NewLine);
 
         var unreadable = Run(odd, Path.Combine(_folder, "odd.json"));
         Assert.Equal(2, unreadable.ExitCode);
-        Assert.StartsWith("not compared: attempt 1's handles row is not a shape this reads", unreadable.Verdict, StringComparison.Ordinal);
+        Assert.StartsWith("not compared: attempt 1's last-turn row is not a shape this reads", unreadable.Verdict, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -222,7 +254,11 @@ public sealed class ClimbCheckTests : IDisposable
                     Environment.NewLine,
                     "wpf test thread: 165 calls from 54 callers, 110 idle checks (0 excused while later work held the thread)",
                     "  slowest wait 0.60s of 20s (stall) and 120s (turn); slowest work 2.31s of 30s (window budget)",
-                    $"  handles 418 -> {handles[index]} ({Delta(handles[index] - 418)}), GDI objects 0 -> {gdi[index]}, threads 12 -> 34",
+                    // The exit counts differ from the last turn's on purpose: they are the noisier reading this check stopped
+                    // comparing, so a summary that carried them in the last-turn line would pass for the wrong reason.
+                    $"  handles 418 -> {handles[index] - ShutdownRelease} ({Delta(handles[index] - ShutdownRelease - 418)}), GDI objects 0 -> {gdi[index]}, threads 12 -> 34",
+                    $"  mid-run at call 100: handles {handles[index] - 40} ({Delta(handles[index] - 458)}), GDI objects {gdi[index]}, threads 33",
+                    $"  before shutdown: handles {handles[index]} ({Delta(handles[index] - 418)}), GDI objects {gdi[index]}, threads 33",
                     string.Empty));
         }
 

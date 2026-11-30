@@ -867,11 +867,16 @@ is the half that can be run. Deleting that one line would otherwise leave every 
 the hook writes it to the file `QUEUE_SUMMARY` names (`ci.yml` sets that to an absolute path for its Test step — the test
 host's working directory is its own output folder, so a relative name lands in `bin/` and the step finds nothing — and a
 follow-up step appends it to `$GITHUB_STEP_SUMMARY`), and the stress job names one file per attempt, fails the job when the loop's second half ends higher than its first
-(`tools/check-handle-climb.ps1` compares the medians of the two halves — 48 handles or 8 GDI objects apart — because a single
-attempt can carry a sixty-six-handle spike that belongs to no caller while a drift of twelve a run moves the halves' medians
-forty-eight apart — so the same number that ignores the spike catches the drift) and writes
+(`tools/check-handle-climb.ps1` compares the medians of the two halves at the last-turn reading — 48 handles or 8 GDI objects
+apart — because a single attempt can carry a sixty-six-handle spike that belongs to no caller while a drift of twelve a run
+moves the halves' medians forty-eight apart, so the same number that ignores the spike catches the drift. It reads the count
+the last turn left rather than the one the exit hook prints, because that one is taken mid-teardown: measured, the shutdown
+gives back 14 handles in a host that showed nothing at all and up to 43 in a full suite, always downwards and not
+proportional to the GDI objects or threads that leave with it, so comparing it compares the suite plus however far teardown
+had got — the exit count stays on the page beside it as the diagnostic it is, and a summary with no last-turn reading, or
+one that says `not taken`, is reported rather than compared) and writes
 its verdict onto the page under the handles row it is about — and `ClimbCheckTests` holds that script to both real
-runs, a drift of twelve a run, a GDI drift and the three ways a summary arrives without a number, because the one
+runs, a drift of twelve a run, a GDI drift and the four ways a summary arrives without a number, because the one
 decision this loop makes was a pattern that once read every count as zero and passed — and puts that attempt's two numbers — its
 slowest wait and slowest work against the limits — on the page, because eight whole tables is a wall of text nobody reads
 and the numbers are only worth recording if they are looked at. The table's second row is the process rather than the

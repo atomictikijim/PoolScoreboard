@@ -58,35 +58,46 @@ if (-not (Test-Path $SummaryFile)) {
     exit 2
 }
 
-$line = Get-Content $SummaryFile | Where-Object { $_ -match '^  handles ' } | Select-Object -First 1
+# What this compares is the reading the last turn left, not the one the exit hook prints. Measured over the suite, the exit
+# reading is taken while the runtime is still shutting down, and what it catches there is a release still in flight: 14
+# handles in a host that showed nothing at all, up to 43 in a full suite, always downwards, and not proportional to the GDI
+# objects or threads that leave with it. Comparing it means comparing the suite's state plus however far teardown had got.
+# The last turn's reading is taken at a turn boundary - after the last fact's work, before teardown begins - so it is the
+# suite's own count, and the exit count stays on the page beside it as the diagnostic it is.
+$line = Get-Content $SummaryFile | Where-Object { $_ -match '^  before shutdown' } | Select-Object -First 1
 
 if (-not $line) {
-    Save-Verdict "not compared: attempt $Attempt's summary has no handles row"
-    Write-Host "attempt ${Attempt} of ${Attempts}: the queue summary has no handles row to compare."
+    Save-Verdict "not compared: attempt $Attempt's summary has no last-turn reading"
+    Write-Host "attempt ${Attempt} of ${Attempts}: the queue summary has no last-turn reading to compare - only a summary older than this check has that."
     exit 2
 }
 
-# The whole row, growth in brackets and all: `handles 583 -> 740 (+157), GDI objects 0 -> 12`. A pattern that skipped the
-# brackets matched nothing on a real run and read every count as 0, which passed - so the shape is refused rather than
-# half-read, and a row that changes shape is as loud as a row that is missing.
-# The GDI end is digits or n/a rather than \S+ for a reason a real row showed: \S+ swallowed the comma before the thread
-# count, the optional group then had nothing to match, and a readable 12 came back as "12," and was reported unreadable.
-if (-not ($line -match '^  handles (?<start>\d+) -> (?<end>\d+) \([^)]*\), GDI objects (?<gdiStart>\S+) -> (?<gdiEnd>\d+|n/a)(?:, threads (?<threadsStart>\d+) -> (?<threadsEnd>\d+))?')) {
-    Save-Verdict "not compared: attempt $Attempt's handles row is not a shape this reads"
-    Write-Host "attempt ${Attempt} of ${Attempts}: the handles row is not in the shape this comparison reads: $line"
+# No turn finished, so there is nothing to compare: a count of 0 here would pass every comparison it should fail.
+if ($line -match 'not taken') {
+    Save-Verdict "not compared: attempt $Attempt's last-turn reading was not taken, because no turn finished"
+    Write-Host "attempt ${Attempt} of ${Attempts}: no turn finished in that run, so there is no last-turn count to compare."
     exit 2
 }
 
-# Read out of $Matches before anything else matches against it: a second -match replaces it, and the GDI count would then be
-# read from a match that has no such group - which reads as 0 and passes every comparison it should fail.
+# `before shutdown: handles 803 (+394), GDI objects 26, threads 41` - one count each rather than a pair, so the pattern is
+# the whole shape and a row that changes shape is refused as loudly as one that is missing. A pattern that skips part of a
+# row matched nothing on a real run once and read every count as 0, which passed.
+if (-not ($line -match '^  before shutdown: handles (?<end>\d+) \([^)]*\), GDI objects (?<gdi>\d+|n/a), threads (?<threads>\d+|n/a)')) {
+    Save-Verdict "not compared: attempt $Attempt's last-turn row is not a shape this reads"
+    Write-Host "attempt ${Attempt} of ${Attempts}: the last-turn row is not in the shape this comparison reads: $line"
+    exit 2
+}
+
+# Read out of $Matches before anything else matches against it: a second -match replaces it, and a count read from a match
+# that has no such group reads as 0 and passes every comparison it should fail.
 $ended = [int]$Matches['end']
-$gdiText = $Matches['gdiEnd']
-$threadsEnd = if ($Matches.ContainsKey('threadsEnd')) { $Matches['threadsEnd'] } else { $null }
+$gdiText = $Matches['gdi']
+$threadsEnd = $Matches['threads']
 $gdi = if ($gdiText -match '^\d+$') { [int]$gdiText } else { $null }
 $shown = if ($null -eq $gdi) { 'GDI objects unreadable' } else { "$gdi GDI objects" }
 
-# The run's thread count rides along in the row but is not compared: it is here so the next dispatch can say whether an
-# attempt that ends high is holding threads, which the per-caller columns cannot rule out.
+# The run's thread count rides along but is not compared: it is here so a dispatch can say whether an attempt that ends
+# high is holding threads, which the per-caller columns cannot rule out.
 $threads = if ($null -ne $threadsEnd -and $threadsEnd -match '^\d+$') { $threadsEnd } else { $null }
 $said = if ($null -eq $threads) { $shown } else { "$shown, $threads threads" }
 
@@ -106,9 +117,9 @@ $handles = @($seen | ForEach-Object { [int]$_.Handles })
 $split = [int][math]::Floor($handles.Count / 2)
 
 if ($split -lt $Half) {
-    $verdict = "no verdict yet: attempt $Attempt of $Attempts at $ended handles, $said (the halves need $Half attempts each)"
+    $verdict = "no verdict yet: attempt $Attempt of $Attempts at $ended handles on its last turn, $said (the halves need $Half attempts each)"
     Save-Verdict $verdict
-    Write-Host "attempt ${Attempt} of ${Attempts}: ended on $ended handles and $said, too early for a verdict"
+    Write-Host "attempt ${Attempt} of ${Attempts}: last turn held $ended handles and $said, too early for a verdict"
     exit 0
 }
 
@@ -148,7 +159,7 @@ if ($problems.Count -gt 0) {
 # The thread count goes on the verdict as well as the row above it: it is the one candidate the per-caller columns cannot
 # rule out when an attempt ends high, so the line that says "no climb" should say what the run ended up holding.
 $threadsText = if ($null -eq $threads) { '' } else { ", $threads threads at the end" }
-Save-Verdict "no climb: handles $firstHalf and $lastHalf$gdiText ($splitText)$threadsText, within ${HandleClimb} handles and ${GdiClimb} GDI objects"
-Write-Host "attempt ${Attempt} of ${Attempts}: ended on $ended handles and $said; halves $firstHalf and $lastHalf ($splitText), no climb"
+Save-Verdict "no climb: last turn handles $firstHalf and $lastHalf$gdiText ($splitText)$threadsText, within ${HandleClimb} handles and ${GdiClimb} GDI objects"
+Write-Host "attempt ${Attempt} of ${Attempts}: last turn held $ended handles and $said; halves $firstHalf and $lastHalf ($splitText), no climb"
 
 exit 0

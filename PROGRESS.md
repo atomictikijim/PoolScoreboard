@@ -308,6 +308,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The climb check compares the last turn, not the exit
+
+- `tools/check-handle-climb.ps1` now reads `before shutdown: handles 803 (+394), GDI objects 26, threads 41` instead of the
+  exit counts, because the exit count is taken while the runtime is still shutting down. Traced over four hosts with the
+  same three readings: the shutdown gives back 14 handles in one fact that showed no window, 14 in the window-heavy
+  `LookWindowTests` despite 694 handles and 60 threads at its last turn, and 14 to 43 across a full suite's eight attempts —
+  always downwards, and not proportional to the 0-to-14 GDI objects or 2-to-3 threads that leave with it. Three threads
+  cannot be 31 handles, and attempts that released no GDI object still dropped 31: what the exit reading catches is
+  teardown in flight, so its value depends on how far teardown had got.
+- The exit count stays on the run page under the last-turn reading, as the diagnostic it is rather than the number the rule
+  uses. Two new refusals: a summary with no last-turn line (an older build's file) and one that says `not taken` because no
+  turn finished — a zero there would sit under every tolerance there is.
+- Proved: pointing the check back at the `handles` row fails all six `ClimbCheckTests` facts, each for its own reason —
+  the generated summaries carry exit counts 31 below the last turn's, so the medians, the not-taken case, the four
+  unreadable cases and the thread line all move — and the restored script passes them. Script still pure ASCII.
+- The tolerance is re-derived from the first dispatch's last-turn numbers, in the next entry. 0.53.42.
+
+
 ### 2026-11-30 — A reading from the last turn, to separate the suite from the shutdown
 
 - The handles row gains `before shutdown: handles 752 (+333), GDI objects 12, threads 34`: every turn rewrites it, so what
