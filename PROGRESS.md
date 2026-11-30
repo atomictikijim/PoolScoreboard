@@ -308,6 +308,27 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — The climb check compares halves, not attempts
+
+- The per-attempt rule was blind at 96: against a first-attempt baseline, a drift of twelve a run reaches 84 by the eighth
+  attempt and only trips on the tenth, which eight never reach. The 0.53.36 entry's "sixteen a run trips at the eighth" is
+  right, but the twelve it was measured from is not: with that rule twelve does not trip inside eight at all, fourteen does.
+- The comparison is now between the medians of the loop's two halves — 48 handles and 8 GDI objects, and at or above that
+  counts, so a drift of twelve a run trips exactly at the eighth. Why that works, measured rather than argued:
+  - The 824 attempt's per-caller rows sum to +169 against +186 in the 750 attempt of the same run, and its one large row is the
+    first paint moving pocket — +116 on the records window in attempt 1, +160 on the flag picker in attempt 4. The +66 belongs
+    to no caller, and three attempts to find it elsewhere measured zero: 400 ms of idle after a paint released nothing, twenty
+    windows shown and closed released nothing to a collection outside a turn, and leaving the picker open 1.5 s to parse on
+    idle moved the count not at all.
+  - Both real runs replayed through the new rule: halves 760 and 753 in the run containing the 824, and 755.5 and 767.5 in the
+    confirmation run — 7 and 12 apart where 48 is allowed. A single +66 spike moves a median by 0; a drift of twelve moves it 48.
+- The first five attempts report `no verdict yet ... (the halves need 3 attempts each)`, because two medians of two is the
+  single-attempt comparison this replaced.
+- Proved: both real sequences pass at every verdict; a drift of twelve fails on the eighth naming `48 above the 48 allowed`;
+  one +66 spike passes every attempt; a GDI drift of two a run fails on the eighth; and the four not-compared cases still
+  report themselves. 0.53.37.
+
+
 ### 2026-11-30 — The climb tolerance comes from the runner's own eight attempts
 
 - Eight identical attempts on the runner, with the loop now reporting every one: 750, 762, 758, 824, 746, 753, 764, 753

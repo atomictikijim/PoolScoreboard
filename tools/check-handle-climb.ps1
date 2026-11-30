@@ -1,32 +1,38 @@
-# Compares one stress attempt's handle and GDI counts with the attempts before it, so a count that climbs across the
-# loop fails the job rather than reading as noise in eight separate logs.
+# Compares the stress loop's attempts with each other, so a count that climbs across the loop fails the job rather than
+# reading as noise in eight separate logs.
 #
-# Each attempt is a fresh test host, which is why the comparison has to be written down rather than assumed: what can
-# climb from one attempt to the next is what outlives a run - a leftover host holding its port and its windows, a temp
-# folder filling up, a machine-level handle table - and that shape is the same as a leak's when it is read from the
-# outside. A leak inside one host cannot survive that host's exit, which is what the per-caller columns and the repaint
-# fact ask about instead.
+# The comparison is between the medians of the two halves, not between single attempts, and the measurement is why. Eight
+# identical attempts on the runner ended on 750, 762, 758, 824, 746, 753, 764 and 753 handles: six inside an eighteen-handle
+# band and one sixty-six above the attempt before it. The per-caller rows of that 824 attempt sum to 169, lower than the 750
+# attempt's 186, and its only large row is the first paint changing pocket - so the sixty-six belongs to no caller, and
+# three separate attempts to find it elsewhere (late render work, windows awaiting finalisation, the flag picker's idle
+# parsing) each measured zero. A rule comparing single attempts therefore has to clear a spike that means nothing, and at
+# 96 it went blind in the other direction: a drift of twelve a run only trips on the tenth attempt, which eight never reach.
 #
-# The tolerances are measured on the runner, not chosen. Eight identical attempts there ended on 750, 762, 758, 824, 746,
-# 753, 764 and 753 handles: six of the eight inside an eighteen-handle band, and one attempt sixty-six above the one before
-# it - a mode of its own, not a trend, and the same shape as the earlier 828 among 752, 761. The largest step seen is 67 and
-# the whole range 78, so 96 clears either with headroom, and eight attempts still catch an accumulation of twelve handles a
-# run. GDI objects stayed between 12 and 18, so 10 covers the six seen.
+# Halves do not have that problem. A single spike of 66 moves a median by 0; a drift of twelve a run moves the two halves'
+# medians 48 apart, which trips at the eighth attempt. On the two eight-attempt runs measured here the halves came out 7
+# apart and 12 apart, so 48 clears both by a wide margin.
 #
-# What it gives up is worth stating: a leak smaller than about twelve handles a run is under this floor, which is why the
-# numbers that localise one are the per-caller columns and the repaint fact rather than this comparison.
+# Each attempt is a fresh test host, which is worth saying: what can climb from one attempt to the next is what outlives a
+# run - a leftover host holding its port and its windows, a temp folder filling, a machine-level handle table - and that
+# shape reads the same as a leak's from the outside. A leak inside one host cannot survive its exit, which is what the
+# per-caller columns and the repaint fact ask about instead.
 param(
     [Parameter(Mandatory)][int]$Attempt,
     [Parameter(Mandatory)][int]$Attempts,
     [Parameter(Mandatory)][string]$SummaryFile,
     [Parameter(Mandatory)][string]$StateFile,
-    # Where the one-line verdict goes, so the run page can show the trend beside the numbers it is about rather than
-    # leaving it at the end of that attempt's log.
+    # Where the one-line verdict goes, so the run page can show it beside the numbers it is about.
     [string]$VerdictFile
 )
 
-$HandleClimb = 96
-$GdiClimb = 10
+# A climb is a second half whose median is this far above the first half's.
+$HandleClimb = 48
+$GdiClimb = 8
+
+# How many attempts each half needs before there is a verdict at all: two medians of two are not a trend, they are the
+# single-attempt comparison this replaced.
+$Half = 3
 
 function Save-Verdict([string]$text) {
     if (-not $VerdictFile) { return }
@@ -35,6 +41,15 @@ function Save-Verdict([string]$text) {
     if ($folder -and -not (Test-Path $folder)) { New-Item -ItemType Directory -Path $folder -Force | Out-Null }
 
     Set-Content -Path $VerdictFile -Value $text
+}
+
+function Get-Median([int[]]$values) {
+    $sorted = @($values | Sort-Object)
+    $count = $sorted.Count
+
+    if ($count % 2 -eq 1) { return [double]$sorted[[int](($count - 1) / 2)] }
+
+    return ([double]$sorted[$count / 2 - 1] + [double]$sorted[$count / 2]) / 2
 }
 
 if (-not (Test-Path $SummaryFile)) {
@@ -52,7 +67,7 @@ if (-not $line) {
 }
 
 # The whole row, growth in brackets and all: `handles 583 -> 740 (+157), GDI objects 0 -> 12`. A pattern that skipped the
-# brackets matched nothing on a real run and read every count as 0, which passed -- so the shape is refused rather than
+# brackets matched nothing on a real run and read every count as 0, which passed - so the shape is refused rather than
 # half-read, and a row that changes shape is as loud as a row that is missing.
 if (-not ($line -match '^  handles (?<start>\d+) -> (?<end>\d+) \([^)]*\), GDI objects (?<gdiStart>\S+) -> (?<gdiEnd>\S+)')) {
     Save-Verdict "not compared: attempt $Attempt's handles row is not a shape this reads"
@@ -61,74 +76,68 @@ if (-not ($line -match '^  handles (?<start>\d+) -> (?<end>\d+) \([^)]*\), GDI o
 }
 
 # Read out of $Matches before anything else matches against it: a second -match replaces it, and the GDI count would then be
-# read from a match that has no such group -- which reads as 0 and passes every comparison it should fail.
+# read from a match that has no such group - which reads as 0 and passes every comparison it should fail.
 $ended = [int]$Matches['end']
 $gdiText = $Matches['gdiEnd']
 $gdi = if ($gdiText -match '^\d+$') { [int]$gdiText } else { $null }
+$shown = if ($null -eq $gdi) { 'GDI objects unreadable' } else { "$gdi GDI objects" }
 
 $state = if (Test-Path $StateFile) { Get-Content $StateFile -Raw | ConvertFrom-Json } else { $null }
 
-$first = $null
-$firstGdi = $null
-$previous = $null
-$previousGdi = $null
+$seen = @()
+if ($null -ne $state -and $null -ne $state.Attempts) { $seen = @($state.Attempts) }
 
-if ($null -ne $state) {
-    if ($null -ne $state.First) { $first = [int]$state.First }
-    if ($null -ne $state.FirstGdi) { $firstGdi = [int]$state.FirstGdi }
-    if ($null -ne $state.Previous) { $previous = [int]$state.Previous }
-    if ($null -ne $state.PreviousGdi) { $previousGdi = [int]$state.PreviousGdi }
-}
-
-$problems = @()
-
-# The step first, then the drift from the first attempt: one message per count, because a single jump clears both rules and
-# saying it twice reads as two faults.
-if ($null -ne $previous -and $ended -gt $previous + $HandleClimb) {
-    $problems += "handles ended on $ended, $($ended - $previous) above attempt $($Attempt - 1)'s $previous"
-}
-elseif ($null -ne $first -and $ended -gt $first + $HandleClimb) {
-    $problems += "handles ended on $ended, $($ended - $first) above attempt 1's $first"
-}
-
-if ($null -ne $gdi) {
-    if ($null -ne $previousGdi -and $gdi -gt $previousGdi + $GdiClimb) {
-        $problems += "GDI objects ended on $gdi, $($gdi - $previousGdi) above attempt $($Attempt - 1)'s $previousGdi"
-    }
-    elseif ($null -ne $firstGdi -and $gdi -gt $firstGdi + $GdiClimb) {
-        $problems += "GDI objects ended on $gdi, $($gdi - $firstGdi) above attempt 1's $firstGdi"
-    }
-}
+$seen += [pscustomobject]@{ Attempt = $Attempt; Handles = $ended; Gdi = $gdi }
 
 $folder = Split-Path -Parent $StateFile
 if ($folder -and -not (Test-Path $folder)) { New-Item -ItemType Directory -Path $folder -Force | Out-Null }
 
-[pscustomobject]@{
-    Attempt     = $Attempt
-    First       = if ($null -eq $first) { $ended } else { $first }
-    FirstGdi    = if ($null -eq $firstGdi) { $gdi } else { $firstGdi }
-    Previous    = $ended
-    PreviousGdi = $gdi
-} | ConvertTo-Json | Set-Content -Path $StateFile
+[pscustomobject]@{ Attempts = $seen } | ConvertTo-Json -Depth 3 | Set-Content -Path $StateFile
+
+$handles = @($seen | ForEach-Object { [int]$_.Handles })
+$split = [int][math]::Floor($handles.Count / 2)
+
+if ($split -lt $Half) {
+    $verdict = "no verdict yet: attempt $Attempt of $Attempts at $ended handles, $shown (the halves need $Half attempts each)"
+    Save-Verdict $verdict
+    Write-Host "attempt ${Attempt} of ${Attempts}: ended on $ended handles and $shown, too early for a verdict"
+    exit 0
+}
+
+$firstHalf = Get-Median $handles[0..($split - 1)]
+$lastHalf = Get-Median $handles[$split..($handles.Count - 1)]
+$splitText = "medians of $split and $($handles.Count - $split)"
+
+$problems = @()
+
+if ($lastHalf -ge $firstHalf + $HandleClimb) {
+    $problems += "the last half's median is $lastHalf handles against the first half's $firstHalf ($splitText), $($lastHalf - $firstHalf) above the ${HandleClimb} allowed"
+}
+
+# GDI objects only when every attempt so far could be read, so the two halves are made of the same attempts as the handles.
+$gdiValues = @($seen | ForEach-Object { if ($null -eq $_.Gdi) { $null } else { [int]$_.Gdi } })
+
+if ($gdiValues -notcontains $null) {
+    $gdiFirst = Get-Median $gdiValues[0..($split - 1)]
+    $gdiLast = Get-Median $gdiValues[$split..($gdiValues.Count - 1)]
+
+    if ($gdiLast -ge $gdiFirst + $GdiClimb) {
+        $problems += "the last half's GDI median is $gdiLast against the first half's $gdiFirst ($splitText), $($gdiLast - $gdiFirst) above the ${GdiClimb} allowed"
+    }
+
+    $gdiText = ", GDI objects $gdiFirst and $gdiLast"
+}
+else {
+    $gdiText = ', GDI objects not compared'
+}
 
 if ($problems.Count -gt 0) {
     Save-Verdict "climbs: $($problems -join '; ')"
-    Write-Host "::error::attempt ${Attempt} of ${Attempts}: $($problems -join '; ') - the counts climb across attempts, so something is outliving the run that leaks it"
+    Write-Host "::error::attempt ${Attempt} of ${Attempts}: $($problems -join '; ') - the last half of the loop ended higher than the first, so something is outliving the runs that leaks it"
     exit 1
 }
 
-$shown = if ($null -eq $gdi) { 'GDI objects unreadable' } else { "$gdi GDI objects" }
-
-# On the first attempt there is nothing behind it to climb from, which is a different verdict from a comparison that
-# passed: saying "against the first attempt and the first attempt" would read as if a trend had been checked.
-$verdict = if ($null -eq $first) {
-    "no climb yet: attempt 1 is the baseline at $ended handles, $shown"
-}
-else {
-    "no climb: $ended handles, $shown against attempt 1's $first and the attempt before it ($previous), within ${HandleClimb} handles and ${GdiClimb} GDI objects"
-}
-
-Save-Verdict $verdict
-Write-Host "attempt ${Attempt} of ${Attempts}: ended on $ended handles and $shown, no climb beyond the measured spread (${HandleClimb} handles, ${GdiClimb} GDI objects)"
+Save-Verdict "no climb: handles $firstHalf and $lastHalf$gdiText ($splitText), within ${HandleClimb} handles and ${GdiClimb} GDI objects"
+Write-Host "attempt ${Attempt} of ${Attempts}: ended on $ended handles and $shown; halves $firstHalf and $lastHalf ($splitText), no climb"
 
 exit 0
