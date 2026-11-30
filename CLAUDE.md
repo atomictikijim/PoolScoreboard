@@ -607,7 +607,8 @@ on the port the overlay was really served on rather than the default or a value 
   the theme's focus visual with it and a window you can tab through has to show where the keyboard is — pinned from the
   markup by `TheTemplatesShowWhereTheKeyboardIs`, since a window off the desktop cannot be relied on to take focus in a
   test; the picture is written when it does.
-- `--quiet --install` / `--quiet --uninstall` (`--dir=`, `--desktop=`, `--startmenu=`, `--purge`) do the same with no
+- `--quiet --install` / `--quiet --uninstall` (`--dir=`, naming the folder to install under the way the form's Change
+  button does, so the app gets its own folder inside it; `--desktop=`, `--startmenu=`, `--purge`) do the same with no
   window and answer with the exit code, which is how the download is checked before it ships: the packaging script
      installs into a temp folder, confirms the files and the version in the Settings entry, launches the installed exe
   with `%APPDATA%` pointed at a temp folder and a port written into its `settings.json` (51234 is taken on the machine

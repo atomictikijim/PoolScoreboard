@@ -133,7 +133,15 @@ if ($NoSmokeCheck) {
     # The app's own %APPDATA% for the launch check below, so starting it never opens the operator's settings.
     $probeData = Join-Path ([System.IO.Path]::GetTempPath()) ('poolscoreboard-appdata-' + [guid]::NewGuid().ToString('n'))
 
+    # --dir names the parent, so the app lands in its own folder inside it, the same rule the form's Change button
+    # applies. The file left beside that folder is what proves a removal takes the app's folder and not the parent.
+    $installed = Join-Path $probe 'PoolScoreboard'
+    $neighbour = Join-Path $probe 'kept-by-an-uninstall.txt'
+
     try {
+        New-Item -ItemType Directory -Path $probe -Force | Out-Null
+        Set-Content -LiteralPath $neighbour -Value 'this folder is not the install' -Encoding ASCII
+
         Write-Host "Smoke check: installing into $probe..."
         # Start-Process -Wait, not the call operator: PowerShell does not wait for a windowed exe it launches, and
         # the check below would then run against a folder the install had not written yet.
@@ -144,9 +152,9 @@ if ($NoSmokeCheck) {
         }
 
         foreach ($file in @('PoolScoreboard.Controller.exe', 'Uninstall PoolScoreboard.exe', 'install.json')) {
-            $written = Join-Path $probe $file
+            $written = Join-Path $installed $file
             if (-not (Test-Path -LiteralPath $written)) {
-                throw "The install left no '$file' in $probe."
+                throw "The install left no '$file' in $installed."
             }
         }
 
@@ -169,8 +177,8 @@ if ($NoSmokeCheck) {
         # would exit at the single-instance guard and lock nothing.
         # Named for the probe, not $appExe and $uninstaller: those are the published files this script still needs
         # below, and quietly pointing them at a temp folder that gets deleted is how the portable zip stops existing.
-        $installedApp = Join-Path $probe 'PoolScoreboard.Controller.exe'
-        $installedUninstaller = Join-Path $probe 'Uninstall PoolScoreboard.exe'
+        $installedApp = Join-Path $installed 'PoolScoreboard.Controller.exe'
+        $installedUninstaller = Join-Path $installed 'Uninstall PoolScoreboard.exe'
         # Retried for a few seconds: a just-written 146 MB exe can spend a moment open to something else - a virus
         # scanner reading the binary it has never seen before is the usual one - and an exclusive open that fails for
         # that reason proves nothing about the uninstaller. The check is what the uninstaller does while the app is
@@ -197,7 +205,7 @@ if ($NoSmokeCheck) {
             }
 
             foreach ($file in @('PoolScoreboard.Controller.exe', 'Uninstall PoolScoreboard.exe')) {
-                if (-not (Test-Path -LiteralPath (Join-Path $probe $file))) {
+                if (-not (Test-Path -LiteralPath (Join-Path $installed $file))) {
                     throw "The refused uninstall removed '$file' anyway."
                 }
             }
@@ -299,12 +307,16 @@ if ($NoSmokeCheck) {
         # The installed copy hands the removal to a copy in %TEMP% and exits at once, because a running exe cannot
         # delete the folder it sits in. So the end state is what is waited for, not the exit code.
         $deadline = (Get-Date).AddSeconds(30)
-        while ((Test-Path -LiteralPath $probe) -and (Get-Date) -lt $deadline) {
+        while ((Test-Path -LiteralPath $installed) -and (Get-Date) -lt $deadline) {
             Start-Sleep -Milliseconds 250
         }
 
-        if (Test-Path -LiteralPath $probe) {
-            throw "$probe is still there 30 seconds after an uninstall."
+        if (Test-Path -LiteralPath $installed) {
+            throw "$installed is still there 30 seconds after an uninstall."
+        }
+
+        if (-not (Test-Path -LiteralPath $neighbour)) {
+            throw "The uninstall deleted $probe, the folder --dir named, and not only the app's folder inside it."
         }
 
         while ((Test-Path -LiteralPath $entry) -and (Get-Date) -lt $deadline) {
@@ -323,7 +335,7 @@ if ($NoSmokeCheck) {
         # recognised by the folder it names — a real install on this machine is not this script's to unregister.
         if (Test-Path -LiteralPath $entry) {
             $leftoverEntry = Get-ItemProperty -LiteralPath $entry -ErrorAction SilentlyContinue
-            if ($leftoverEntry -and $leftoverEntry.InstallLocation -eq $probe) {
+            if ($leftoverEntry -and $leftoverEntry.InstallLocation -eq $installed) {
                 Remove-Item -LiteralPath $entry -Recurse -Force -ErrorAction SilentlyContinue
             }
         }

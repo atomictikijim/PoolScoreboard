@@ -280,12 +280,89 @@ public sealed class InstallerTests : IDisposable
         Assert.False(install.Uninstall, "--install was overruled by the folder the copy runs from");
         Assert.Equal(InstallLocations.DefaultDirectory, install.Directory);
 
+        // --dir names the parent for an uninstall too, the same rule the install applies, so both ends of a removal
+        // agree about the folder without the operator writing the product folder into the switch.
         var elsewhere = Path.Combine(_root, "apps", "Elsewhere");
         var uninstall = Launch.Resolve(
             SetupOptions.Parse(["--uninstall", $"--dir={elsewhere}"]), Locations.UninstallerPath);
 
         Assert.True(uninstall.Uninstall);
-        Assert.Equal(elsewhere, uninstall.Directory);
+        Assert.Equal(InstallLocations.InstallFolderIn(elsewhere), uninstall.Directory);
+    }
+
+    /// <summary>
+    /// A removal runs the folder's own uninstaller, and an install copies over that same file before it writes
+    /// anything else — so a reinstall landing mid-removal failed copying it, in a sentence about a file in use that
+    /// never named the removal. The answer has to be a sentence, and it has to come before the extract, so a reinstall
+    /// that cannot finish replaces nothing.
+    /// </summary>
+    [Fact]
+    public void AReinstallWhileTheUninstallerIsRunningSaysSoRatherThanFailingToCopy()
+    {
+        var installer = WriteInstaller();
+        Installer.Install(Locations, desktopShortcut: false, startMenuShortcut: false, Payload(), installer,
+            _shortcuts, _registration, "9.9.9", At);
+
+        var record = _registration.Written;
+
+        // A mapped image cannot be opened for writing; this is that from the reinstall's side.
+        using (new FileStream(Locations.UninstallerPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            var refused = Assert.Throws<InvalidOperationException>(() =>
+                Installer.Install(Locations, desktopShortcut: true, startMenuShortcut: true, Payload(), installer,
+                    _shortcuts, _registration, "9.9.9", At));
+
+            Assert.Contains("being uninstalled", refused.Message);
+            Assert.Contains("Wait for that to finish", refused.Message);
+        }
+
+        // The refusal came before anything was replaced: same app, no shortcuts made, no entry written.
+        Assert.Equal(new byte[] { 1, 2, 3, 4 }, File.ReadAllBytes(Locations.AppPath));
+        Assert.Empty(_shortcuts.Created);
+        Assert.Same(record, _registration.Written);
+
+        // And once the removal is not running, the same install goes through: the refusal is about state.
+        Installer.Install(Locations, desktopShortcut: true, startMenuShortcut: true, Payload(), installer,
+            _shortcuts, _registration, "9.9.9", At);
+        Assert.Equal("9.9.9", _registration.Written?.Version);
+    }
+
+    /// <summary>
+    /// <c>--dir</c> names the folder to install under, which is the rule the form's Change… button applies: the app
+    /// gets its own folder inside it. Without that, the folder an uninstall deletes recursively is whatever the
+    /// operator pointed the switch at — including the other things they keep there.
+    /// </summary>
+    [Fact]
+    public void ADirectorySwitchInstallsIntoAProductFolderOfItsOwn()
+    {
+        var installer = WriteInstaller();
+        var parent = Path.Combine(_root, "Apps");
+        Directory.CreateDirectory(parent);
+        var neighbour = Path.Combine(parent, "season-notes.txt");
+        File.WriteAllText(neighbour, "not the app's to delete");
+
+        var chosen = Launch.Resolve(SetupOptions.Parse([$"--dir={parent}"]), installer);
+        var appFolder = Path.Combine(parent, Installer.ProductName);
+        Assert.Equal(appFolder, chosen.Locations.InstallDirectory);
+
+        Installer.Install(chosen.Locations, chosen.DesktopShortcut, chosen.StartMenuShortcut, Payload(), installer,
+            _shortcuts, _registration, "9.9.9", At);
+
+        // Naming the same parent to uninstall removes the app's folder, and the neighbour beside it stays.
+        var removal = Launch.Resolve(SetupOptions.Parse(["--uninstall", $"--dir={parent}"]), installer);
+        Assert.Equal(appFolder, removal.Locations.InstallDirectory);
+
+        Installer.Uninstall(removal.Locations, _shortcuts, _registration, deleteUserData: false);
+
+        Assert.False(Directory.Exists(appFolder), "the app's own folder is still there after an uninstall");
+        Assert.True(File.Exists(neighbour), "the uninstall deleted the folder --dir named, not only the app's folder in it");
+
+        // The %TEMP% copy is handed the install folder itself, so it must not get a second product folder appended.
+        var handedOff = Launch.Resolve(
+            SetupOptions.Parse(["--uninstall", "--handed-off", $"--dir={appFolder}"]),
+            Path.Combine(Path.GetTempPath(), "PoolScoreboard Setup", Installer.UninstallerFileName));
+
+        Assert.Equal(appFolder, handedOff.Directory);
     }
 
     private string WriteInstaller()

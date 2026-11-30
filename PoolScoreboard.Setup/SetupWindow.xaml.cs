@@ -233,7 +233,7 @@ public partial class SetupWindow : Window
 
         // The pick is the parent folder: the app gets its own folder inside it, so an uninstall can never take the
         // operator's chosen folder — and everything else they keep there — with it.
-        _options = _options with { Directory = Path.Combine(dialog.FolderName, Installer.ProductName) };
+        _options = _options with { Directory = InstallLocations.InstallFolderIn(dialog.FolderName) };
         LocationText.Text = _options.Directory;
     }
 

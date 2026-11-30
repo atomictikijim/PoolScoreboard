@@ -141,30 +141,40 @@ internal static class Installer
     /// </remarks>
     internal static void RefuseIfRunning(InstallLocations locations, bool uninstalling)
     {
-        if (!IsLocked(locations))
-            return;
+        if (IsLocked(locations.AppPath))
+        {
+            var then = uninstalling
+                ? "Close it, then try again — it will not remove a copy that is in use."
+                : "Close it, then run setup again — it will not replace a copy that is in use.";
 
-        var then = uninstalling
-            ? "Close it, then try again — it will not remove a copy that is in use."
-            : "Close it, then run setup again — it will not replace a copy that is in use.";
+            throw new InvalidOperationException($"{ProductName} is running from {locations.InstallDirectory}. {then}");
+        }
 
-        throw new InvalidOperationException($"{ProductName} is running from {locations.InstallDirectory}. {then}");
+        // A removal runs this folder's own uninstaller, and an install copies over that same file before it writes
+        // anything else — so a reinstall landing mid-removal failed with a file-in-use error naming the file rather
+        // than the removal still going. Not asked of an uninstall, where the operator is running that very file.
+        if (!uninstalling && IsLocked(locations.UninstallerPath))
+        {
+            throw new InvalidOperationException(
+                $"{ProductName} is being uninstalled from {locations.InstallDirectory}. "
+                + "Wait for that to finish, then run setup again.");
+        }
     }
 
     /// <summary>
-    /// Whether the app at this install's own path is running: a mapped image cannot be opened for writing, which is
+    /// Whether the file at <paramref name="path" /> is in use: a mapped image cannot be opened for writing, which is
     /// the one fact the copy about to happen and the removal about to happen both depend on. A path this account may
-    /// not write is not a running app, and the change that follows says so in its own words rather than this check
+    /// not write is not a file in use, and the change that follows says so in its own words rather than this check
     /// guessing.
     /// </summary>
-    private static bool IsLocked(InstallLocations locations)
+    private static bool IsLocked(string path)
     {
-        if (!File.Exists(locations.AppPath))
+        if (!File.Exists(path))
             return false;
 
         try
         {
-            using var _ = new FileStream(locations.AppPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            using var _ = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
             return false;
         }
         catch (IOException)

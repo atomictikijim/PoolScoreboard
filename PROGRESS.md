@@ -308,6 +308,23 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-11-30 — `--dir` names a parent, and a reinstall mid-removal says so
+
+- `--dir` was the install folder verbatim while the form's Change… button treated its pick as a parent, so an uninstall
+  deleted whatever folder the switch was pointed at and everything else in it. `InstallLocations.InstallFolderIn` is now
+  the one rule both use — the app gets its own folder inside — and the `%TEMP%` copy a removal hands its work to keeps the
+  folder it was given, which `--handed-off` marks.
+- A reinstall landing while a removal was running copied over the folder's own uninstaller and failed with a
+  file-in-use error naming the file rather than the removal. `Installer.RefuseIfRunning` now reads that file too, before
+  the extract, and says `PoolScoreboard is being uninstalled from <folder>. Wait for that to finish, then run setup
+  again.` An uninstall is not asked, since the operator is running that very file.
+- Proved: `ADirectorySwitchInstallsIntoAProductFolderOfItsOwn` (install under the named parent, uninstall leaves a
+  neighbour file alone, the handed-off copy keeps its folder) and
+  `AReinstallWhileTheUninstallerIsRunningSaysSoRatherThanFailingToCopy` (the sentence, nothing replaced, the same install
+  succeeding afterwards), each mutation-proved; the packaging smoke check now writes a file beside the probe folder and
+  holds it to surviving the removal. 0.53.51.
+
+
 ### 2026-11-30 — A double-clicked uninstaller removes the app instead of reinstalling it
 
 - The release page's known issue: `Uninstall PoolScoreboard.exe` run with no arguments was read as a fresh download, so

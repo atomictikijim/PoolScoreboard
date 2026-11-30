@@ -70,6 +70,13 @@ internal sealed class InstallLocations
     }
 
     /// <summary>
+    /// The folder an install goes in when the operator names a parent rather than a folder: the app's own folder
+    /// inside it, so a removal can never take the chosen folder — and everything else kept there — with it. The
+    /// form's Change… button and <c>--dir</c> both name the parent, which is why the rule is written once.
+    /// </summary>
+    internal static string InstallFolderIn(string parent) => Path.Combine(parent, Installer.ProductName);
+
+    /// <summary>
     /// True when the copy at <paramref name="exePath" /> sits in the folder it was installed into, which is what makes
     /// it the uninstaller: the folder <see cref="InstalledAt" /> answers with is the one it runs from. A download, or
     /// a copy dragged out of an install, answers with the default folder and so is not one.
