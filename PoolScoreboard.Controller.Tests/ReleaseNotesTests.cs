@@ -1,0 +1,243 @@
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace PoolScoreboard.Controller.Tests;
+
+/// <summary>
+/// A release's notes used to be a paragraph typed into <c>.github/workflows/release.yml</c> while <c>PROGRESS.md</c>
+/// held an entry about the same change, and the two were kept together by whoever remembered: the 0.53.54 page's
+/// "what is new" was written for the page and said things the log does not. <c>tools/changelog-notes.ps1</c> now
+/// reads the entry out of the log and the workflow publishes that, so the page is the entry.
+/// <para>
+/// An entry earns a version by ending with it, and that is the rule these facts hold rather than a tidier-sounding
+/// "mentions": an entry's prose names the versions it builds on (0.53.47's names the 0.53.46 change it reverts), one
+/// entry's last line is a version of something else, and the entries before 0.53.39 put their own number in the
+/// middle of a sentence. So the facts below ask the script for the version <c>Directory.Build.props</c> stamps — the
+/// one the next tag must equal — against the real log, and for the two refusals (no entry, two entries) against a
+/// log written to say so.
+/// </para>
+/// </summary>
+public sealed class ReleaseNotesTests : IDisposable
+{
+    private const string Workflow = ".github/workflows/release.yml";
+    private const string Changelog = "PROGRESS.md";
+    private const string Props = "Directory.Build.props";
+
+    private static readonly string Script = Path.Combine(RepositorySources.Root, "tools", "changelog-notes.ps1");
+
+    private static readonly Regex Stamped = new(@"<VersionPrefix>(?<version>\d+\.\d+\.\d+)</VersionPrefix>");
+
+    private readonly string _folder = Path.Combine(
+        Path.GetTempPath(),
+        "PoolScoreboard-tests",
+        Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_folder))
+            Directory.Delete(_folder, recursive: true);
+    }
+
+    /// <summary>
+    /// The version about to be released has an entry, and the notes are that entry — whole, heading and all. The entry
+    /// is read here from the file by the same convention rather than asked of the script, so the two readings have to
+    /// agree: a rule the script quietly loosened would return some other entry and fail here.
+    /// </summary>
+    [Fact]
+    public void TheReleaseNotesAreTheChangelogEntryForTheVersionBeingReleased()
+    {
+        var log = RepositorySources.TextAt(Changelog);
+        var version = VersionBeingReleased();
+
+        var (exitCode, output, notes) = Run(version, log);
+
+        Assert.True(
+            exitCode == 0,
+            $"{version} is the version {Props} stamps and the next tag must equal, so it needs an entry that ends with " +
+            $"it; tools/changelog-notes.ps1 instead said: {output}");
+
+        Assert.Equal(EntryFor(log, version), Normalise(notes));
+        Assert.StartsWith("### ", notes, StringComparison.Ordinal);
+        Assert.EndsWith($"{version}.", Normalise(notes), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The rule itself, on a log written to have both sides of it: the entry whose last line ends with the number is
+    /// the one, an entry that only names it in prose is not, and an entry whose prose names an older version still
+    /// comes back with that sentence intact — the notes are the entry, not a cleaned-up version of it.
+    /// </summary>
+    [Fact]
+    public void TheEntryThatEndsWithTheVersionIsTheOneTakenAndProseIsNotMistakenForIt()
+    {
+        var log = string.Join(
+            Environment.NewLine,
+            "# Progress",
+            string.Empty,
+            "## Change Log",
+            string.Empty,
+            "### 2026-12-08 - The newest",
+            string.Empty,
+            "- Undoes 0.9.33, which is named here on purpose: an entry's prose names the versions it builds on.",
+            "- Says so in its last line. 0.9.34.",
+            string.Empty,
+            string.Empty,
+            "### 2026-12-01 - Names the version and is not it",
+            string.Empty,
+            "- The entry above is about 0.9.34, and this one only names it in a sentence. No version bump.",
+            string.Empty,
+            string.Empty,
+            "### 2026-11-30 - The one before",
+            string.Empty,
+            "- A change. 0.9.33.",
+            string.Empty);
+
+        var (exitCode, output, notes) = Run("0.9.34", log);
+
+        Assert.True(exitCode == 0, $"the entry ending with 0.9.34 was not found, and the script said: {output}");
+        Assert.Equal(
+            Normalise(
+                string.Join(
+                    Environment.NewLine,
+                    "### 2026-12-08 - The newest",
+                    string.Empty,
+                    "- Undoes 0.9.33, which is named here on purpose: an entry's prose names the versions it builds on.",
+                    "- Says so in its last line. 0.9.34.")),
+            Normalise(notes));
+    }
+
+    /// <summary>
+    /// A version nothing claims, and a number two entries both claim. Both are refused naming what is wrong: a tag
+    /// whose entry is missing, or a log with one entry pasted in twice, is a page to fail on rather than one to guess
+    /// at, and the release job asks at the top so the failure costs a minute instead of the ten the pack takes.
+    /// </summary>
+    [Fact]
+    public void AVersionWithNoEntryAndANumberTwoEntriesClaimAreRefused()
+    {
+        var log = string.Join(
+            Environment.NewLine,
+            "## Change Log",
+            string.Empty,
+            "### 2026-12-08 - One",
+            string.Empty,
+            "- A change. 0.8.2.",
+            string.Empty,
+            string.Empty,
+            "### 2026-12-07 - Two, claiming the same version",
+            string.Empty,
+            "- Another change, pasted twice below. 0.8.2.",
+            string.Empty);
+
+        var (missingCode, missingOutput, missingNotes) = Run("0.8.1", log);
+        Assert.Equal(1, missingCode);
+        Assert.Contains("no Change Log entry for 0.8.1", missingOutput, StringComparison.Ordinal);
+        Assert.Equal(string.Empty, missingNotes);
+
+        var (twiceCode, twiceOutput, twiceNotes) = Run("0.8.2", log);
+        Assert.Equal(1, twiceCode);
+        Assert.Contains("2 Change Log entries that end with 0.8.2", twiceOutput, StringComparison.Ordinal);
+        Assert.Equal(string.Empty, twiceNotes);
+    }
+
+    /// <summary>
+    /// And the workflow publishes that file rather than composing notes of its own: both ways of finishing a release —
+    /// the first creation and the re-run of a failed one — hand <c>gh</c> the file the script wrote, so a hand-typed
+    /// paragraph cannot come back in place of the changelog.
+    /// </summary>
+    [Fact]
+    public void TheWorkflowPublishesThatFileAndNotNotesOfItsOwn()
+    {
+        var workflow = RepositorySources.TextAt(Workflow);
+
+        Assert.Matches(
+            new Regex(@"tools/changelog-notes\.ps1\s+-Version\s+\$version\s+-OutFile\s+\$notes"),
+            workflow);
+
+        // The create step reads the file the step above wrote, rather than one of its own.
+        Assert.Contains("Get-Content -LiteralPath $env:NOTES", workflow, StringComparison.Ordinal);
+
+        // One for the first release, one for the re-run.
+        Assert.Matches(new Regex(@"--notes-file\s+\$body"), workflow);
+        Assert.Equal(2, Regex.Matches(workflow, @"--notes-file\s+\$body").Count);
+
+        // And no inline notes at all: `--notes` with its own argument is the paragraph this replaced.
+        Assert.DoesNotMatch(new Regex(@"--notes\s+\S"), workflow);
+    }
+
+    /// <summary>
+    /// Runs the script the way the workflow does — the version, the log, and the file the notes go to — and hands back
+    /// the exit code, what it said, and whatever it wrote.
+    /// </summary>
+    private (int ExitCode, string Output, string Notes) Run(string version, string log)
+    {
+        Directory.CreateDirectory(_folder);
+
+        var progress = Path.Combine(_folder, $"PROGRESS-{Guid.NewGuid():N}.md");
+        var notes = Path.Combine(_folder, $"notes-{Guid.NewGuid():N}.md");
+        File.WriteAllText(progress, log, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+
+        var arguments = string.Join(
+            " ",
+            "-NoProfile -NonInteractive -ExecutionPolicy Bypass",
+            $"-File \"{Script}\"",
+            $"-Version {version}",
+            $"-ProgressPath \"{progress}\"",
+            $"-OutFile \"{notes}\"");
+
+        var (exitCode, output) = PowerShell(arguments);
+
+        return (exitCode, output, File.Exists(notes) ? File.ReadAllText(notes) : string.Empty);
+    }
+
+    /// <summary>
+    /// The entry the log holds for a version, read here rather than asked of the script: the last non-blank line of an
+    /// entry ends with the number, which is the convention both sides are held to.
+    /// </summary>
+    private static string EntryFor(string log, string version)
+    {
+        var section = log[log.IndexOf("## Change Log", StringComparison.Ordinal)..];
+        var entries = Regex.Split(section, @"^### ", RegexOptions.Multiline).Skip(1);
+
+        var entry = Assert.Single(entries.Where(candidate => Regex.IsMatch(
+            candidate.Split('\n').Last(line => line.Trim().Length > 0),
+            @"(?<![0-9.])" + Regex.Escape(version) + @"\.?\s*$")));
+
+        return Normalise("### " + entry);
+    }
+
+    private static string VersionBeingReleased()
+    {
+        var match = Stamped.Match(RepositorySources.TextAt(Props));
+
+        Assert.True(
+            match.Success,
+            $"{Props} no longer stamps a <VersionPrefix>, so this guard cannot tell which entry the next tag publishes.");
+
+        return match.Groups["version"].Value;
+    }
+
+    /// <summary>Line endings and the file's trailing newline are not what these facts compare.</summary>
+    private static string Normalise(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd();
+
+    /// <summary>
+    /// The script's exit code and everything it printed. Both come back from the call that made them: a static holding
+    /// the last one would be shared by every fact in this class, and two facts asking at once would read each other's
+    /// answer.
+    /// </summary>
+    private static (int ExitCode, string Output) PowerShell(string arguments)
+    {
+        using var process = Process.Start(new ProcessStartInfo("powershell.exe", arguments)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        })!;
+
+        var output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
+        process.WaitForExit();
+
+        return (process.ExitCode, output);
+    }
+}

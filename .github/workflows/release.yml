@@ -48,6 +48,22 @@ jobs:
         shell: pwsh
         run: ./tools/check-release-tag.ps1 -Tag '${{ github.ref_name }}'
 
+      # Also before the build, for the same reason: a tag with no changelog entry used to build, test and pack for ten
+      # minutes and then publish a page whose notes were a second telling of the story, typed into the step below. What
+      # the page says is now the entry for this version, read once here, so nothing later in the run decides it.
+      - name: Read the version and its changelog entry
+        shell: pwsh
+        run: |
+          # The version is the tag without its v and its suffix: the two downloads are named from VersionPrefix, which
+          # never carries one, so v0.53.48-beta produces PoolScoreboard-Setup-0.53.48-win-x64.exe. The tag check above
+          # already proved the numbers agree, and the strip is what makes the entry asked for here and the names
+          # uploaded below one version.
+          $version = '${{ github.ref_name }}'.Substring(1) -replace '-.*$', ''
+          $notes = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          ./tools/changelog-notes.ps1 -Version $version -OutFile $notes
+          "VERSION=$version" >> $env:GITHUB_ENV
+          "NOTES=$notes" >> $env:GITHUB_ENV
+
       - name: Restore
         run: dotnet restore PoolScoreboard.sln
 
@@ -70,10 +86,9 @@ jobs:
       - name: Name the assets
         shell: pwsh
         run: |
-          # The two downloads are named from VersionPrefix, which never carries the tag's suffix: v0.53.48-beta
-          # produces PoolScoreboard-Setup-0.53.48-win-x64.exe. The tag check above already proved the numbers agree,
-          # so dropping the suffix here is what makes the name this step looks for the one the build wrote.
-          $version = '${{ github.ref_name }}'.Substring(1) -replace '-.*$', ''
+          # The version worked out at the top, with the notes: the tag check already proved it is the number the build
+          # stamps, so these are the names the build wrote.
+          $version = $env:VERSION
           $installer = "dist/PoolScoreboard-Setup-$version-win-x64.exe"
           $portable = "dist/PoolScoreboard-$version-win-x64.zip"
           foreach ($asset in @($installer, $portable)) {
@@ -93,18 +108,25 @@ jobs:
           # flag follows the tag rather than being something to remember on the day.
           $prerelease = @()
           if ($tag -match '-') { $prerelease = @('--prerelease') }
-          # A re-run of a failed release lands on the same release rather than a second one.
-          gh release view $tag 2>$null | Out-Null
-          if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag $env:INSTALLER $env:PORTABLE --clobber
-            if ($prerelease.Count -gt 0) { gh release edit $tag @prerelease }
-          } else {
-            $notes = @"
+          # The two downloads' own paragraph, then the changelog entry read at the top of the run: the page and
+          # PROGRESS.md are one text, so nothing here can say what the log does not.
+          $blurb = @"
           PoolScoreboard $env:VERSION for Windows x64, self-contained: no .NET runtime to install.
 
           Run PoolScoreboard-Setup-$env:VERSION-win-x64.exe. It installs for the current Windows account only - no administrator password - offers a desktop shortcut and a Start menu entry (each can be declined), and lists itself in Settings > Apps. The same setup uninstalls it; saved matches and settings are kept unless you tick the box.
 
           PoolScoreboard-$env:VERSION-win-x64.zip is the portable build: unzip it and run PoolScoreboard.Controller.exe.
           "@
-            gh release create $tag $env:INSTALLER $env:PORTABLE --title "PoolScoreboard $env:VERSION" --notes $notes @prerelease
+          $body = Join-Path $env:RUNNER_TEMP 'release-body.md'
+          $text = $blurb.TrimEnd() + "`r`n`r`n" + (Get-Content -LiteralPath $env:NOTES -Raw -Encoding UTF8).TrimEnd() + "`r`n"
+          [System.IO.File]::WriteAllText($body, $text, [System.Text.UTF8Encoding]::new($false))
+          # A re-run of a failed release lands on the same release rather than a second one, and takes the notes back
+          # to the changelog while it is there: a page someone edited by hand is the one thing this could not
+          # otherwise repair.
+          gh release view $tag 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $env:INSTALLER $env:PORTABLE --clobber
+            gh release edit $tag --notes-file $body @prerelease
+          } else {
+            gh release create $tag $env:INSTALLER $env:PORTABLE --title "PoolScoreboard $env:VERSION" --notes-file $body @prerelease
           }

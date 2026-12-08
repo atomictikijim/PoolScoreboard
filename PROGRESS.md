@@ -308,6 +308,27 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-12-08 — A release publishes its changelog entry, not a second telling of it
+
+- The release page's notes were a paragraph typed into `.github/workflows/release.yml` while this log held an entry
+  about the same change, and the two were kept in step by whoever remembered: the 0.53.54 page's "what is new" was
+  written for the page and says things this log does not. `tools/changelog-notes.ps1` now reads the entry for the
+  version out of `PROGRESS.md`, and the workflow publishes it under the two downloads' blurb — one text, on the page
+  and in the log both.
+- An entry earns its version by ending with it. The lazier rule would have been wrong on this file as it stands: an
+  entry names the versions it builds on (`0.53.46` inside 0.53.47's), one entry's last line is `17.11.2` — a version of
+  something else — and the entries before 0.53.39 put their own number in the middle of a sentence, so "the entry that
+  mentions this version" would sometimes have been a build released days earlier. The entry whose last line ends with
+  the number is the one; no entry or two claiming it is a refused run rather than a guess, because the tag is the only
+  moment anyone reads the page.
+- The script is asked at the top of the release, beside the tag check, so a missing entry costs a minute instead of the
+  ten the build and pack take; and a re-run of a failed release rewrites the notes from the same file
+  (`gh release edit --notes-file`), so the one page a hand edit had already changed is the one this can put back.
+  Proved: four facts in `ReleaseNotesTests`, holding the real log at the version `Directory.Build.props` stamps to its
+  own reading of the rule, the entry that ends with a number against a neighbour that only names it, both refusals, and
+  the workflow's two `--notes-file` routes with no inline `--notes` left anywhere. 0.53.55.
+
+
 ### 2026-12-08 — A copy that never ran is taken away, and a stale one needs no reboot
 
 - `TempCopy.Start` owns the launch now: when the launcher refuses or answers with no process, the copy is deleted
