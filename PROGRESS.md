@@ -109,7 +109,10 @@ loses. What the earlier list finished is in the Change Log, not repeated here.
    folder and the entry to go. It proves the download installs and removes itself; it still does not start    the Controller, so the state endpoint half of this item stands.*
    *Done 2026-12-08: that half is in — the installed exe is launched on a free port with a temp `%APPDATA%`, its state
    endpoint is polled for a 200, and it is asked for a cross-site cue-ball write (403) and a headerless one (200, dot
-   moved), then killed. Only the packaged single-file exe in the portable zip is still never started.*
+   moved), then killed.*
+   *Done 2026-12-08, closing the item: the portable zip is unpacked and the exe inside it is started through the same
+   `Assert-ControllerServes` the installed copy goes through — free port, temp `%APPDATA%`, state endpoint, the two
+   guard writes — so both downloads the release points people at have been seen serving before the release exists.*
 6. **Match duration and session totals in history.** Nothing records when a match started; `MatchRecord` has
    `CompletedAt` and nothing else. A length per match and a session total follow from the clock work, at the cost of a
    `history.json` version bump the existing "another version is left in place" rule already handles.
@@ -309,6 +312,27 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - Keyboard shortcut keys (Q/P/A/Space/N) are a first pass, not confirmed with the developer.
 
 ## Change Log
+
+### 2026-12-08 — The release starts the portable download too
+
+- Item 5's last part is closed: the portable download — `PoolScoreboard-<version>-win-x64.zip`, the one for anyone who
+  would rather not install anything — was written by the packaging script and never started by anything. The script now
+  unzips it into a temp folder and starts the exe inside, the way an operator does.
+- The launch is one `Assert-ControllerServes`, shared by both downloads rather than copied: a free port written into a
+  `settings.json` on a temp `%APPDATA%`, the state endpoint polled for a 200, the cross-site cue-ball write that must be
+  403 and the headerless one that must be 200 with the dot moved, then the process killed and the operator's own
+  `%APPDATA%` compared with what it was before. The installed copy and the zip's exe are two variables handed to it, so
+  a change to what "serves" means reaches both.
+- The exe is looked for in the unpacked folder before it is started, so a zip that holds something else names what it
+  held instead of failing as "the system cannot find the file specified", and the temp folder is removed in a `finally`
+  whether the check passed or not.
+- The check is skipped with a warning when another Controller is running (one per session) and with `-NoSmokeCheck`,
+  the flag that already means "do not start anything on this machine".
+- Proved: `tools/build-installer.ps1` run end to end at 0.53.65 prints `Portable check: starting the exe from the zip`
+  and finishes; `InstallerSmokeCheckTests` gains `BothDownloadsAreStartedThroughTheSameCheck` (one function, exactly two
+  callers, one for each download) and `ThePortableZipIsUnpackedAndItsExeStarted` (unpacked, the exe named, the exe
+  checked before it is started, the folder removed) — and each fails when its line is mutated: a second copy of the
+  launch call, a start written above the existence check, and the `finally` deleted. 0.53.65.
 
 ### 2026-12-08 — The release asks the installed Controller to refuse another site
 

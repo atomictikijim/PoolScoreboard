@@ -574,7 +574,11 @@ on the port the overlay was really served on rather than the default or a value 
   grows an installer flag. `tools/build-installer.ps1` publishes the Controller, packs that single-file exe into this
   project as an embedded resource and publishes the setup the same way — which is what makes the download one file
   rather than a folder to copy. A plain `dotnet build` has no payload, so the resource include is conditional and the
-  setup says it carries nothing rather than installing an empty folder.
+  setup says it carries nothing rather than installing an empty folder. That script also starts what it ships, through
+  one `Assert-ControllerServes`: the copy the setup installs and, after the zip is written, the exe unpacked out of it —
+  each on a free port written into a temp `%APPDATA%`, polled until the state endpoint answers 200, asked for a
+  cross-site write that must be 403 and a headerless one that must be 200 with the cue ball moved, then closed. A
+  download that has never been started is a download that has never been seen to work.
 - Per user, and deliberately so: the app goes to `%LocalAppData%\Programs\PoolScoreboard` (changeable from the
   window, which then installs into a `PoolScoreboard` folder inside the pick, so an uninstall can never take the
   operator's own folder with it), the two shortcuts go through the shell's own desktop and Start menu folders, and the

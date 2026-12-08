@@ -106,6 +106,125 @@ foreach ($folder in @($appOutput, $setupOutput)) {
     }
 }
 
+# Starts one Controller exe on a port and a %APPDATA% of its own, and proves it serves. Two downloads ship, and a
+# download that has never been started has never been seen to work: the setup's copy is installed and started by the
+# smoke check, and the portable single-file exe is unpacked from the zip and started the way an operator starts it.
+#
+# The port is written into a settings file on a temp %APPDATA% before anything binds, because 51234 is very likely
+# taken by the Controller a developer is using. The operator's own folder is read before and after, so a launch that
+# ignored the temp one is caught rather than reported as a passing check.
+function Assert-ControllerServes {
+    param(
+        [Parameter(Mandatory = $true)][string] $Exe,
+        [Parameter(Mandatory = $true)][string] $DataRoot,
+        [Parameter(Mandatory = $true)][string] $What
+    )
+
+    $appDataRoot = Join-Path $DataRoot 'PoolScoreboard'
+    New-Item -ItemType Directory -Path $appDataRoot -Force | Out-Null
+
+    $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+    $listener.Start()
+    $port = $listener.LocalEndpoint.Port
+    $listener.Stop()
+
+    # The profile's port, applied before anything binds. camelCase because that is how the app writes it.
+    Set-Content -LiteralPath (Join-Path $appDataRoot 'settings.json') -Encoding UTF8 -Value (@{
+        version = 1
+        profile = @{ overlayPort = $port }
+    } | ConvertTo-Json -Depth 4)
+
+    # What the operator's own data looks like before this launch, so the temp %APPDATA% can be seen to have been the
+    # one the app used.
+    $operatorData = Join-Path $env:APPDATA 'PoolScoreboard'
+    $operatorFiles = @(Get-ChildItem -LiteralPath $operatorData -Recurse -File -ErrorAction SilentlyContinue |
+        Select-Object -ExpandProperty FullName)
+
+    $startInfo = New-Object System.Diagnostics.ProcessStartInfo
+    $startInfo.FileName = $Exe
+    $startInfo.UseShellExecute = $false
+    $startInfo.EnvironmentVariables['APPDATA'] = $DataRoot
+
+    Write-Host "Launching $What on port $port..."
+    $started = [System.Diagnostics.Process]::Start($startInfo)
+
+    try {
+        $state = "http://127.0.0.1:$port/overlay/api/scoreboard/state"
+        $deadline = (Get-Date).AddSeconds(45)
+        $answered = $false
+
+        while (-not $started.HasExited -and (Get-Date) -lt $deadline) {
+            try {
+                $response = Invoke-WebRequest -Uri $state -UseBasicParsing -TimeoutSec 5
+                if ($response.StatusCode -eq 200) {
+                    $answered = $true
+                    break
+                }
+            }
+            catch {
+                # Nothing listening yet, which is the normal state for the first second or two.
+                Start-Sleep -Milliseconds 250
+            }
+        }
+
+        if ($started.HasExited) {
+            throw "$What exited with code $($started.ExitCode) instead of serving the overlay."
+        }
+
+        if (-not $answered) {
+            throw "$What started but $state did not answer 200 within 45 seconds."
+        }
+
+        # The cross-site guard, proved against the process the download installs rather than in a test host: the
+        # same cue-ball write twice, once with the headers a browser puts on another site's request and once with
+        # none, which is what the Stream Deck's own Website action sends. The cue ball is the observable because a
+        # write to it needs no started match and lands in the state payload, so a refusal that still moved the dot
+        # - the guard answering after the route has run - shows up here instead of passing as a 403.
+        $cueWrite = "http://127.0.0.1:$port/overlay/api/cueball/contact"
+        $cueRead = "http://127.0.0.1:$port/overlay/api/cueball/state"
+        $spin = '{"x":0.25,"y":0.75}'
+
+        $foreignWrite = Send-Json $cueWrite @{ 'Sec-Fetch-Site' = 'cross-site'; Origin = 'http://attacker.example' } $spin
+        if ($foreignWrite.Status -ne 403) {
+            throw "A cross-site cue-ball write to $What answered $($foreignWrite.Status) rather than 403, so another site's page can move the dot on the stream."
+        }
+
+        if ($foreignWrite.Body -notmatch 'another site') {
+            throw "$What refused the cross-site write without saying why: '$($foreignWrite.Body)'."
+        }
+
+        $cue = Invoke-RestMethod -Uri $cueRead -TimeoutSec 5
+        if ($null -ne $cue.x -and [math]::Abs([double]$cue.x - 0.25) -lt 0.01) {
+            throw 'The refused cross-site write moved the cue ball anyway, so the guard is behind the route rather than in front of it.'
+        }
+
+        $ownWrite = Send-Json $cueWrite @{} $spin
+        if ($ownWrite.Status -ne 200) {
+            throw "A headerless cue-ball write, as the Stream Deck's Website action sends it, answered $($ownWrite.Status) rather than 200."
+        }
+
+        $cue = Invoke-RestMethod -Uri $cueRead -TimeoutSec 5
+        if ($null -eq $cue.x -or [math]::Abs([double]$cue.x - 0.25) -gt 0.01 -or
+            [math]::Abs([double]$cue.y - 0.75) -gt 0.01) {
+            throw "The allowed cue-ball write did not move the dot on $What (x=$($cue.x), y=$($cue.y))."
+        }
+    }
+    finally {
+        if (-not $started.HasExited) {
+            try { $started.Kill() } catch { }
+            $started.WaitForExit(15000) | Out-Null
+        }
+
+        $started.Dispose()
+    }
+
+    $after = @(Get-ChildItem -LiteralPath $operatorData -Recurse -File -ErrorAction SilentlyContinue |
+        Select-Object -ExpandProperty FullName)
+    if (($after -join '|') -ne ($operatorFiles -join '|')) {
+        throw "$operatorData changed while $What was started on a temp %APPDATA%, so the launch wrote into the operator's own data."
+    }
+}
+
 # 1. The app: one self-contained exe, no .NET runtime for the operator to install.
 Write-Host "Publishing the Controller $version for $Runtime..."
 dotnet publish (Join-Path $root 'PoolScoreboard.Controller/PoolScoreboard.Controller.csproj') `
@@ -257,118 +376,13 @@ if ($NoSmokeCheck) {
             $running.Dispose()
         }
 
-        # It has to start and serve, not only install. The installed exe is launched with %APPDATA% pointing at a
-        # temp folder and with a port written into the settings file there, because 51234 is very likely taken by
-        # the Controller a developer is using, and then the overlay's state endpoint is polled until it answers. The
-        # window it opens is closed with it.
+        # It has to start and serve, not only install, and the portable download gets the same check below: a port
+        # and a %APPDATA% of its own, the state endpoint polled until it answers, and the guard asked for two writes.
         if (@(Get-Process -Name 'PoolScoreboard.Controller' -ErrorAction SilentlyContinue).Count -gt 0) {
-            Write-Warning 'Another PoolScoreboard Controller is running and only one may run per session, so the launch check was skipped.'
+            Write-Warning 'Another PoolScoreboard Controller is running and only one may run per session, so the launch checks were skipped.'
         } else {
-            $appDataRoot = Join-Path $probeData 'PoolScoreboard'
-            New-Item -ItemType Directory -Path $appDataRoot -Force | Out-Null
-
-            $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
-            $listener.Start()
-            $port = $listener.LocalEndpoint.Port
-            $listener.Stop()
-
-            # The profile's port, applied before anything binds. camelCase because that is how the app writes it.
-            Set-Content -LiteralPath (Join-Path $appDataRoot 'settings.json') -Encoding UTF8 -Value (@{
-                version = 1
-                profile = @{ overlayPort = $port }
-            } | ConvertTo-Json -Depth 4)
-
-            # What the operator's own data looks like before this launch, so the temp %APPDATA% can be seen to have
-            # been the one the app used.
-            $operatorData = Join-Path $env:APPDATA 'PoolScoreboard'
-            $operatorFiles = @(Get-ChildItem -LiteralPath $operatorData -Recurse -File -ErrorAction SilentlyContinue |
-                Select-Object -ExpandProperty FullName)
-
-            $startInfo = New-Object System.Diagnostics.ProcessStartInfo
-            $startInfo.FileName = $installedApp
-            $startInfo.UseShellExecute = $false
-            $startInfo.EnvironmentVariables['APPDATA'] = $probeData
-
-            Write-Host "Launching the installed Controller on port $port..."
-            $started = [System.Diagnostics.Process]::Start($startInfo)
-
-            try {
-                $state = "http://127.0.0.1:$port/overlay/api/scoreboard/state"
-                $deadline = (Get-Date).AddSeconds(45)
-                $answered = $false
-
-                while (-not $started.HasExited -and (Get-Date) -lt $deadline) {
-                    try {
-                        $response = Invoke-WebRequest -Uri $state -UseBasicParsing -TimeoutSec 5
-                        if ($response.StatusCode -eq 200) {
-                            $answered = $true
-                            break
-                        }
-                    }
-                    catch {
-                        # Nothing listening yet, which is the normal state for the first second or two.
-                        Start-Sleep -Milliseconds 250
-                    }
-                }
-
-                if ($started.HasExited) {
-                    throw "The installed Controller exited with code $($started.ExitCode) instead of serving the overlay."
-                }
-
-                if (-not $answered) {
-                    throw "The installed Controller started but $state did not answer 200 within 45 seconds."
-                }
-
-                # The cross-site guard, proved against the process the download installs rather than in a test host: the
-                # same cue-ball write twice, once with the headers a browser puts on another site's request and once with
-                # none, which is what the Stream Deck's own Website action sends. The cue ball is the observable because a
-                # write to it needs no started match and lands in the state payload, so a refusal that still moved the dot
-                # - the guard answering after the route has run - shows up here instead of passing as a 403.
-                $cueWrite = "http://127.0.0.1:$port/overlay/api/cueball/contact"
-                $cueRead = "http://127.0.0.1:$port/overlay/api/cueball/state"
-                $spin = '{"x":0.25,"y":0.75}'
-
-                $foreignWrite = Send-Json $cueWrite @{ 'Sec-Fetch-Site' = 'cross-site'; Origin = 'http://attacker.example' } $spin
-                if ($foreignWrite.Status -ne 403) {
-                    throw "A cross-site cue-ball write to the installed Controller answered $($foreignWrite.Status) rather than 403, so another site's page can move the dot on the stream."
-                }
-
-                if ($foreignWrite.Body -notmatch 'another site') {
-                    throw "The installed Controller refused the cross-site write without saying why: '$($foreignWrite.Body)'."
-                }
-
-                $cue = Invoke-RestMethod -Uri $cueRead -TimeoutSec 5
-                if ($null -ne $cue.x -and [math]::Abs([double]$cue.x - 0.25) -lt 0.01) {
-                    throw 'The refused cross-site write moved the cue ball anyway, so the guard is behind the route rather than in front of it.'
-                }
-
-                $ownWrite = Send-Json $cueWrite @{} $spin
-                if ($ownWrite.Status -ne 200) {
-                    throw "A headerless cue-ball write, as the Stream Deck's Website action sends it, answered $($ownWrite.Status) rather than 200."
-                }
-
-                $cue = Invoke-RestMethod -Uri $cueRead -TimeoutSec 5
-                if ($null -eq $cue.x -or [math]::Abs([double]$cue.x - 0.25) -gt 0.01 -or
-                    [math]::Abs([double]$cue.y - 0.75) -gt 0.01) {
-                    throw "The allowed cue-ball write did not move the dot on the installed Controller (x=$($cue.x), y=$($cue.y))."
-                }
-            }
-            finally {
-                if (-not $started.HasExited) {
-                    try { $started.Kill() } catch { }
-                    $started.WaitForExit(15000) | Out-Null
-                }
-
-                $started.Dispose()
-            }
-
-            $after = @(Get-ChildItem -LiteralPath $operatorData -Recurse -File -ErrorAction SilentlyContinue |
-                Select-Object -ExpandProperty FullName)
-            if (($after -join '|') -ne ($operatorFiles -join '|')) {
-                throw "$operatorData changed while a Controller was started on a temp %APPDATA%, so the launch wrote into the operator's own data."
-            }
+            Assert-ControllerServes -Exe $installedApp -DataRoot $probeData -What 'the installed Controller'
         }
-
         # Run the copy the install left behind, from inside the folder it has to delete: the hand-off to %TEMP% is
         # part of the path this proves.
         #
@@ -496,6 +510,33 @@ Compress-Archive -LiteralPath $appExe -DestinationPath $portable -Force
 
 # The payload is only needed to build the setup; leaving it would be a stale copy of an old app in the tree.
 Remove-Item -LiteralPath $payload -Force
+
+# 6. The portable download, started as an operator starts it: unzipped, then run from the folder it came out of. It is
+# the same publish the setup carries, but it is packed and unpacked on the way here, and it is the download for anyone
+# who would rather not install anything, so the exe inside the zip is the one that has to be seen serving.
+if ($NoSmokeCheck) {
+    Write-Host 'Portable check skipped (-NoSmokeCheck).'
+} elseif (@(Get-Process -Name 'PoolScoreboard.Controller' -ErrorAction SilentlyContinue).Count -gt 0) {
+    Write-Warning 'Another PoolScoreboard Controller is running and only one may run per session, so the portable check was skipped.'
+} else {
+    $unpacked = Join-Path ([System.IO.Path]::GetTempPath()) ('poolscoreboard-portable-' + [guid]::NewGuid().ToString('n'))
+
+    try {
+        Expand-Archive -LiteralPath $portable -DestinationPath $unpacked -Force
+
+        $portableExe = Join-Path $unpacked 'PoolScoreboard.Controller.exe'
+        if (-not (Test-Path -LiteralPath $portableExe)) {
+            $found = @(Get-ChildItem -LiteralPath $unpacked -Recurse -File | Select-Object -ExpandProperty Name) -join ', '
+            throw "The portable zip holds no PoolScoreboard.Controller.exe, so the download is not the app (it holds: $found)."
+        }
+
+        Write-Host 'Portable check: starting the exe from the zip...'
+        Assert-ControllerServes -Exe $portableExe -DataRoot (Join-Path $unpacked 'appdata') -What 'the portable single-file exe from the zip'
+    }
+    finally {
+        Remove-Item -LiteralPath $unpacked -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
 
 Write-Host ''
 Write-Host "PoolScoreboard $version"

@@ -19,9 +19,9 @@ public sealed class InstallerSmokeCheckTests
 {
     private const string BuildScript = "tools/build-installer.ps1";
 
-    /// <summary>The launch and its two requests, from the guard's paragraph to the paragraph on the hand-off.</summary>
+    /// <summary>The launch and its two requests, from the guard's paragraph to the first build step after it.</summary>
     private static readonly Regex Launch = new(
-        @"# The cross-site guard, proved against the process(?<block>.*?)The installed copy hands the removal",
+        @"# The cross-site guard, proved against the process(?<block>.*?)# 1\. The app:",
         RegexOptions.Compiled | RegexOptions.Singleline);
 
     /// <summary>The removal, from the line that starts it to the paragraph on the hand-off that follows it.</summary>
@@ -120,6 +120,45 @@ public sealed class InstallerSmokeCheckTests
         Assert.Equal(2, Regex.Matches(block, @"\$cue = Invoke-RestMethod -Uri \$cueRead").Count);
         Assert.Matches(new Regex(@"The refused cross-site write moved the cue ball anyway"), block);
         Assert.Matches(new Regex(@"The allowed cue-ball write did not move the dot"), block);
+    }
+
+    /// <summary>
+    /// Both downloads go through that one function. The setup's copy and the exe in the zip come from the same publish,
+    /// but the zip is packed and unpacked on the way, and it is a download on its own — a second copy of the launch code
+    /// would let one of them drift into checking something else.
+    /// </summary>
+    [Fact]
+    public void BothDownloadsAreStartedThroughTheSameCheck()
+    {
+        var script = RepositorySources.TextAt(BuildScript);
+
+        Assert.Matches(new Regex(@"function Assert-ControllerServes"), script);
+        Assert.Equal(2, Regex.Matches(script, @"Assert-ControllerServes -Exe ").Count);
+        Assert.Matches(new Regex(@"Assert-ControllerServes -Exe \$installedApp"), script);
+        Assert.Matches(new Regex(@"Assert-ControllerServes -Exe \$portableExe"), script);
+    }
+
+    /// <summary>
+    /// And the portable download is started the way an operator starts it: unzipped, then run from the folder it came
+    /// out of. The exe is looked for before it is started, so a zip that holds something else fails naming what it held
+    /// rather than as "the system cannot find the file specified", and the folder it was unpacked into is removed again.
+    /// </summary>
+    [Fact]
+    public void ThePortableZipIsUnpackedAndItsExeStarted()
+    {
+        var script = RepositorySources.TextAt(BuildScript);
+
+        Assert.Matches(new Regex(@"Expand-Archive -LiteralPath \$portable -DestinationPath \$unpacked"), script);
+        Assert.Matches(new Regex(@"\$portableExe = Join-Path \$unpacked 'PoolScoreboard\.Controller\.exe'"), script);
+
+        var written = script.IndexOf("throw \"The portable zip holds no PoolScoreboard.Controller.exe", StringComparison.Ordinal);
+        var started = script.IndexOf("Assert-ControllerServes -Exe $portableExe", StringComparison.Ordinal);
+        Assert.True(
+            written > 0 && started > written,
+            $"{BuildScript} starts the exe from the zip without checking what the zip holds first (the check is at " +
+            $"{written}, the start at {started}).");
+
+        Assert.Matches(new Regex(@"finally \{\s*Remove-Item -LiteralPath \$unpacked"), script);
     }
 
     /// <summary>
