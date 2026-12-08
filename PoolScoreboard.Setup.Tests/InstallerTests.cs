@@ -389,6 +389,63 @@ public sealed class InstallerTests : IDisposable
     }
 
     /// <summary>
+    /// A copy that never ran is 146 MB of nothing in %TEMP%: no process behind it, nothing listing it, and nothing
+    /// that would ever come and take it away. Starting it is therefore the copy's own business, and a start that
+    /// fails takes the copy back — whether the launcher refused or answered with no process at all.
+    /// </summary>
+    [Fact]
+    public void ACopyThatCouldNotBeStartedIsTakenAway()
+    {
+        var self = WriteInstaller();
+        var folder = Path.Combine(_root, "temp", TempCopy.FolderName);
+
+        var refused = TempCopy.Prepare(folder, self, owner: 100);
+        Assert.Throws<IOException>(() =>
+            TempCopy.Start(refused, "--uninstall", _ => throw new IOException("the copy could not be started")));
+        Assert.False(File.Exists(refused), "a copy that could not be started was left in %TEMP%");
+
+        var none = TempCopy.Prepare(folder, self, owner: 200);
+        Assert.Throws<InvalidOperationException>(() => TempCopy.Start(none, "--uninstall", _ => null));
+        Assert.False(File.Exists(none), "a start that answered with no process left its copy in %TEMP%");
+    }
+
+    /// <summary>
+    /// A copy outlives the removal it runs and cannot delete itself, so a removal that ended without taking it away
+    /// used to leave it until the machine rebooted. The next hand-off clears by age — a copy is only a file between
+    /// being made and its own start, so a fresh one belongs to a removal that has not started it yet — and one a day
+    /// old cannot be a removal still going.
+    /// </summary>
+    [Fact]
+    public void AStaleCopyIsClearedByTheNextHandOffButAFreshOneAndARunningOneAreNot()
+    {
+        var self = WriteInstaller();
+        var folder = Path.Combine(_root, "temp", TempCopy.FolderName);
+
+        var fresh = TempCopy.Prepare(folder, self, owner: 100);
+        var stale = TempCopy.Prepare(folder, self, owner: 200);
+        var running = TempCopy.Prepare(folder, self, owner: 300);
+
+        var twoDaysAgo = DateTime.UtcNow - TimeSpan.FromDays(2);
+        File.SetLastWriteTimeUtc(stale, twoDaysAgo);
+        File.SetLastWriteTimeUtc(running, twoDaysAgo);
+
+        using (new FileStream(running, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            var next = TempCopy.Prepare(folder, self, owner: 400);
+
+            Assert.True(File.Exists(fresh), "a copy another hand-off had only just made was cleared under it");
+            Assert.False(File.Exists(stale), "a copy an earlier removal left behind was never cleared");
+            Assert.True(File.Exists(running), "a copy another removal was still running was cleared under it");
+            Assert.True(File.Exists(next));
+        }
+
+        // Stamped with when the hand-off happened, so tomorrow's launch clears it and today's does not.
+        Assert.True(
+            Math.Abs((DateTime.UtcNow - File.GetLastWriteTimeUtc(fresh)).TotalMinutes) < 1,
+            "the copy is not stamped with when it was made, so its age is the setup exe's own");
+    }
+
+    /// <summary>
     /// An install is a sequence, and the shortcuts and the Settings entry come last: with the shell refusing one, the
     /// files were already on disk and nothing listed them — a folder the operator could neither see nor remove. A run
     /// that made the folder takes it away again and still reports what went wrong, while a failed reinstall leaves the

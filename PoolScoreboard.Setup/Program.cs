@@ -57,13 +57,21 @@ internal static class Program
 
             WaitForParent(options);
 
-            if (options.Quiet)
-                return options.Uninstall ? UninstallQuietly(options) : InstallQuietly(options);
+            try
+            {
+                if (options.Quiet)
+                    return options.Uninstall ? UninstallQuietly(options) : InstallQuietly(options);
 
-            var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
-            app.Run(new SetupWindow(options));
-            RetireTempCopy(options);
-            return 0;
+                var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
+                app.Run(new SetupWindow(options));
+                return 0;
+            }
+            finally
+            {
+                // However the removal ended. A copy of itself is not what could still report a failure — the
+                // installed uninstaller is — and one left behind is 146 MB in %TEMP% nobody asked for.
+                RetireTempCopy(options);
+            }
         }
         catch (Exception failure)
         {
@@ -97,7 +105,6 @@ internal static class Program
             new UninstallRegistration(),
             options.DeleteUserData);
 
-        RetireTempCopy(options);
         return 0;
     }
 
@@ -109,8 +116,7 @@ internal static class Program
     /// </summary>
     private static int HandOff(SetupOptions options)
     {
-        var copy = TempCopy.Prepare(
-            Path.Combine(Path.GetTempPath(), TempCopy.FolderName), Self(), Environment.ProcessId);
+        var copy = TempCopy.Prepare(TempCopy.Folder, Self(), Environment.ProcessId);
 
         var arguments = $"--uninstall --handed-off --dir=\"{options.Directory}\" --wait-for={Environment.ProcessId}";
         if (options.Quiet)
@@ -118,9 +124,7 @@ internal static class Program
         if (options.DeleteUserData)
             arguments += " --purge";
 
-        using var started = Process.Start(new ProcessStartInfo(copy, arguments) { UseShellExecute = false })
-            ?? throw new InvalidOperationException("The uninstaller could not be started.");
-
+        TempCopy.Start(copy, arguments, info => Process.Start(info));
         return 0;
     }
 
@@ -145,16 +149,14 @@ internal static class Program
     }
 
     /// <summary>
-    /// Windows will not let a running exe delete itself, so the %TEMP% copy is removed at the next start — but only
-    /// once the install folder is really gone, so a removal that failed halfway does not also lose the thing that
-    /// could still report it. Each hand-off's copy does this for itself; see <see cref="TempCopy.Prepare" />.
+    /// Windows will not let a running exe delete itself, so the %TEMP% copy is moved aside at its next start, whether
+    /// the removal finished or not: the copy is not the thing that could still report a failure — the installed
+    /// uninstaller is — and a copy left in %TEMP% is 146 MB nobody asked for. What that leaves until the machine
+    /// reboots is cleared by a later hand-off; see <see cref="TempCopy.Prepare" />.
     /// </summary>
     private static void RetireTempCopy(SetupOptions options)
     {
         if (!options.HandedOff || Environment.ProcessPath is not { } self)
-            return;
-
-        if (Directory.Exists(options.Locations.InstallDirectory))
             return;
 
         MoveFileEx(self, null, MoveFileDelayUntilReboot);

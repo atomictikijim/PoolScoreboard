@@ -308,6 +308,19 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-12-08 — A copy that never ran is taken away, and a stale one needs no reboot
+
+- `TempCopy.Start` owns the launch now: when the launcher refuses or answers with no process, the copy is deleted
+  before the failure is thrown, instead of leaving 146 MB in %TEMP% that no process and no later step would ever pick
+  up. The starter is handed in, which is what lets the fact ask both cases.
+- The copies a removal ended without taking away have a way out that is not a reboot. Each copy is stamped with the
+  moment it was made — `File.Copy` carries the setup exe's own timestamps, which can be days old — and a hand-off
+  clears the ones older than a day. Age rather than "not locked", because a copy is only a file between being made
+  and its own `Process.Start`, so sweeping what is merely unlocked takes another removal's copy in that gap.
+- `RetireTempCopy` runs in a `finally`, so a removal that failed still moves its own copy aside: the copy is not what
+  could report the failure, the installed uninstaller is. 0.53.54.
+
+
 ### 2026-12-08 — A removal's copy per hand-off, and a failed install that takes itself back
 
 - The %TEMP% copy a removal hands its work to is now one per hand-off, named for the process that made it
