@@ -370,8 +370,8 @@ public sealed class InstallerTests : IDisposable
     /// <summary>
     /// A removal hands its work to a copy of itself in %TEMP% and exits, a running exe being unable to delete the
     /// folder it is in. One fixed name meant two removals started together both wrote the same file, and the second
-    /// died on a file in use that the operator never asked about — so each hand-off gets a copy of its own, and the
-    /// copies an earlier one left behind are cleared while one still being run is left to its removal.
+    /// died on a file in use that the operator never asked about — so each hand-off gets a copy of its own, and neither
+    /// takes the other's away: a copy is only a file until its own process starts.
     /// </summary>
     [Fact]
     public void TwoRemovalsInProgressEachGetATempCopyOfTheirOwn()
@@ -380,24 +380,12 @@ public sealed class InstallerTests : IDisposable
         var folder = Path.Combine(_root, "temp", TempCopy.FolderName);
 
         var first = TempCopy.Prepare(folder, self, owner: 100);
-        Assert.True(File.Exists(first), "the first hand-off got no copy");
-
         var second = TempCopy.Prepare(folder, self, owner: 200);
 
         Assert.NotEqual(first, second);
+        Assert.True(File.Exists(first), "a hand-off removed the copy another one had just made for itself");
         Assert.True(File.Exists(second), "the second hand-off got no copy of its own");
         Assert.Equal(File.ReadAllText(self), File.ReadAllText(second));
-
-        // A copy another removal is running cannot be deleted, and must not be: the third hand-off clears what the
-        // first left and leaves that one where it is.
-        using (new FileStream(second, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
-        {
-            var third = TempCopy.Prepare(folder, self, owner: 300);
-
-            Assert.True(File.Exists(second), "a copy another removal was running was deleted under it");
-            Assert.True(File.Exists(third), "the third hand-off got no copy of its own");
-            Assert.False(File.Exists(first), "the copy a finished hand-off left behind was not cleared");
-        }
     }
 
     /// <summary>

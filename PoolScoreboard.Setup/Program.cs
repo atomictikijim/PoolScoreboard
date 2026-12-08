@@ -147,8 +147,7 @@ internal static class Program
     /// <summary>
     /// Windows will not let a running exe delete itself, so the %TEMP% copy is removed at the next start — but only
     /// once the install folder is really gone, so a removal that failed halfway does not also lose the thing that
-    /// could still report it. What that leaves in the folder until the machine reboots is cleared by the next
-    /// hand-off; see <see cref="TempCopy.Prepare" />.
+    /// could still report it. Each hand-off's copy does this for itself; see <see cref="TempCopy.Prepare" />.
     /// </summary>
     private static void RetireTempCopy(SetupOptions options)
     {

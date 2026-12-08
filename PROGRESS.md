@@ -312,9 +312,10 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 - The %TEMP% copy a removal hands its work to is now one per hand-off, named for the process that made it
   (`TempCopy.Prepare`), instead of one fixed `Uninstall PoolScoreboard.exe` two removals started together both wrote —
-  the second failing on a file the operator never asked about. A hand-off also clears the copies earlier ones left,
-  since a finished copy is only moved aside at the next start and its file stays until the machine reboots; a copy
-  still being run by another removal is left alone.
+  the second failing on a file the operator never asked about. Nothing sweeps the folder: a copy is only a file
+  between being made and its own process starting, so clearing the ones earlier hand-offs left would delete another
+  removal's copy in that gap; each copy moves itself aside at its next start instead, and the folder holds the
+  finished ones until the machine reboots.
 - `Installer.Install` takes itself back when a late step fails — a shortcut the shell refuses, an entry the registry
   refuses — because the files were already on disk with nothing listing them and no uninstaller, a folder the operator
   could neither see nor remove. A folder the run made goes whole with its shortcuts and entry; one that was already
