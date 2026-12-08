@@ -117,8 +117,14 @@ jobs:
 
           PoolScoreboard-$env:VERSION-win-x64.zip is the portable build: unzip it and run PoolScoreboard.Controller.exe.
           "@
+          # And the page ends with where to report a problem: one sentence, with the address built from the run's own
+          # repository rather than a link typed in here.
+          $report = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/issues"
+          $logPath = '%AppData%\PoolScoreboard\controller.log'
           $body = Join-Path $env:RUNNER_TEMP 'release-body.md'
-          $text = $blurb.TrimEnd() + "`r`n`r`n" + (Get-Content -LiteralPath $env:NOTES -Raw -Encoding UTF8).TrimEnd() + "`r`n"
+          $notes = (Get-Content -LiteralPath $env:NOTES -Raw -Encoding UTF8).TrimEnd()
+          $text = $blurb.TrimEnd() + "`r`n`r`n" + $notes + "`r`n`r`n" +
+                  "Found a problem? ``$logPath`` holds what the app said on its way out, and issues are welcome at $report." + "`r`n"
           [System.IO.File]::WriteAllText($body, $text, [System.Text.UTF8Encoding]::new($false))
           # A re-run of a failed release lands on the same release rather than a second one, and takes the notes back
           # to the changelog while it is there: a page someone edited by hand is the one thing this could not

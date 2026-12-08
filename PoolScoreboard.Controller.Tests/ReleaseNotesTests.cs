@@ -66,7 +66,12 @@ public sealed class ReleaseNotesTests : IDisposable
 
         Assert.Equal(EntryFor(log, version), Normalise(notes));
         Assert.StartsWith("### ", notes, StringComparison.Ordinal);
-        Assert.EndsWith($"{version}.", Normalise(notes), StringComparison.Ordinal);
+
+        // A page, not the entry: the entry's own paragraphs are what the comparison above leaves behind, and a cut
+        // that stopped nowhere would have returned all of them.
+        Assert.True(
+            Normalise(notes).Split('\n').Length < log.Split('\n').Length,
+            "the page holds more than the entry it came from.");
     }
 
     /// <summary>
@@ -108,8 +113,7 @@ public sealed class ReleaseNotesTests : IDisposable
                     Environment.NewLine,
                     "### 2026-12-08 - The newest",
                     string.Empty,
-                    "- Undoes 0.9.33, which is named here on purpose: an entry's prose names the versions it builds on.",
-                    "- Says so in its last line. 0.9.34.")),
+                    "- Undoes 0.9.33, which is named here on purpose: an entry's prose names the versions it builds on.")),
             Normalise(notes));
     }
 
@@ -169,6 +173,10 @@ public sealed class ReleaseNotesTests : IDisposable
 
         // And no inline notes at all: `--notes` with its own argument is the paragraph this replaced.
         Assert.DoesNotMatch(new Regex(@"--notes\s+\S"), workflow);
+
+        // The page still says where to report a problem, with the address taken from the run's own repository.
+        Assert.Contains("Found a problem?", workflow, StringComparison.Ordinal);
+        Assert.Contains("$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/issues", workflow, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -212,19 +220,45 @@ public sealed class ReleaseNotesTests : IDisposable
     }
 
     /// <summary>
-    /// The entry the log holds for a version, read here rather than asked of the script: the last non-blank line of an
-    /// entry ends with the number, which is the convention both sides are held to.
+    /// What the page should say for a version, read here rather than asked of the script: the entry whose last non-blank
+    /// line ends with the number, cut to its headline and first paragraph — everything up to the first blank line or the
+    /// next bullet, because the log writes its bullets both ways.
     /// </summary>
     private static string EntryFor(string log, string version)
     {
-        var section = log[log.IndexOf("## Change Log", StringComparison.Ordinal)..];
+        var normalised = Normalise(log);
+        var section = normalised[normalised.IndexOf("## Change Log", StringComparison.Ordinal)..];
         var entries = Regex.Split(section, @"^### ", RegexOptions.Multiline).Skip(1);
 
         var entry = Assert.Single(entries.Where(candidate => Regex.IsMatch(
             candidate.Split('\n').Last(line => line.Trim().Length > 0),
-            @"(?<![0-9.])" + Regex.Escape(version) + @"\.?\s*$")));
+            @"(?<![0-9.])" + Regex.Escape(version) + @"\.?\s*$"))).Split('\n');
 
-        return Normalise("### " + entry);
+        var kept = new List<string> { "### " + entry[0] };
+        var inParagraph = false;
+
+        foreach (var line in entry.Skip(1))
+        {
+            if (line.Trim().Length == 0)
+            {
+                if (inParagraph)
+                    break;
+
+                // One blank line between the headline and its paragraph, which is how the log writes it.
+                if (kept.Count == 1)
+                    kept.Add(string.Empty);
+
+                continue;
+            }
+
+            if (inParagraph && Regex.IsMatch(line, @"^\s*(?:[-*]|\d+\.)\s"))
+                break;
+
+            inParagraph = true;
+            kept.Add(line);
+        }
+
+        return string.Join("\n", kept);
     }
 
     private static string VersionBeingReleased()

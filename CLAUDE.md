@@ -1133,8 +1133,9 @@ the `v0.<major>.<ui>-beta` tags. That is checked rather than asked for: `.github
 `v*` tag, fails unless `tools/check-release-tag.ps1` finds the tag's number equal to `VersionPrefix`, and only
 then publishes the single-file win-x64 build and attaches it to the GitHub release for that tag — as a
 prerelease when the tag carries a suffix, so a `-beta` never takes the "Latest" badge from a finished version.
-The release page's notes are the Change Log entry for that version — `tools/changelog-notes.ps1` finds it, and an
-entry earns its version by ending with it (`... 0.53.56.`) — so the page and `PROGRESS.md` cannot say different things.
+The release page's notes are that entry's headline and first paragraph, then a line on where to report a problem —
+`tools/changelog-notes.ps1` finds the entry, and an entry earns its version by ending with it (`... 0.53.57.`) — so the
+page and `PROGRESS.md` cannot say different things.
 `ci.yml` runs the same check on every push, taking the version from `VersionPrefix`, so a bump with no entry for it is
 a red push rather than a release that fails ten minutes in.
 

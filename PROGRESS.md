@@ -308,6 +308,20 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-12-08 — The page keeps the headline and first paragraph, and says where to report a problem
+
+- v0.53.56's page published the whole Change Log entry, proof prose and all. That prose is written for whoever reads
+  the log, not for someone deciding whether to download a build, so `tools/changelog-notes.ps1` now cuts the entry to
+  its headline and first paragraph — up to the first blank line or the next bullet, since the log writes its bullets
+  both ways — and the workflow puts the line about `controller.log` and reporting a problem back under it, with the
+  address built from the run's own repository rather than typed in here.
+- The page published as v0.53.56 was rewritten from that same composition, so the page people can read now is the one
+  this fixes, not only the next one.
+- Proved: `ReleaseNotesTests` reads the log's own first paragraph and holds the script to it, the fixture's second
+  bullet is left behind while its first comes back whole, and the workflow fact holds the reporting line in place.
+  0.53.57.
+
+
 ### 2026-12-08 — The changelog check runs on the push, not only at the tag
 
 - `tools/changelog-notes.ps1` reads its version from `Directory.Build.props` when it is not handed one, so the one

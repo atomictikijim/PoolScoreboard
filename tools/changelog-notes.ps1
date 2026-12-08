@@ -1,14 +1,16 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Prints the PROGRESS.md Change Log entry a released version is published as.
+    Prints the Change Log entry a released version is published as, cut to its headline and first paragraph.
 
 .DESCRIPTION
     The release page's notes were a paragraph typed into .github/workflows/release.yml, and PROGRESS.md held an
     entry about the same change: the two were kept together by whoever remembered, and the pages of the recent
     releases had already drifted from the log - the page's "what is new" was written by hand for the page. The
     entry is the record of the change and the release page is where the people installing it read that record, so
-    the page is now this entry and nothing else.
+    the page is taken from that entry - its headline and its first paragraph. The paragraphs under those are the
+    proof (which fact holds it, what was measured, what was tried and reverted), written for whoever reads the log; a
+    page repeating them buries the one thing someone downloading a build needs to know.
 
     An entry belongs to a version when the last line of the entry ends with that number. That is stricter than it
     looks, and deliberately: an entry's prose names the versions it builds on (0.53.47's names the 0.53.46 change
@@ -145,14 +147,42 @@ if ($claiming.Count -gt 1) {
     exit 1
 }
 
+# The page keeps the entry's headline and its first paragraph. That paragraph ends at the first blank line or at the
+# next bullet, because the log is written both ways: usually a blank line between every bullet, and in older entries
+# (0.53.54's, for one) three bullets run together with only their indentation marking the continuation lines.
 $found = $claiming[0]
-$entryText = (($lines[$found.From..$found.Last]) -join [Environment]::NewLine).TrimEnd() + [Environment]::NewLine
+$page = @($lines[$found.From])
+$spaced = $false
+$inParagraph = $false
+for ($i = $found.From + 1; $i -le $found.Last; $i++) {
+    $line = $lines[$i]
+
+    if ([string]::IsNullOrWhiteSpace($line)) {
+        if ($inParagraph) { break }
+
+        # The blank line between the headline and its paragraph is the log's, not padding: without it the page draws
+        # the bullet against the heading.
+        if (-not $spaced) {
+            $page += ''
+            $spaced = $true
+        }
+
+        continue
+    }
+
+    if ($inParagraph -and $line -match '^\s*(?:[-*]|\d+\.)\s') { break }
+
+    $inParagraph = $true
+    $page += $line
+}
+
+$pageText = ($page -join [Environment]::NewLine).TrimEnd() + [Environment]::NewLine
 
 if ($OutFile) {
-    [System.IO.File]::WriteAllText($OutFile, $entryText, [System.Text.UTF8Encoding]::new($false))
-    Write-Host "$Version is published as '$($lines[$found.From].Substring(4))' from $resolved."
+    [System.IO.File]::WriteAllText($OutFile, $pageText, [System.Text.UTF8Encoding]::new($false))
+    Write-Host "$Version is published as '$($lines[$found.From].Substring(4))' from $resolved, headline and first paragraph."
 } else {
-    Write-Output $entryText
+    Write-Output $pageText
 }
 
 exit 0
