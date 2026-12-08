@@ -29,6 +29,8 @@ public sealed class ReleaseNotesTests : IDisposable
 
     private const string ContinuousIntegration = ".github/workflows/ci.yml";
 
+    private const string PrePushHook = ".githooks/pre-push";
+
     private static readonly Regex Stamped = new(@"<VersionPrefix>(?<version>\d+\.\d+\.\d+)</VersionPrefix>");
 
     private readonly string _folder = Path.Combine(
@@ -191,6 +193,30 @@ public sealed class ReleaseNotesTests : IDisposable
 
         Assert.Contains("tools/changelog-notes.ps1", ci, StringComparison.Ordinal);
         Assert.DoesNotMatch(new Regex(@"changelog-notes\.ps1[^\r\n]*-Version"), ci);
+    }
+
+    /// <summary>
+    /// And the hook that decides whether a push leaves this machine asks it too, ahead of the Release build it already
+    /// runs: the CI job's copy of this check only ever judges a push that has already left, so the bump is caught here
+    /// first. No version again — the hook has the same props file to read — and the page goes to a temp file, so a push
+    /// prints one line rather than the whole of it.
+    /// </summary>
+    [Fact]
+    public void ThePrePushHookAsksTheSameQuestionBeforeItBuilds()
+    {
+        var hook = RepositorySources.TextAt(PrePushHook);
+
+        Assert.Contains("tools/changelog-notes.ps1", hook, StringComparison.Ordinal);
+        Assert.DoesNotMatch(new Regex(@"changelog-notes\.ps1[^\r\n]*-Version"), hook);
+        Assert.Matches(new Regex(@"changelog-notes\.ps1[^\r\n]*-OutFile"), hook);
+
+        var check = hook.IndexOf("tools/changelog-notes.ps1", StringComparison.Ordinal);
+        var build = hook.IndexOf("dotnet build", StringComparison.Ordinal);
+
+        Assert.True(
+            build > check,
+            $"{PrePushHook} asks for the Change Log entry before it builds, so a missing one costs a second " +
+            "instead of a build.");
     }
 
     /// <summary>

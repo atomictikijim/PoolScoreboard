@@ -39,7 +39,25 @@ fi
 
 log="$(mktemp)"
 results="$(mktemp -d)"
-trap 'rm -f "$log"; rm -rf "$results"' EXIT
+notes="$(mktemp)"
+trap 'rm -f "$log" "$notes"; rm -rf "$results"' EXIT
+
+# ci.yml asks for the Change Log entry for the version Directory.Build.props stamps, and that is the push where a
+# missing one is cheap to fix - but the runner's answer arrives after the push has left, so the bump it fails is
+# already on the remote. The same question is asked here, before the build: the script reads VersionPrefix itself
+# (no number to keep in step) and the entry goes to a temp file rather than to the terminal, so a push prints one
+# line instead of the release page.
+if [ -n "$ps" ]; then
+  echo "pre-push: checking the Change Log entry for the version being bumped ..."
+  if ! "$ps" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File tools/changelog-notes.ps1 -OutFile "$notes"; then
+    echo "pre-push: NO CHANGE LOG ENTRY FOR THE VERSION - push blocked." >&2
+    echo "pre-push: the entry in PROGRESS.md must end with the number in Directory.Build.props." >&2
+    echo "pre-push: bypass deliberately with: git push --no-verify" >&2
+    exit 1
+  fi
+else
+  echo "pre-push: no PowerShell on PATH; skipping the Change Log entry check (CI checks it)."
+fi
 
 echo "pre-push: building (Release) ..."
 if ! dotnet build --configuration Release > "$log" 2>&1; then

@@ -1046,8 +1046,8 @@ live. `MatchArchiveTests` pins the archive call: a finished match is
 - The intervals quoted above are held by `TimingDefaultTests` — the overlay probe's cadence, timeout and confirming
   retry, both saves' debounces, the shot-clock readout's tick and the log's rotation point — because each was a number
   here that no test read.
-- `.githooks/pre-push` mirrors CI (a parse of `tools/verify-live.ps1`, the Release build, then every test project)
-  and is enabled per clone
+- `.githooks/pre-push` mirrors CI (a parse of `tools/verify-live.ps1`, the Change Log entry for the version
+  `Directory.Build.props` stamps, the Release build, then every test project) and is enabled per clone
   with `git config core.hooksPath .githooks`. `master` also has a required `build-and-test` check,
   which GitHub only enforces on merges — the hook is what covers direct pushes. A failing test is printed by name: the
   run writes one trx per project (under the default names, because one shared `LogFileName` overflowed and the first
@@ -1137,7 +1137,8 @@ The release page's notes are that entry's headline and first paragraph, then a l
 `tools/changelog-notes.ps1` finds the entry, and an entry earns its version by ending with it (`... 0.53.57.`) — so the
 page and `PROGRESS.md` cannot say different things.
 `ci.yml` runs the same check on every push, taking the version from `VersionPrefix`, so a bump with no entry for it is
-a red push rather than a release that fails ten minutes in.
+a red push rather than a release that fails ten minutes in. `.githooks/pre-push` asks it before its build as well, so
+the bump is refused on the machine that made it rather than after the push has left.
 
 Commits are **not** auto-pushed in this repo — confirm with the developer before pushing,
 same as any other repo, unless they explicitly grant standing authorization for this project.

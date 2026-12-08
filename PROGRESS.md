@@ -308,6 +308,22 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-12-08 — The changelog check stops the push on this machine, not on the runner
+
+- A version bump with no Change Log entry ending in it was caught by `ci.yml`, and that answer arrives after the push
+  has already left: the run went red over a bump sitting on `master`, and the fix was a second push. `.githooks/pre-push`
+  now asks the same question ahead of its Release build, through the same `tools/changelog-notes.ps1` and with no
+  version handed to it, so the number it checks is the one `Directory.Build.props` stamps rather than one typed into
+  the hook. A missing entry costs a second and the push never leaves; `git push --no-verify` still bypasses it.
+- The entry is written to a temp file rather than printed, because the script's other mode outputs the whole release
+  page, and a push is no place for it. PowerShell is optional the way the parse beside it is: without it on PATH the
+  hook says so and leaves the check to CI rather than blocking a push it cannot judge.
+- Proved: `ThePrePushHookAsksTheSameQuestionBeforeItBuilds` holds the hook to that invocation — the script, an
+  `-OutFile`, no `-Version` — and to asking before `dotnet build`; run by hand with `VersionPrefix` bumped to a number
+  no entry claims, the hook prints the version and `An entry earns its version by ending with it` and exits 1, and with
+  the bump reverted it passes in about a second. 0.53.58.
+
+
 ### 2026-12-08 — The page keeps the headline and first paragraph, and says where to report a problem
 
 - v0.53.56's page published the whole Change Log entry, proof prose and all. That prose is written for whoever reads
