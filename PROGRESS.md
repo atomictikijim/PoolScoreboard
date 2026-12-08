@@ -308,6 +308,19 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-12-08 — A removal's copy per hand-off, and a failed install that takes itself back
+
+- The %TEMP% copy a removal hands its work to is now one per hand-off, named for the process that made it
+  (`TempCopy.Prepare`), instead of one fixed `Uninstall PoolScoreboard.exe` two removals started together both wrote —
+  the second failing on a file the operator never asked about. A hand-off also clears the copies earlier ones left,
+  since a finished copy is only moved aside at the next start and its file stays until the machine reboots; a copy
+  still being run by another removal is left alone.
+- `Installer.Install` takes itself back when a late step fails — a shortcut the shell refuses, an entry the registry
+  refuses — because the files were already on disk with nothing listing them and no uninstaller, a folder the operator
+  could neither see nor remove. A folder the run made goes whole with its shortcuts and entry; one that was already
+  there is a working install and is left untouched. 0.53.53.
+
+
 ### 2026-11-30 — Each installer rule lives where its meaning is read
 
 - `--dir`'s product folder moved from `Launch.Resolve` into `SetupOptions.Parse`, applied after the switches are all in

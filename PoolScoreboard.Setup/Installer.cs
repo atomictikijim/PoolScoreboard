@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 
@@ -34,30 +35,75 @@ internal static class Installer
         RefuseIfRunning(locations, uninstalling: false);
         RefuseIfBeingUninstalled(locations);
 
-        Directory.CreateDirectory(locations.InstallDirectory);
-        Extract(payload, locations);
+        // Whether this run creates the folder is what a failure later has to undo: a folder it made holds only what it
+        // wrote, while one that was already there is an install the operator can still run.
+        var madeTheFolder = !Directory.Exists(locations.InstallDirectory);
 
-        // The uninstaller is this exe, copied in: running a setup exe from its own install folder is what "uninstall"
-        // means, and one file cannot get out of step with itself the way two builds could.
-        File.Copy(installerPath, locations.UninstallerPath, overwrite: true);
-
-        var record = new InstallRecord
+        try
         {
-            Version = version,
-            InstallDirectory = locations.InstallDirectory,
-            DesktopShortcut = desktopShortcut,
-            StartMenuShortcut = startMenuShortcut,
-            InstalledAt = installedAt
-        };
-        record.Write(locations.ManifestPath);
+            Directory.CreateDirectory(locations.InstallDirectory);
+            Extract(payload, locations);
 
-        // Both shortcuts are decided every time rather than only created, so re-running setup with a box unticked
-        // removes the shortcut the earlier install made instead of leaving one the operator has just said no to.
-        ApplyShortcut(shortcuts, locations, locations.DesktopShortcutPath, desktopShortcut);
-        ApplyShortcut(shortcuts, locations, locations.StartMenuShortcutPath, startMenuShortcut);
+            // The uninstaller is this exe, copied in: running a setup exe from its own install folder is what
+            // "uninstall" means, and one file cannot get out of step with itself the way two builds could.
+            File.Copy(installerPath, locations.UninstallerPath, overwrite: true);
 
-        registration.Write(record);
-        return record;
+            var record = new InstallRecord
+            {
+                Version = version,
+                InstallDirectory = locations.InstallDirectory,
+                DesktopShortcut = desktopShortcut,
+                StartMenuShortcut = startMenuShortcut,
+                InstalledAt = installedAt
+            };
+            record.Write(locations.ManifestPath);
+
+            // Both shortcuts are decided every time rather than only created, so re-running setup with a box unticked
+            // removes the shortcut the earlier install made instead of leaving one the operator has just said no to.
+            ApplyShortcut(shortcuts, locations, locations.DesktopShortcutPath, desktopShortcut);
+            ApplyShortcut(shortcuts, locations, locations.StartMenuShortcutPath, startMenuShortcut);
+
+            registration.Write(record);
+            return record;
+        }
+        catch
+        {
+            RollBack(locations, shortcuts, registration, madeTheFolder);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Takes an install back when a step after the files fails — a shortcut the shell refuses, an entry the registry
+    /// refuses. Left as it was, the files sat on disk with nothing listing them and no uninstaller to remove them,
+    /// which is a folder the operator can neither see nor get rid of. A folder this run made goes whole, with the
+    /// shortcuts and the entry that named it; one that was there before is left alone, being a working install, and
+    /// the failure is reported as it came.
+    /// </summary>
+    private static void RollBack(
+        InstallLocations locations,
+        IShortcutWriter shortcuts,
+        IUninstallRegistration registration,
+        bool madeTheFolder)
+    {
+        if (!madeTheFolder)
+            return;
+
+        try
+        {
+            shortcuts.Delete(locations.DesktopShortcutPath);
+            shortcuts.Delete(locations.StartMenuShortcutPath);
+            registration.Delete();
+
+            if (Directory.Exists(locations.InstallDirectory))
+                Directory.Delete(locations.InstallDirectory, recursive: true);
+        }
+        catch (Exception undone) when (undone is IOException or UnauthorizedAccessException)
+        {
+            // The failure being reported is the one worth the operator's attention; a rollback that cannot finish
+            // leaves the half install where it stands rather than replacing that sentence with a second one.
+            Trace.TraceWarning($"Could not take back the failed install in {locations.InstallDirectory}: {undone.Message}");
+        }
     }
 
     internal static void Uninstall(

@@ -367,6 +367,78 @@ public sealed class InstallerTests : IDisposable
         Assert.Equal(appFolder, handedOff.Directory);
     }
 
+    /// <summary>
+    /// A removal hands its work to a copy of itself in %TEMP% and exits, a running exe being unable to delete the
+    /// folder it is in. One fixed name meant two removals started together both wrote the same file, and the second
+    /// died on a file in use that the operator never asked about — so each hand-off gets a copy of its own, and the
+    /// copies an earlier one left behind are cleared while one still being run is left to its removal.
+    /// </summary>
+    [Fact]
+    public void TwoRemovalsInProgressEachGetATempCopyOfTheirOwn()
+    {
+        var self = WriteInstaller();
+        var folder = Path.Combine(_root, "temp", TempCopy.FolderName);
+
+        var first = TempCopy.Prepare(folder, self, owner: 100);
+        Assert.True(File.Exists(first), "the first hand-off got no copy");
+
+        var second = TempCopy.Prepare(folder, self, owner: 200);
+
+        Assert.NotEqual(first, second);
+        Assert.True(File.Exists(second), "the second hand-off got no copy of its own");
+        Assert.Equal(File.ReadAllText(self), File.ReadAllText(second));
+
+        // A copy another removal is running cannot be deleted, and must not be: the third hand-off clears what the
+        // first left and leaves that one where it is.
+        using (new FileStream(second, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            var third = TempCopy.Prepare(folder, self, owner: 300);
+
+            Assert.True(File.Exists(second), "a copy another removal was running was deleted under it");
+            Assert.True(File.Exists(third), "the third hand-off got no copy of its own");
+            Assert.False(File.Exists(first), "the copy a finished hand-off left behind was not cleared");
+        }
+    }
+
+    /// <summary>
+    /// An install is a sequence, and the shortcuts and the Settings entry come last: with the shell refusing one, the
+    /// files were already on disk and nothing listed them — a folder the operator could neither see nor remove. A run
+    /// that made the folder takes it away again and still reports what went wrong, while a failed reinstall leaves the
+    /// working install it was replacing exactly as it was.
+    /// </summary>
+    [Fact]
+    public void AFailedShortcutTakesBackTheFilesTheInstallHadAlreadyWritten()
+    {
+        var installer = WriteInstaller();
+        var refusing = new RefusingShortcuts();
+
+        var failure = Assert.Throws<IOException>(() =>
+            Installer.Install(Locations, desktopShortcut: true, startMenuShortcut: true, Payload(), installer,
+                refusing, _registration, "9.9.9", At));
+
+        Assert.Equal(RefusingShortcuts.Message, failure.Message);
+        Assert.False(Directory.Exists(Locations.InstallDirectory), "a failed install left its files behind");
+        Assert.Contains(Locations.DesktopShortcutPath, refusing.Deleted);
+        Assert.Contains(Locations.StartMenuShortcutPath, refusing.Deleted);
+        Assert.Null(_registration.Written);
+        Assert.True(_registration.Deleted, "the entry the failed install may have made was not taken back");
+
+        // The same failure over an install that is already there removes nothing: that folder is the operator's app.
+        Installer.Install(Locations, desktopShortcut: false, startMenuShortcut: false, Payload(), installer,
+            _shortcuts, _registration, "9.9.9", At);
+        var working = _registration.Written;
+        var over = new RefusingShortcuts();
+
+        Assert.Throws<IOException>(() =>
+            Installer.Install(Locations, desktopShortcut: true, startMenuShortcut: true, Payload(), installer,
+                over, _registration, "9.9.9", At));
+
+        Assert.True(File.Exists(Locations.AppPath), "a failed reinstall took the working app away with it");
+        Assert.True(File.Exists(Locations.UninstallerPath));
+        Assert.Empty(over.Deleted);
+        Assert.Same(working, _registration.Written);
+    }
+
     private string WriteInstaller()
     {
         var installer = Path.Combine(_root, "download", "PoolScoreboard.Setup.exe");
@@ -396,6 +468,18 @@ public sealed class InstallerTests : IDisposable
         internal List<string> Deleted { get; } = [];
 
         public void Create(string shortcutPath, ShortcutTarget target) => Created.Add(shortcutPath);
+
+        public void Delete(string shortcutPath) => Deleted.Add(shortcutPath);
+    }
+
+    /// <summary>A desktop the shell will not write to: the late step that fails after the files are down.</summary>
+    private sealed class RefusingShortcuts : IShortcutWriter
+    {
+        internal const string Message = "the shell refused the shortcut";
+
+        internal List<string> Deleted { get; } = [];
+
+        public void Create(string shortcutPath, ShortcutTarget target) => throw new IOException(Message);
 
         public void Delete(string shortcutPath) => Deleted.Add(shortcutPath);
     }

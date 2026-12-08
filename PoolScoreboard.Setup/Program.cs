@@ -109,9 +109,8 @@ internal static class Program
     /// </summary>
     private static int HandOff(SetupOptions options)
     {
-        var copy = Path.Combine(Path.GetTempPath(), "PoolScoreboard Setup", Installer.UninstallerFileName);
-        Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
-        File.Copy(Self(), copy, overwrite: true);
+        var copy = TempCopy.Prepare(
+            Path.Combine(Path.GetTempPath(), TempCopy.FolderName), Self(), Environment.ProcessId);
 
         var arguments = $"--uninstall --handed-off --dir=\"{options.Directory}\" --wait-for={Environment.ProcessId}";
         if (options.Quiet)
@@ -148,7 +147,8 @@ internal static class Program
     /// <summary>
     /// Windows will not let a running exe delete itself, so the %TEMP% copy is removed at the next start — but only
     /// once the install folder is really gone, so a removal that failed halfway does not also lose the thing that
-    /// could still report it.
+    /// could still report it. What that leaves in the folder until the machine reboots is cleared by the next
+    /// hand-off; see <see cref="TempCopy.Prepare" />.
     /// </summary>
     private static void RetireTempCopy(SetupOptions options)
     {
