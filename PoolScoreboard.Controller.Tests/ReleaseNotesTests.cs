@@ -27,6 +27,8 @@ public sealed class ReleaseNotesTests : IDisposable
 
     private static readonly string Script = Path.Combine(RepositorySources.Root, "tools", "changelog-notes.ps1");
 
+    private const string ContinuousIntegration = ".github/workflows/ci.yml";
+
     private static readonly Regex Stamped = new(@"<VersionPrefix>(?<version>\d+\.\d+\.\d+)</VersionPrefix>");
 
     private readonly string _folder = Path.Combine(
@@ -44,6 +46,10 @@ public sealed class ReleaseNotesTests : IDisposable
     /// The version about to be released has an entry, and the notes are that entry — whole, heading and all. The entry
     /// is read here from the file by the same convention rather than asked of the script, so the two readings have to
     /// agree: a rule the script quietly loosened would return some other entry and fail here.
+    /// <para>
+    /// No version is handed to the script, which is how ci.yml asks: it has only the props file to go on, and that is
+    /// the number a push stamps and the next tag must equal.
+    /// </para>
     /// </summary>
     [Fact]
     public void TheReleaseNotesAreTheChangelogEntryForTheVersionBeingReleased()
@@ -51,7 +57,7 @@ public sealed class ReleaseNotesTests : IDisposable
         var log = RepositorySources.TextAt(Changelog);
         var version = VersionBeingReleased();
 
-        var (exitCode, output, notes) = Run(version, log);
+        var (exitCode, output, notes) = Run(version: null, log);
 
         Assert.True(
             exitCode == 0,
@@ -166,10 +172,25 @@ public sealed class ReleaseNotesTests : IDisposable
     }
 
     /// <summary>
-    /// Runs the script the way the workflow does — the version, the log, and the file the notes go to — and hands back
-    /// the exit code, what it said, and whatever it wrote.
+    /// And the ordinary CI job runs the same check on every push, handing it no version: the push that bumps
+    /// <c>Directory.Build.props</c> is where a missing entry costs a second rather than a tag's ten minutes, and a number
+    /// typed into that workflow would be a second version to keep in step.
     /// </summary>
-    private (int ExitCode, string Output, string Notes) Run(string version, string log)
+    [Fact]
+    public void TheCiJobRunsTheSameCheckOnEveryPush()
+    {
+        var ci = RepositorySources.TextAt(ContinuousIntegration);
+
+        Assert.Contains("tools/changelog-notes.ps1", ci, StringComparison.Ordinal);
+        Assert.DoesNotMatch(new Regex(@"changelog-notes\.ps1[^\r\n]*-Version"), ci);
+    }
+
+    /// <summary>
+    /// Runs the script the way the jobs do — the version, the log, and the file the notes go to — and hands back the
+    /// exit code, what it said, and whatever it wrote. A null version is the CI job's run, which leaves the script to
+    /// read <c>VersionPrefix</c>.
+    /// </summary>
+    private (int ExitCode, string Output, string Notes) Run(string? version, string log)
     {
         Directory.CreateDirectory(_folder);
 
@@ -181,7 +202,7 @@ public sealed class ReleaseNotesTests : IDisposable
             " ",
             "-NoProfile -NonInteractive -ExecutionPolicy Bypass",
             $"-File \"{Script}\"",
-            $"-Version {version}",
+            version is null ? string.Empty : $"-Version {version}",
             $"-ProgressPath \"{progress}\"",
             $"-OutFile \"{notes}\"");
 

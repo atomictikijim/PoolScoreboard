@@ -1134,7 +1134,9 @@ the `v0.<major>.<ui>-beta` tags. That is checked rather than asked for: `.github
 then publishes the single-file win-x64 build and attaches it to the GitHub release for that tag — as a
 prerelease when the tag carries a suffix, so a `-beta` never takes the "Latest" badge from a finished version.
 The release page's notes are the Change Log entry for that version — `tools/changelog-notes.ps1` finds it, and an
-entry earns its version by ending with it (`... 0.53.55.`) — so the page and `PROGRESS.md` cannot say different things.
+entry earns its version by ending with it (`... 0.53.56.`) — so the page and `PROGRESS.md` cannot say different things.
+`ci.yml` runs the same check on every push, taking the version from `VersionPrefix`, so a bump with no entry for it is
+a red push rather than a release that fails ten minutes in.
 
 Commits are **not** auto-pushed in this repo — confirm with the developer before pushing,
 same as any other repo, unless they explicitly grant standing authorization for this project.

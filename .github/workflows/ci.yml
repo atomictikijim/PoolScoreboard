@@ -49,6 +49,14 @@ jobs:
           if ($failed) { exit 1 }
           Write-Host 'Every script under tools/ parses.'
 
+      # The release fails on a tag whose version has no Change Log entry. This is the same check on the push that
+      # bumped the version, where it costs a second rather than the ten minutes a tag's build and pack take - and no
+      # step for it belongs at tag time alone when the bump is what went wrong. No version is passed: the script reads
+      # VersionPrefix, so what is checked is the number this push stamps rather than one typed in here.
+      - name: Check the changelog entry for the version being bumped
+        shell: pwsh
+        run: ./tools/changelog-notes.ps1 -OutFile (Join-Path $env:RUNNER_TEMP 'release-notes.md')
+
       # Keyed on the project files (and the shared version props) so a dependency or version
       # change invalidates the cache rather than reusing stale packages.
       - name: Cache NuGet packages

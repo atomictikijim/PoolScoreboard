@@ -308,6 +308,20 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-12-08 — The changelog check runs on the push, not only at the tag
+
+- `tools/changelog-notes.ps1` reads its version from `Directory.Build.props` when it is not handed one, so the one
+  tool answers both questions: the release job asks for the tag's number, and `ci.yml` now asks for nothing and gets
+  the number the push stamps — the one the next tag must equal. A bump with no entry ending in that version is a red
+  push instead of a release that builds, tests and packs for ten minutes and then fails.
+- The step sits beside the PowerShell parse, before the restore: it costs a second, and the run page names the version
+  and the rule it broke (`An entry earns its version by ending with it`) rather than leaving a published page with no
+  news on it for a later tag to discover.
+- Proved: `ReleaseNotesTests` now runs the script with no version against the real props file and log, which is CI's
+  own invocation; `TheCiJobRunsTheSameCheckOnEveryPush` holds `ci.yml` to that invocation and to naming no version of
+  its own, proved by deleting the step, which fails the fact, and restoring it. 0.53.56.
+
+
 ### 2026-12-08 — A release publishes its changelog entry, not a second telling of it
 
 - The release page's notes were a paragraph typed into `.github/workflows/release.yml` while this log held an entry

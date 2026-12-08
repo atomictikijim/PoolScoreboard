@@ -19,8 +19,13 @@
 
     Anything but exactly one match is refused: a version no entry claims, and a number two entries both claim.
 
+    The release job asks for the tag's number and ci.yml asks for nothing - the version then comes from
+    Directory.Build.props, which is what every push stamps and what the next tag must equal. So a version bump with
+    no entry fails on the push that made it, at a second's cost, instead of at tag time.
+
 .PARAMETER Version
     The number being released, as Directory.Build.props stamps it: 0.53.54, without the tag's v or its suffix.
+    Defaults to VersionPrefix itself.
 
 .PARAMETER OutFile
     Where to write the entry. Without it the entry is printed. The file is written as UTF-8 with no byte-order
@@ -30,12 +35,11 @@
     The changelog to read. Defaults to the repository's PROGRESS.md, so a local run needs only the version.
 
 .EXAMPLE
-    ./tools/changelog-notes.ps1 -Version 0.53.54 -OutFile "$env:RUNNER_TEMP/release-notes.md"
+    ./tools/changelog-notes.ps1 -OutFile "$env:RUNNER_TEMP/release-notes.md"
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)]
-    [string] $Version,
+    [string] $Version = '',
 
     [string] $OutFile = '',
 
@@ -44,9 +48,23 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# $PSScriptRoot is not filled in yet while the parameters bind, so the default is worked out here.
+# Neither default can be worked out while the parameters bind, because $PSScriptRoot is not filled in yet: the log
+# beside this script, and the version it is asked about when the caller does not know one.
 if (-not $ProgressPath) {
     $ProgressPath = Join-Path $PSScriptRoot '..\PROGRESS.md'
+}
+
+if (-not $Version) {
+    $propsPath = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\Directory.Build.props')).Path
+    $props = [xml](Get-Content -LiteralPath $propsPath -Raw)
+    $prefix = $props.Project.PropertyGroup | Where-Object { $_.VersionPrefix } | Select-Object -First 1
+
+    if (-not $prefix -or -not $prefix.VersionPrefix) {
+        Write-Host "::error::No VersionPrefix found in $propsPath, so there is no version to look up in the changelog."
+        exit 1
+    }
+
+    $Version = [string] $prefix.VersionPrefix
 }
 
 # The ::error:: prefix is what turns this into a line on the run's summary page; run by hand it is just part of the
