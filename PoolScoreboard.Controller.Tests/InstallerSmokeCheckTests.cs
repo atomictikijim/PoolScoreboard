@@ -19,6 +19,11 @@ public sealed class InstallerSmokeCheckTests
 {
     private const string BuildScript = "tools/build-installer.ps1";
 
+    /// <summary>The launch and its two requests, from the guard's paragraph to the paragraph on the hand-off.</summary>
+    private static readonly Regex Launch = new(
+        @"# The cross-site guard, proved against the process(?<block>.*?)The installed copy hands the removal",
+        RegexOptions.Compiled | RegexOptions.Singleline);
+
     /// <summary>The removal, from the line that starts it to the paragraph on the hand-off that follows it.</summary>
     private static readonly Regex Removal = new(
         @"# Run the copy the install left behind(?<block>.*?)The installed copy hands the removal",
@@ -78,6 +83,58 @@ public sealed class InstallerSmokeCheckTests
 
         // A message of its own for the start that really failed, rather than the framework's exception on its own.
         Assert.Matches(new Regex(@"throw ""The uninstaller could not be started: \$\(\$_\.Exception\.Message\)"""), block);
+    }
+
+    /// <summary>
+    /// The packaging check starts the Controller it installed, so the release can prove the guard against the process
+    /// people download rather than only against a test host. Two writes to the same route are the whole of it: one with
+    /// the headers a browser puts on another site's request, which must be 403, and one with none, as the Stream Deck
+    /// sends, which must be 200. Same URL variable and same body variable, so the two differ only in those headers.
+    /// </summary>
+    [Fact]
+    public void ThePackagedControllerRefusesACrossSiteWriteAndAllowsAHeaderlessOne()
+    {
+        var block = LaunchBlock();
+
+        Assert.Matches(
+            new Regex(@"\$foreignWrite = Send-Json \$cueWrite @\{ 'Sec-Fetch-Site' = 'cross-site'; Origin = 'http://attacker\.example' \} \$spin"),
+            block);
+        Assert.Matches(new Regex(@"\$foreignWrite\.Status -ne 403"), block);
+
+        Assert.Matches(new Regex(@"\$ownWrite = Send-Json \$cueWrite @\{\} \$spin"), block);
+        Assert.Matches(new Regex(@"\$ownWrite\.Status -ne 200"), block);
+
+        // The refusal has to say why, or a release that fails here names a status and nothing else.
+        Assert.Matches(new Regex(@"\$foreignWrite\.Body -notmatch 'another site'"), block);
+    }
+
+    /// <summary>
+    /// And the effect is read back after each request. A guard that answers 403 after the route has run would pass a
+    /// status-only check while another site's page still moved the dot, which is the whole fault it exists to stop.
+    /// </summary>
+    [Fact]
+    public void TheRefusedWriteIsSeenNotToHaveMovedTheDot()
+    {
+        var block = LaunchBlock();
+
+        Assert.Equal(2, Regex.Matches(block, @"\$cue = Invoke-RestMethod -Uri \$cueRead").Count);
+        Assert.Matches(new Regex(@"The refused cross-site write moved the cue ball anyway"), block);
+        Assert.Matches(new Regex(@"The allowed cue-ball write did not move the dot"), block);
+    }
+
+    /// <summary>
+    /// The launch paragraph, found by the comment that opens it.
+    /// </summary>
+    private static string LaunchBlock()
+    {
+        var match = Launch.Match(RepositorySources.TextAt(BuildScript));
+
+        Assert.True(
+            match.Success,
+            $"{BuildScript} no longer has the cross-site guard paragraph these facts read, so nothing holds the two " +
+            "writes the release makes against the installed Controller.");
+
+        return match.Groups["block"].Value;
     }
 
     /// <summary>

@@ -9,8 +9,9 @@
     single self-contained exe the releases have always shipped. Then that exe is packed into a zip, which the setup
     project compiles in as an embedded resource - that is what makes the download one file rather than a folder to
     copy. Finally the setup is published the same way, and the finished installer is smoke-checked by running it
-    quietly into a temp folder, confirming what it wrote (and that Settings -> Apps would list it), and running the
-    uninstaller it left behind.
+    quietly into a temp folder, confirming what it wrote (and that Settings -> Apps would list it), starting the
+    Controller it installed and asking it to refuse a cross-site write while allowing a headerless one, and running
+    the uninstaller it left behind.
 
     The smoke check writes the real HKEY_CURRENT_USER uninstall entry for the length of the check and removes it
     again, and installs with both shortcuts declined so nothing appears on the desktop or Start menu. If this machine
@@ -45,7 +46,45 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Loaded by name before use: Windows PowerShell 5.1 does not resolve [System.Net.Http.HttpClient] until this has run,
+# and the type then fails at the call rather than at the top. pwsh already has it, so this costs it nothing.
+Add-Type -AssemblyName System.Net.Http
+
 $root = Split-Path -Parent $PSScriptRoot
+
+# Sends one JSON POST and hands back the status and the body, whatever the status is. HttpClient rather than
+# Invoke-WebRequest because this runs on the developer's Windows PowerShell 5.1 and the job's pwsh alike, and 5.1 has
+# no -SkipHttpErrorCheck: a 403 there arrives as a thrown error and the refusal's own words have to be dug back out.
+function Send-Json {
+    param(
+        [Parameter(Mandatory = $true)][string] $Url,
+        [hashtable] $Headers = @{},
+        [string] $Body = ''
+    )
+
+    $handler = [System.Net.Http.HttpClientHandler]::new()
+    # A proxy on this machine would be answering, not the app.
+    $handler.UseProxy = $false
+    $client = [System.Net.Http.HttpClient]::new($handler)
+    $response = $null
+
+    try {
+        $request = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Post, $Url)
+        foreach ($name in $Headers.Keys) {
+            [void]$request.Headers.TryAddWithoutValidation($name, $Headers[$name])
+        }
+
+        $request.Content = [System.Net.Http.StringContent]::new($Body, [System.Text.Encoding]::UTF8, 'application/json')
+        $response = $client.SendAsync($request).GetAwaiter().GetResult()
+        $text = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+
+        return [pscustomobject]@{ Status = [int]$response.StatusCode; Body = $text }
+    }
+    finally {
+        if ($response) { $response.Dispose() }
+        $client.Dispose()
+    }
+}
 
 # The version is written in one place and stamped onto every project, so reading it from there is what keeps the
 # download's name, the setup's title and the release tag from ever disagreeing.
@@ -278,6 +317,40 @@ if ($NoSmokeCheck) {
 
                 if (-not $answered) {
                     throw "The installed Controller started but $state did not answer 200 within 45 seconds."
+                }
+
+                # The cross-site guard, proved against the process the download installs rather than in a test host: the
+                # same cue-ball write twice, once with the headers a browser puts on another site's request and once with
+                # none, which is what the Stream Deck's own Website action sends. The cue ball is the observable because a
+                # write to it needs no started match and lands in the state payload, so a refusal that still moved the dot
+                # - the guard answering after the route has run - shows up here instead of passing as a 403.
+                $cueWrite = "http://127.0.0.1:$port/overlay/api/cueball/contact"
+                $cueRead = "http://127.0.0.1:$port/overlay/api/cueball/state"
+                $spin = '{"x":0.25,"y":0.75}'
+
+                $foreignWrite = Send-Json $cueWrite @{ 'Sec-Fetch-Site' = 'cross-site'; Origin = 'http://attacker.example' } $spin
+                if ($foreignWrite.Status -ne 403) {
+                    throw "A cross-site cue-ball write to the installed Controller answered $($foreignWrite.Status) rather than 403, so another site's page can move the dot on the stream."
+                }
+
+                if ($foreignWrite.Body -notmatch 'another site') {
+                    throw "The installed Controller refused the cross-site write without saying why: '$($foreignWrite.Body)'."
+                }
+
+                $cue = Invoke-RestMethod -Uri $cueRead -TimeoutSec 5
+                if ($null -ne $cue.x -and [math]::Abs([double]$cue.x - 0.25) -lt 0.01) {
+                    throw 'The refused cross-site write moved the cue ball anyway, so the guard is behind the route rather than in front of it.'
+                }
+
+                $ownWrite = Send-Json $cueWrite @{} $spin
+                if ($ownWrite.Status -ne 200) {
+                    throw "A headerless cue-ball write, as the Stream Deck's Website action sends it, answered $($ownWrite.Status) rather than 200."
+                }
+
+                $cue = Invoke-RestMethod -Uri $cueRead -TimeoutSec 5
+                if ($null -eq $cue.x -or [math]::Abs([double]$cue.x - 0.25) -gt 0.01 -or
+                    [math]::Abs([double]$cue.y - 0.75) -gt 0.01) {
+                    throw "The allowed cue-ball write did not move the dot on the installed Controller (x=$($cue.x), y=$($cue.y))."
                 }
             }
             finally {

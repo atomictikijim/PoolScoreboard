@@ -106,8 +106,10 @@ loses. What the earlier list finished is in the Change Log, not repeated here.
    window.
    *Done 2026-11-29, in the packaging half: `tools/build-installer.ps1` quiet-installs the new setup into a temp folder,
    checks the files and the version in its Settings entry, then runs that installed uninstaller and waits for the
-   folder and the entry to go. It proves the download installs and removes itself; it still does not start the
-   Controller, so the state endpoint half of this item stands.*
+   folder and the entry to go. It proves the download installs and removes itself; it still does not start    the Controller, so the state endpoint half of this item stands.*
+   *Done 2026-12-08: that half is in — the installed exe is launched on a free port with a temp `%APPDATA%`, its state
+   endpoint is polled for a 200, and it is asked for a cross-site cue-ball write (403) and a headerless one (200, dot
+   moved), then killed. Only the packaged single-file exe in the portable zip is still never started.*
 6. **Match duration and session totals in history.** Nothing records when a match started; `MatchRecord` has
    `CompletedAt` and nothing else. A length per match and a session total follow from the clock work, at the cost of a
    `history.json` version bump the existing "another version is left in place" rule already handles.
@@ -307,6 +309,26 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - Keyboard shortcut keys (Q/P/A/Space/N) are a first pass, not confirmed with the developer.
 
 ## Change Log
+
+### 2026-12-08 — The release asks the installed Controller to refuse another site
+
+- The cross-site guard was proved in `TestHost` and in the developer's own live check, never against the process the
+  download installs. The packaging smoke check now launches that exe and sends the same cue-ball write twice: with
+  `Sec-Fetch-Site: cross-site` and a foreign `Origin` it must answer 403 and say `another site`; with no such headers —
+  what the Stream Deck's Website action sends — it must answer 200 and move the dot to 0.25/0.75 in the state payload.
+  The cue ball is the observable because a write to it needs no started match, so the check needs no window driven.
+- Each request's effect is read back from `/overlay/api/cueball/state`. A guard that answered 403 *after* the route had
+  run would move the dot and pass a status-only check, which is the fault wearing the safety's status.
+- `Send-Json` uses `System.Net.Http.HttpClient` rather than `Invoke-WebRequest`, because this script runs on the
+  developer's Windows PowerShell 5.1 as well as the job's `pwsh`, and 5.1 has no `-SkipHttpErrorCheck`: a 403 arrives
+  there as a thrown error. The first local run failed with `Unable to find type
+  [System.Net.Http.HttpClientHandler]` — 5.1 needs `Add-Type -AssemblyName System.Net.Http` before the type resolves,
+  and that line is now at the top of the script.
+- Proved: `tools/build-installer.ps1` passes end to end at 0.53.64, the guard's requests included; made to expect 200
+  for the cross-site write it fails with `answered 403`, so the packaged Controller really refuses it and the check is
+  live rather than passing over nothing. `InstallerSmokeCheckTests` gains two facts over the launch paragraph — one URL
+  and one body for both writes, 403 and 200, the reason kept, and both effects read back — and swapping the two
+  expectations or deleting one read fails them. 0.53.64.
 
 ### 2026-12-08 — A refused removal says why, and is tried again
 
