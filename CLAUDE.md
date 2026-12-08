@@ -28,7 +28,8 @@ see that in the existing code, it is legacy and slated for removal (PROGRESS.md 
 - `PoolScoreboard.Setup/` — the installer exe: installs the app for the current account with the desktop and Start
   menu shortcuts it is asked for and a Settings → Apps entry, and uninstalls when run from the folder it installed into
 - `PoolScoreboard.Setup.Tests/` — the install and uninstall rules, asked against temp folders and recording fakes
-- `tools/` — `build-installer.ps1` (the release downloads), `check-release-tag.ps1` and `verify-live.ps1`
+- `tools/` — `build-installer.ps1` (the release downloads), `check-release-tag.ps1`,
+  `check-release-assets.ps1` and `verify-live.ps1`
 - `streamdeck/` — Stream Deck profile documentation (button → local endpoint mapping)
 - `README.md` / `CLAUDE.md` / `NOTES.md` / `PROGRESS.md` / `UAT.md` — project docs, with `UAT.md` holding the
   manual checks (what a window looks like, what survives a relaunch) that the unit tests cannot reach
@@ -1075,7 +1076,7 @@ live. `MatchArchiveTests` pins the archive call: a finished match is
   red run with a named test rather than a story about somebody's machine. It is a workflow of its own because only that
   keeps the per-push path at one build and one run; it stops at the first failure, since the artifact and the log already
   name that attempt and the rest would only delay the evidence.
-- `tools/verify-live.ps1` is what used to be hand-run in `%TEMP%` and vanished with it, so the five things a unit
+- `tools/verify-live.ps1` is what used to be hand-run in `%TEMP%` and vanished with it, so the six things a unit
   test cannot reach are now repeatable: `port-change` (the OVERLAY PORT field moves the overlay to 51241, the choice
   is saved and a relaunch comes back on it, the modal Help window opens and lists the overlay on 51241 and no longer
   on 51234 — `HelpWindowTests` pins the same text in CI without the dialog — and a foreign listener on the
@@ -1084,7 +1085,17 @@ live. `MatchArchiveTests` pins the archive call: a finished match is
   foreign process holds 51234, the window names it and offers Retry, and freeing the port then pressing Retry brings
   the overlay up and clears the banner) and `leftover` (a Controller built from the pre-guard commit `1acddbd` keeps
   the port with a window — it must be left alone and named with the advice; hiding its window and pressing Retry
-  then closes it and takes the port) and `rim-look` (the bar's 1px rim as pixels at 50%, 100% and 200% overall scale
+  then closes it and takes the port), `cross-site` (the guard over real sockets rather than `TestHost`: a started
+  match, then ball 7 asked for by five shapes of foreign request — a `no-cors` image, a `same-site` page on another
+  localhost port, a foreign `Origin` with no fetch metadata, a rebinding page's own host in `Origin`, and
+  `Origin: null` — each refused with 403 and the ball still on the table, because a refusal the page could notice
+  would be too late; then the same toggle from a headerless Stream Deck request, `same-origin`, `none` and a loopback
+  `Origin`, each 200 with the ball pocketed; the state read and the scoreboard page still answered cross-site, since
+  reads are deliberately unguarded; a cross-site cue-ball POST refused and the headerless one accepted with the dot
+  moved, then its clear refused cross-site with the dot still there and accepted headerless; and a cross-site
+  `/api/control/shotclock/start` refused with no clock counting behind it — the probe is a real `HttpClient` sending
+  exactly the headers a browser sends, since what the guard reads is the headers and not the route) and `rim-look`
+  (the bar's 1px rim as pixels at 50%, 100% and 200% overall scale
   and at a 12° lean: the bar's rendered width proves the capture drew the style under test, and the rows it reads over
   every column along the bar's flat top says whether the rim is a whole line, a thinner one, or missing over a fill while
   the band still has it; the columns where the shooting half's ring itself lies under the rim — its own stroke, turning at
@@ -1142,6 +1153,10 @@ the `v0.<major>.<ui>-beta` tags. That is checked rather than asked for: `.github
 `v*` tag, fails unless `tools/check-release-tag.ps1` finds the tag's number equal to `VersionPrefix`, and only
 then publishes the single-file win-x64 build and attaches it to the GitHub release for that tag — as a
 prerelease when the tag carries a suffix, so a `-beta` never takes the "Latest" badge from a finished version.
+The run then checks its own downloads with `tools/check-release-assets.ps1`: both names and nothing else, a ranged
+request answered 206, each file's own signature (`MZ` for the setup, `PK` for the zip), the length GitHub lists equal
+to the length the CDN serves, and the portable zip's Controller stamped with the version — because a missing asset, a
+half finished upload and an HTML error page in an asset's place all leave the step that created the release green.
 The release page's notes are that entry's headline and first paragraph, then a line on where to report a problem —
 `tools/changelog-notes.ps1` finds the entry, and an entry earns its version by ending with it (`... 0.53.57.`) — so the
 page and `PROGRESS.md` cannot say different things.

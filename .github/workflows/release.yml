@@ -136,3 +136,15 @@ jobs:
           } else {
             gh release create $tag $env:INSTALLER $env:PORTABLE --title "PoolScoreboard $env:VERSION" --notes-file $body @prerelease
           }
+
+      # The two downloads are what the release is for, and nothing has looked at them after the upload: a missing
+      # asset, an upload that stopped halfway and a CDN answer that is an HTML error page all leave a green run and a
+      # page that looks finished. This asks the published URLs what a downloader's machine gets - the tag's release and
+      # its prerelease flag, both names and no others, a ranged request, the file's own signature, the length GitHub
+      # holds, and the portable zip's Controller stamped with this version - so a bad upload fails the run instead of
+      # reaching whoever downloaded it. It waits for GitHub to start serving the assets, which is the normal delay here.
+      - name: Check the published downloads
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./tools/check-release-assets.ps1 -Tag '${{ github.ref_name }}' -Repo '${{ github.repository }}'

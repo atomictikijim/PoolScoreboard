@@ -308,6 +308,48 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-12-08 — The post-release check cannot be dropped or renamed out of step
+
+- The step that checks a release's downloads is the last thing the release job does, and nothing held it there: a
+  deleted step leaves every later run green and the page unchecked, and a step handed the wrong repository would pass
+  over a release that is not this one. `ReleaseAssetTests` reads the workflow and holds the step to running
+  `tools/check-release-assets.ps1` with `-Tag '${{ github.ref_name }}'` and `-Repo '${{ github.repository }}'`, to
+  carrying the `GH_TOKEN` gh needs on a runner, and to running after `gh release create`, because the tag it asks for
+  would not exist before that line.
+- The script's two download names are held to the ones `tools/build-installer.ps1` writes, the way the upload's names
+  already are: each script's own pattern, with a made-up version and a runtime no release uses, so a name hard-coded
+  to `win-x64` fails as the drift it is. Both scripts' `-Runtime` defaults are held equal too, since the job passes
+  the tag and the repository and never that number.
+- Proved: the three facts pass against the real files; deleting `-Repo '${{ github.repository }}'` from the step
+  fails the invocation fact, cutting `-$Runtime` out of the installer's name fails the names fact, and changing the
+  check script's `-Runtime` default to `win-arm64` fails the runtime fact, each restored and `cmp`-checked against its
+  copy. 0.53.61.
+
+
+### 2026-12-08 — The live check can ask the guard again, and a release checks its own downloads
+
+- The guard's live check was a throwaway probe in `%TEMP%` that vanished with it, so the one scenario that proves
+  the middleware over real sockets was unrepeatable. `tools/verify-live.ps1` has it as a sixth scenario,
+  `cross-site`: a started match, then a ball asked for by five shapes of foreign request — a `no-cors` image, a
+  `same-site` page on another localhost port, a foreign `Origin` alone, a rebinding page's host in `Origin`, and
+  `Origin: null` — each refused with 403 with the ball still on the table; the same toggle from a headerless Stream
+  Deck request, `same-origin`, `none` and a loopback `Origin`, each 200 with the ball pocketed; the state read and the
+  scoreboard page still served cross-site; a cue-ball POST refused cross-site and accepted headerless, its clear
+  refused cross-site and accepted headerless; and a cross-site shot-clock start refused with no clock left counting.
+  A ball toggle is the observable because a fresh profile has no active match and `AddPoint` would no-op, which is how
+  the first version of the probe reported seven failures that were all the probe's own.
+- The post-release asset check was done by hand after the run, which is the kind of check that stops happening.
+  `tools/check-release-assets.ps1` asks the published URLs what a downloader gets: the tag is a release, its
+  prerelease flag follows the tag's suffix, it carries both downloads and no others, each answers a ranged request
+  with 206, the bytes start with the right signature, the CDN's total equals the size GitHub lists, and the portable
+  zip holds a Controller whose file and product versions are this one. `release.yml` runs it after it creates the
+  release, waiting for GitHub to start serving the assets, so a missing, truncated or HTML-substituted download is a
+  red run rather than a report from whoever downloaded it.
+- Proved: `cross-site` run against the real Release build on 127.0.0.1:51234 passes every assertion; the asset check
+  run against the published `v0.53.59-beta` passes, and against a tag with no release it fails with its own message
+  rather than a stack trace. 0.53.60.
+
+
 ### 2026-12-08 — Another site's page cannot score a point
 
 - `/api/control/*` is GETs because Stream Deck's built-in "Website" action cannot send a body or another verb, and a

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Repeats the three live checks that unit tests cannot cover, against the real app.
+    Repeats the live checks that unit tests cannot cover, against the real app.
 
 .DESCRIPTION
     Everything here was, until now, done by hand with throwaway scripts in %TEMP%, which meant nobody
@@ -29,11 +29,17 @@
                      lean: the bar's width proves the capture drew the style under test, and the rows
                      above the band show the rim is still there rather than thinned out by the scale.
 
+      cross-site     the guard against another site's page, over real sockets: a started match, then a
+                     ball asked for by five shapes of foreign request, each refused with 403 and the
+                     ball still on the table; the same toggle from the four clients that must work,
+                     each 200 with the ball pocketed; reads still answered; the cue-ball POSTs; and a
+                     cross-site shot-clock start that leaves no clock counting.
+
     The operator's %APPDATA%\PoolScoreboard is backed up first and restored afterwards, every process
     this script started is stopped, and the pre-guard worktree is removed.
 
 .PARAMETER Scenario
-    all (default), or one of the five names above.
+    all (default), or one of the six names above.
 
 .PARAMETER SecondPort
     Port the port-change scenario moves to. Defaults to 7 above -Port, so the two can never be confused.
@@ -54,7 +60,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('all', 'port-change', 'crash-resume', 'banner-retry', 'leftover', 'rim-look')]
+    [ValidateSet('all', 'port-change', 'crash-resume', 'banner-retry', 'leftover', 'rim-look', 'cross-site')]
     [string]$Scenario = 'all',
 
     [string]$Exe,
@@ -67,6 +73,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Net.Http
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 Add-Type -AssemblyName System.Windows.Forms
@@ -479,6 +486,48 @@ function Wait-OverlayDown([int]$TimeoutSeconds = 10, [int]$OnPort = $Port) {
         }
     }
     return $false
+}
+
+# The guard is about what a browser says about a request, so a probe has to send exactly those headers and nothing
+# else. HttpClient adds none of them, and a redirect is not followed: what is wanted is the status the app answered
+# with, not what something in front of it would answer.
+function Invoke-Probe {
+    param(
+        [string]$Path,
+        [hashtable]$Headers = @{},
+        [string]$Method = 'GET',
+        [string]$Body = ''
+    )
+
+    $handler = [System.Net.Http.HttpClientHandler]::new()
+    $handler.AllowAutoRedirect = $false
+    # A proxy on this machine would be making the request, not the probe.
+    $handler.UseProxy = $false
+    $client = [System.Net.Http.HttpClient]::new($handler)
+    $response = $null
+    try {
+        $request = [System.Net.Http.HttpRequestMessage]::new(
+            [System.Net.Http.HttpMethod]::new($Method), "$BaseUrl$Path")
+        foreach ($name in $Headers.Keys) {
+            [void]$request.Headers.TryAddWithoutValidation($name, $Headers[$name])
+        }
+        if ($Body) {
+            $request.Content = [System.Net.Http.StringContent]::new(
+                $Body, [System.Text.Encoding]::UTF8, 'application/json')
+        }
+
+        $response = $client.SendAsync($request).GetAwaiter().GetResult()
+        $text = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+        return [pscustomobject]@{ Status = [int]$response.StatusCode; Body = $text }
+    } finally {
+        if ($response) { $response.Dispose() }
+        $client.Dispose()
+    }
+}
+
+function Test-BallPocketed([int]$Number) {
+    $state = Invoke-RestMethod -Uri "$BaseUrl/overlay/api/scoreboard/state" -TimeoutSec 5
+    return (@($state.pocketedBalls) -contains $Number)
 }
 
 function Invoke-Control([string]$Path) {
@@ -1023,6 +1072,98 @@ function Invoke-PortChange {
     Assert-That ($null -ne (Wait-State 25 $target)) "the overlay serves on $target after Retry"
 }
 
+# Another site's page cannot score a point, checked over the socket rather than in TestHost: the headers a browser
+# really sends, the cue-ball POSTs, and the clock a refused start would have left running behind the score bar. The
+# ball toggle is the observable because it is the one write that changes something the state payload carries.
+function Invoke-CrossSite {
+    Write-Step 'cross-site'
+
+    $controller = Start-Controller $Exe
+    Wait-ControllerWindow $controller.Id | Out-Null
+    Assert-That ($null -ne (Wait-State)) 'the overlay answers on 127.0.0.1'
+
+    # The ball routes are gated on a running match, so a toggle at setup would be a 200 that changed nothing and every
+    # assertion below would pass over an app that never looked at the headers.
+    Assert-That (Invoke-WindowButton $controller.Id 'START MATCH') 'START MATCH is on the setup screen'
+    Start-Sleep -Milliseconds 700
+    Assert-That (-not (Test-BallPocketed 7)) 'ball 7 starts on the table'
+
+    $foreign = @{ 'Sec-Fetch-Site' = 'cross-site'; Origin = 'http://attacker.example' }
+
+    # Five shapes of request a page on another site can make, each of which is all a browser needs to fire a GET: the
+    # image tag is the one that needs no permission and no response, which is why the refusal has to be the status and
+    # the ball staying put rather than anything the page could notice.
+    $refusals = @(
+        @{ What = 'an image request from another site'
+           Headers = @{ 'Sec-Fetch-Site' = 'cross-site'; 'Sec-Fetch-Mode' = 'no-cors'
+                        'Sec-Fetch-Dest' = 'image'; Origin = 'http://attacker.example' } },
+        @{ What = 'a page on another localhost port'
+           Headers = @{ 'Sec-Fetch-Site' = 'same-site'; Origin = 'http://localhost:3000' } },
+        @{ What = 'a browser with only a foreign Origin'
+           Headers = @{ Origin = 'http://attacker.example' } },
+        @{ What = 'a rebinding page naming its own host in Origin'
+           Headers = @{ Origin = 'http://rebind.attacker.example' } },
+        @{ What = 'a sandboxed frame whose Origin is null'
+           Headers = @{ Origin = 'null' } }
+    )
+
+    $last = $null
+    foreach ($case in $refusals) {
+        $last = Invoke-Probe '/api/control/balls/7/toggle' $case.Headers
+        Assert-That ($last.Status -eq 403) "ball 7 is refused for $($case.What) ($($last.Status))"
+    }
+
+    Assert-That (-not (Test-BallPocketed 7)) 'none of those five requests scored the point it asked for'
+    Assert-That ($last.Body -match 'another site') 'the refusal says why it was refused'
+
+    # The clients the API is for: the Stream Deck's Website action sends no Origin and no Sec-Fetch-*, the app's own
+    # pages say same-origin, a typed address says none, and an older browser is judged by its loopback Origin.
+    $allowed = @(
+        @{ What = 'a headerless Stream Deck button'; Headers = @{}; Ball = 11 },
+        @{ What = "the app's own page"; Headers = @{ 'Sec-Fetch-Site' = 'same-origin' }; Ball = 12 },
+        @{ What = 'a typed address'; Headers = @{ 'Sec-Fetch-Site' = 'none' }; Ball = 13 },
+        @{ What = 'an older browser on loopback'; Headers = @{ Origin = "http://localhost:$Port" }; Ball = 14 }
+    )
+
+    foreach ($case in $allowed) {
+        $probe = Invoke-Probe "/api/control/balls/$($case.Ball)/toggle" $case.Headers
+        Assert-That ($probe.Status -eq 200) "a ball toggle is allowed for $($case.What) ($($probe.Status))"
+        Assert-That (Test-BallPocketed $case.Ball) "and ball $($case.Ball) is pocketed by it"
+    }
+
+    # Reads are deliberately unguarded: no CORS header exposes the body to a foreign page, and the score is on the
+    # stream already, so a 403 here would only break the pages this app serves.
+    $read = Invoke-Probe '/overlay/api/scoreboard/state' $foreign
+    Assert-That ($read.Status -eq 200) 'a cross-site read is still answered'
+    $page = Invoke-Probe '/overlay/scoreboard' $foreign
+    Assert-That ($page.Status -eq 200 -and $page.Body -match '<html') 'and so is the scoreboard page OBS loads'
+
+    # The two POSTs on the cue-ball page are guarded by their verb rather than their path - the refused contact is the
+    # one that leaves the dot where it was, and the clear refused after an accepted contact proves it did not remove it.
+    $contact = Invoke-Probe '/overlay/api/cueball/contact' $foreign 'POST' '{"x":0.5,"y":0.5}'
+    Assert-That ($contact.Status -eq 403) "a cross-site cue-ball POST is refused ($($contact.Status))"
+
+    $sent = Invoke-Probe '/overlay/api/cueball/contact' @{} 'POST' '{"x":0.5,"y":0.5}'
+    Assert-That ($sent.Status -eq 200) 'the same POST from a program on this machine is allowed'
+    $cue = Invoke-RestMethod -Uri "$BaseUrl/overlay/api/cueball/state" -TimeoutSec 5
+    Assert-That ($cue.x -eq 0.5) "and the cue ball takes the contact (x=$($cue.x))"
+
+    $cleared = Invoke-Probe '/overlay/api/cueball/clear' $foreign 'POST'
+    Assert-That ($cleared.Status -eq 403) 'a cross-site clear is refused too'
+    $cue = Invoke-RestMethod -Uri "$BaseUrl/overlay/api/cueball/state" -TimeoutSec 5
+    Assert-That ($cue.x -eq 0.5) 'so the contact the refused clear asked to remove is still there'
+
+    $cleared = Invoke-Probe '/overlay/api/cueball/clear' @{} 'POST'
+    Assert-That ($cleared.Status -eq 200) 'the clear works for a program on this machine'
+
+    # A started clock keeps counting behind a score bar nobody is watching, so a refusal that still started one would be
+    # the fault this guard is for, wearing a 403.
+    $clock = Invoke-Probe '/api/control/shotclock/start' $foreign
+    Assert-That ($clock.Status -eq 403) 'a cross-site shot-clock start is refused'
+    $state = Wait-State 5
+    Assert-That ($null -eq $state.shotClockEndsAt) 'and no clock is counting behind the refusal'
+}
+
 function Invoke-Leftover {
     Write-Step 'leftover'
     Assert-That ((Get-PortOwnerPid) -eq 0) "port $Port is free before the scenario starts"
@@ -1088,7 +1229,7 @@ if (Test-Path $AppData) {
     Write-Host "  backed up %AppData%\PoolScoreboard"
 }
 
-$scenarios = if ($Scenario -eq 'all') { @('port-change', 'crash-resume', 'banner-retry', 'leftover', 'rim-look') } else { @($Scenario) }
+$scenarios = if ($Scenario -eq 'all') { @('port-change', 'crash-resume', 'banner-retry', 'leftover', 'rim-look', 'cross-site') } else { @($Scenario) }
 
 try {
     foreach ($name in $scenarios) {
@@ -1104,6 +1245,7 @@ try {
                 'banner-retry' { Invoke-BannerRetry }
                 'leftover' { Invoke-Leftover }
                 'rim-look' { Invoke-RimLook }
+                'cross-site' { Invoke-CrossSite }
             }
         } catch {
             Write-Host "  FAIL  ${name}: $($_.Exception.Message)" -ForegroundColor Red
