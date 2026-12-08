@@ -700,7 +700,16 @@ on the port the overlay was really served on rather than the default or a value 
   the scoreboard overlay in the OBS scene.
 - `/api/control/*` — local HTTP endpoints for Stream Deck buttons (add a point per side, undo
   the last point, shooter toggle, ball assignment, per-ball pocketed toggle, new rack, reset
-  match, start/restart and hide the shot clock). Same `GameManager` instance as the UI.
+  match, start/restart and hide the shot clock, pause/resume, the player's extension). Same `GameManager` instance as
+  the UI.
+- `Security/CrossSiteGuard` — middleware in front of every route that refuses the requests a browser makes for another
+  site, because nothing else can: the control API is GETs (Stream Deck's Website action has no body and no other verb)
+  and a GET with a side effect is what any open tab can fire with an `<img>` tag, while the loopback bind keeps the
+  machine off the network but not the machine's browser off the app. A browser sending `Sec-Fetch-Site` is allowed only
+  for `same-origin` and `none`; `same-site` is refused as well as `cross-site`, because another `localhost` page is a
+  different origin. One without it is judged by `Origin`, which must name a loopback host. A client with neither header
+  is not a browser and passes untouched, which is why the Stream Deck's documented buttons keep working, and reads are
+  not guarded at all.
 - `Diagnostics/TraceLoggerProvider` forwards the host's own `ILogger` warnings and errors to `Trace`, which the
   Controller's log file records — without it they went to the Console/Debug providers and a WPF process has no
   console to write them to.

@@ -6,6 +6,7 @@ using PoolScoreboard.Core;
 using PoolScoreboard.Core.Persistence;
 using PoolScoreboard.Overlay.Diagnostics;
 using PoolScoreboard.Overlay.Endpoints;
+using PoolScoreboard.Overlay.Security;
 
 namespace PoolScoreboard.Overlay;
 
@@ -39,6 +40,10 @@ public static class OverlayHost
         configureWebHost?.Invoke(builder.WebHost);
 
         var app = builder.Build();
+
+        // Before the routes: the control API is GETs, so a browser on another page can drive it with an image tag,
+        // and the loopback bind does not stop the machine's own browser. See Security/CrossSiteGuard.
+        app.UseCrossSiteGuard();
 
         ScoreboardEndpoints.Map(app, gameManager);
         CueBallEndpoints.Map(app, gameManager);

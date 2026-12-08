@@ -136,7 +136,8 @@ page in this repo's `streamdeck/` folder both use the new one.
 - `/overlay/cueball` — OBS browser source: cue ball + click-to-place red spin dot.
 - `/api/control/*` — local-only HTTP endpoints for Stream Deck buttons (add or subtract a
   point per side, undo the last point, toggle shooter, assign ball group, toggle a ball's
-  pocketed state, new rack, reset match).
+  pocketed state, new rack, reset match). A request a browser makes on another site's behalf is
+  refused with a 403; the Stream Deck's own requests and programs on this machine are unaffected.
 - Bound to `localhost` only — never reaches out to the internet, and nothing outside the
   machine can reach it either.
 

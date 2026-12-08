@@ -308,6 +308,31 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-12-08 — Another site's page cannot score a point
+
+- `/api/control/*` is GETs because Stream Deck's built-in "Website" action cannot send a body or another verb, and a
+  GET with a side effect is exactly what any open browser tab can fire without asking: an
+  `<img src="…/api/control/score/home/add">` on some other page scored a point, and the browser blocks only the
+  response, not the mutation. The loopback bind keeps the machine off the network; it says nothing about the machine's
+  own browser, which is the client this was written for.
+- `Security/CrossSiteGuard` is a middleware in front of every route that refuses those requests. A browser that sends
+  `Sec-Fetch-Site` is allowed only for `same-origin` (the app's own pages) and `none` (a typed or bookmarked address);
+  `cross-site` and `same-site` are both refused, because another page on this machine's `localhost` — a dev server on
+  another port — is a different origin that happens to share a site. An older browser with no fetch metadata is judged
+  by `Origin` instead, which has to name a loopback host, since a rebinding page sends its own name in `Host` as well.
+  A client that sends neither header is not a browser and passes untouched, which is what leaves the Stream Deck's
+  documented buttons working; the routes stay GETs, because a POST would have broken every existing profile and a
+  cross-site form post would have got through anyway. Reads are left alone: no CORS header lets a foreign page read
+  the body, and the state is on the stream.
+- The write routes are covered by their verb as well as by path, so the cue-ball page's two POSTs are guarded too and
+  a verb added later needs no list kept in step.
+- Proved: `CrossSiteGuardTests` drives the real routes through `TestHost` — a cross-site fetch is 403 and the score
+  does not move, `same-site` likewise, while `same-origin`, `none` and a request with neither header all score; an
+  `Origin` of `example.com` is refused and `127.0.0.1:51234` is not; a cross-site cue-ball POST is refused with the dot
+  unmoved; and the state page still answers a cross-site read. Unwiring the middleware fails four of the eight facts
+  and making the browser branch allow everything fails three, each reverted and cmp-checked. 0.53.59.
+
+
 ### 2026-12-08 — The changelog check stops the push on this machine, not on the runner
 
 - A version bump with no Change Log entry ending in it was caught by `ci.yml`, and that answer arrives after the push
