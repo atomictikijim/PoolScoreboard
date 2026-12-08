@@ -298,10 +298,73 @@ if ($NoSmokeCheck) {
 
         # Run the copy the install left behind, from inside the folder it has to delete: the hand-off to %TEMP% is
         # part of the path this proves.
-        $removal = Start-Process -FilePath $installedUninstaller -PassThru -ArgumentList @('--quiet', '--uninstall')
-        $removal.WaitForExit(30000) | Out-Null
-        if ($removal.HasExited -and $removal.ExitCode -ne 0) {
-            throw "The uninstaller exited $($removal.ExitCode)."
+        #
+        # A quiet uninstaller that refuses says why on stderr - "PoolScoreboard is running from ... it will not remove a
+        # copy that is in use" - and the first version of this threw that away, so a release that failed here named an
+        # exit code and nothing else. The text is kept and reported.
+        #
+        # A refusal is also not always a fault. The check above has just killed the Controller it launched, and a 146 MB
+        # exe written seconds ago is often still open to a virus scanner, which is exactly the race the lock check above
+        # retries for. So the removal is retried on the same terms - fifteen seconds, half a second apart - and only a
+        # refusal that outlasts them fails the run. The retry stops early if the uninstaller itself has gone, because a
+        # removal that already ran must not be run a second time.
+        $said = ''
+        $removalAttempts = 0
+        $retryRemovalUntil = (Get-Date).AddSeconds(15)
+        while ($true) {
+            $removalAttempts++
+            $said = ''
+
+            # The uninstaller can go between two attempts - the removal it started takes the folder it lives in - and a
+            # start against a path that is no longer there is a raw "cannot find the file" error that says nothing about
+            # the removal. There is nothing left to run; the checks below judge what it left behind.
+            if (-not (Test-Path -LiteralPath $installedUninstaller)) { break }
+
+            # Started through the framework rather than Start-Process: a process `Start-Process` starts with its error
+            # stream redirected comes back with no exit code at all in Windows PowerShell, and an empty value compares
+            # as a refusal — which is how a removal that had just worked was reported as one. This is the code the
+            # uninstaller really returned.
+            $startInfo = New-Object System.Diagnostics.ProcessStartInfo
+            $startInfo.FileName = $installedUninstaller
+            $startInfo.Arguments = '--quiet --uninstall'
+            $startInfo.UseShellExecute = $false
+            $startInfo.CreateNoWindow = $true
+            $startInfo.RedirectStandardError = $true
+
+            $removal = $null
+            try {
+                $removal = [System.Diagnostics.Process]::Start($startInfo)
+            } catch {
+                # The same gap, one line later: the file was there when it was checked and gone when it was started, so
+                # the removal it was part of has already taken the folder. That is the end state these attempts are for.
+                # Caught without a type, because PowerShell wraps a failure to start in its own
+                # MethodInvocationException rather than letting the Win32Exception out, and a typed catch would miss it
+                # and print exactly the raw "cannot find the file specified" this is here to replace.
+                if (-not (Test-Path -LiteralPath $installedUninstaller)) { break }
+
+                throw "The uninstaller could not be started: $($_.Exception.Message)"
+            }
+
+            try {
+                if (-not $removal.WaitForExit(30000)) {
+                    throw 'The uninstaller had not finished 30 seconds after it started, so the removal was abandoned.'
+                }
+
+                $said = $removal.StandardError.ReadToEnd().Trim()
+                $code = $removal.ExitCode
+            } finally {
+                $removal.Dispose()
+            }
+
+            if ($code -eq 0) { break }
+
+            $cause = if ($said) { $said } else { 'it said nothing on its error stream' }
+            if (-not (Test-Path -LiteralPath $installedUninstaller) -or (Get-Date) -ge $retryRemovalUntil) {
+                throw "The uninstaller exited $code after $removalAttempts attempt(s): $cause"
+            }
+
+            Write-Host "  ..  the removal refused (attempt $($removalAttempts)): $said; trying again"
+            Start-Sleep -Milliseconds 500
         }
 
         # The installed copy hands the removal to a copy in %TEMP% and exits at once, because a running exe cannot

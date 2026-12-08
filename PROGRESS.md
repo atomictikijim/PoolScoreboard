@@ -308,6 +308,37 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-12-08 — A refused removal says why, and is tried again
+
+- v0.53.62's first release attempt failed at the packaging script's last step with nothing but "The uninstaller
+  exited 1." The quiet uninstaller puts its reason on its error stream, and the script threw that stream away. Read
+  back here by holding the installed exe open while the uninstaller ran: `PoolScoreboard is running from … Close it,
+  then try again — it will not remove a copy that is in use.`
+- The removal now starts the uninstaller through `ProcessStartInfo` with its error stream redirected, reports that text
+  in the failure, and retries a refusal for fifteen seconds at half a second — the terms the file-lock check above
+  already uses, because the launch check has just killed the Controller it started and a 146 MB exe written seconds
+  before is often still open to a virus scanner. The retry stops if the uninstaller itself has gone, so a removal that
+  already ran is never run twice.
+- `Start-Process` was the first try and is wrong for this: with an error stream redirected it hands back a process with
+  no exit code at all in Windows PowerShell, and an empty value compares as a refusal. The first live run of the retry
+  reported a removal that had just worked, and then could not start the uninstaller again for the retry. Measured on a
+  temp install: the same successful removal returned 0 through the plain call and an empty code through the redirected
+  one.
+- The retry also survives the uninstaller going away between its check and the start: the removal it hands off
+  deletes the folder that file lives in, so the next attempt can start against a path that was there a line earlier.
+  A start that fails while the file has gone is read as "the removal has run" and the end-state checks decide; one
+  that fails with the file still there says `The uninstaller could not be started: …`. The catch is deliberately
+  un-typed: PowerShell wraps a failed start in its own `MethodInvocationException`, so a catch for the
+  `Win32Exception` underneath never runs and the raw "cannot find the file specified" is what a release would show —
+  measured before writing it.
+- Proved: `InstallerSmokeCheckTests` holds all three properties — the reason kept and reported, the fifteen-second
+  retry on the lock check's terms, and a vanished uninstaller read as a finished removal — and each fact fails when
+  its line is mutated; `tools/build-installer.ps1` run end to end at 0.53.63 installs, is listed, refuses a removal
+  while the app is open, launches the installed Controller, serves it and removes it cleanly; the refusal text above
+  was read through the same call the script makes, exit code 1 with the app still there; and a start against a file
+  deleted just before it was made was caught and read as the removal having run. 0.53.63.
+
+
 ### 2026-12-08 — The top bar says whether OBS is really watching
 
 - A serving overlay and a browser source that never loaded answer identically: the state endpoint is fine, the port is
