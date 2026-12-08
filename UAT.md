@@ -772,6 +772,42 @@ layout. Step 3 turns the hairline amber, since a bar lit by one colour everywher
 carries both fills round with the direction — at 90° the lifts are on the left — and then removes them, leaving the
 hairline as it was, because the light's strength for the rim is not the gradient's depth.
 
+## OBS connection
+
+The top bar's line about who is watching — `OBS: scoreboard 1 · cue ball 1` — counts the pages connected to each
+overlay event stream, because an overlay server that is up and an OBS browser source that never loaded look the same
+from the Controller until a point fails to appear on stream. It needs OBS, so it is here rather than in the suite. What
+it cannot say is that OBS is *showing* the page: a source kept loaded while its scene is hidden still holds its stream
+open, which is why OC-3 exists.
+
+### OC-1 — Both sources connected
+
+*Precondition:* the Controller running on its usual port, OBS open with a scene holding both browser sources
+(`http://127.0.0.1:51234/overlay/scoreboard` and `.../overlay/cueball`), and that scene selected.
+
+1. Look at the top bar, then score a point.
+
+*Expected:* the line reads `OBS: scoreboard 1 · cue ball 1` in the ordinary text colour, and the point appears on
+both pages. The number is one per source, not per scene or per OBS.
+
+### OC-2 — One source shut down
+
+1. In OBS, open the scoreboard source's properties and press **Shut Down Source**, then look at the top bar.
+2. Press **Refresh** on that source.
+
+*Expected:* the line turns to the warning colour and reads `OBS: scoreboard 0 · cue ball 1` within a second or two of
+the source going, and returns to `1 · 1` and the ordinary colour when it comes back. Nothing needs pressing in the
+Controller — the count is the page's connection, not a poll.
+
+### OC-3 — A source kept loaded but hidden
+
+*Precondition:* as for OC-1, with **Shut down source when not visible** unticked on the scoreboard source.
+
+1. Switch OBS to a scene that does not hold the scoreboard source.
+
+*Expected:* the line still reads `OBS: scoreboard 1` — the page is connected even though it is not on screen, and the
+Controller must not be read as saying the overlay is visible. This is the line's stated limit, not a fault.
+
 ## Installing and uninstalling
 
 The download is one exe that installs for the current Windows account, so none of this needs an administrator password.

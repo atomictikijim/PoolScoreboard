@@ -308,6 +308,29 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-12-08 — The top bar says whether OBS is really watching
+
+- A serving overlay and a browser source that never loaded answer identically: the state endpoint is fine, the port is
+  open, and nothing in the Controller says that no page is listening until a point fails to appear on stream.
+  `OverlayViewers` counts the pages connected to each event stream — the page opens its stream on load and the count
+  goes when that request ends — and the top bar shows both numbers, `OBS: scoreboard 1 · cue ball 1`, in the warning
+  colour while either is zero and as `OBS: no overlay pages connected` when neither is. Per page because a missing
+  cue-ball dot and a missing score bar are different things to fix.
+- It hides while the offline banner is up, which says more, and it says a page is connected rather than that OBS is
+  showing it: a source OBS keeps loaded while its scene is hidden holds its stream open. `UAT.md` has the three manual
+  cases (both connected, one shut down and refreshed, one kept loaded but hidden) since this needs a real OBS.
+- The count is passed down, not looked up: `OverlayHost.Build` and `Start` take an `OverlayViewers?`, the two stream
+  routes name their page, `OverlayHostSession` owns the one object the window reads and raises its changes on the
+  Kestrel thread they arrive on, and `GameViewModel` hops to the window's dispatcher with them the way it does for a
+  host that stops serving.
+- Proved: four facts over `TestHost` — a scoreboard stream counts while it is open and stops when the response goes,
+  the cue-ball page counts on its own, two pages count twice and one leaving leaves one, and every join and leaving is
+  announced; and six over the view model — both numbers, one missing, none, an update with no game state change, the
+  line hidden without a session and while offline, and a count from another thread reaching the window's dispatcher.
+  Replacing the count with nothing fails all four overlay facts, and removing the subscription fails the two update
+  facts, each restored and `cmp`-checked. 0.53.62.
+
+
 ### 2026-12-08 — The post-release check cannot be dropped or renamed out of step
 
 - The step that checks a release's downloads is the last thing the release job does, and nothing held it there: a

@@ -14,9 +14,18 @@ namespace PoolScoreboard.Overlay.Endpoints;
 /// </summary>
 internal static class GameStateEventStream
 {
-    public static async Task WriteAsync(HttpContext context, GameManager gameManager, Func<GameState, string> serialize)
+    public static async Task WriteAsync(
+        HttpContext context,
+        GameManager gameManager,
+        Func<GameState, string> serialize,
+        OverlayViewers? viewers = null,
+        OverlayPage page = OverlayPage.Scoreboard)
     {
         var ct = context.RequestAborted;
+
+        // Counted for exactly as long as this request is open, so the Controller can say that a page is listening rather
+        // than that the server is up. A caller with no viewers (a test) passes nothing and pays nothing.
+        using var watching = viewers?.Enter(page);
 
         context.Response.Headers.CacheControl = "no-cache";
         context.Response.ContentType = "text/event-stream";
@@ -38,7 +47,8 @@ internal static class GameStateEventStream
         }
         catch (OperationCanceledException)
         {
-            // Client disconnected (OBS scene switch, browser source reload, etc.) — expected.
+            // Client disconnected (OBS scene switch, browser source reload, etc.) — expected, and the `using` above is
+            // what takes its count away at the same moment.
         }
         finally
         {

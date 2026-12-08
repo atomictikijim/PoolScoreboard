@@ -16,15 +16,18 @@ namespace PoolScoreboard.Controller.Tests;
 /// </summary>
 internal static class ThrowawayLookViewModel
 {
-    /// <summary>A view model whose stores are all in a folder of their own.</summary>
-    internal static GameViewModel Create()
+    /// <summary>
+    /// A view model whose stores are all in a folder of their own. <paramref name="session"/> is only for the screens
+    /// that show something about the overlay host — the live screen's top bar does — so the rest keep passing none.
+    /// </summary>
+    internal static GameViewModel Create(IOverlaySession? session = null)
     {
         var root = Path.Combine(Path.GetTempPath(), "poolscoreboard-look-tests", Guid.NewGuid().ToString("n"));
 
         return new GameViewModel(
             new GameManager(),
             persist: null,
-            overlaySession: null,
+            overlaySession: session,
             new PlayerRosterStore(root),
             dispatcher: null,
             owner: null,

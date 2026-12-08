@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using PoolScoreboard.Controller.ViewModels;
+using PoolScoreboard.Core;
 
 namespace PoolScoreboard.Controller.Tests;
 
@@ -25,10 +26,13 @@ internal static class LiveScreenSurface
     internal const string HomeName = "Alexandra Longname";
     internal const string AwayName = "Bartholomew Longer";
 
-    /// <summary>A view model with a match running, a point each side, and a shot being timed.</summary>
+    /// <summary>
+    /// A view model with a match running, a point each side, and a shot being timed, served by a host with both overlay
+    /// pages connected — the state the top bar's OBS line is for, so the picture shows it rather than a hidden column.
+    /// </summary>
     internal static GameViewModel StartedMatch()
     {
-        var viewModel = ThrowawayLookViewModel.Create();
+        var viewModel = ThrowawayLookViewModel.Create(new ConnectedOverlaySession());
 
         if (viewModel.HomePlayer is not { } home || viewModel.AwayPlayer is not { } away)
             throw new InvalidOperationException("the view model has no players, so there is no match to show");
@@ -123,4 +127,37 @@ internal static class LiveScreenSurface
     private static TextBlock Block(Window window, string id) =>
         WindowSurface.TextBlocks((FrameworkElement)window.Content)
             .First(block => AutomationProperties.GetAutomationId(block) == id);
+
+    /// <summary>
+    /// A serving host with one page of each kind connected: what an OBS scene holding both browser sources looks like,
+    /// and the only session shape the shots need. Nothing is bound and no stream is opened.
+    /// </summary>
+    private sealed class ConnectedOverlaySession : IOverlaySession
+    {
+        public bool IsRunning => true;
+
+        public int Port { get; set; } = 51234;
+
+        public string? FailureReason => null;
+
+        public int ScoreboardViewers => 1;
+
+        public int CueBallViewers => 1;
+
+        public event EventHandler? Stopped
+        {
+            add { }
+            remove { }
+        }
+
+        public event EventHandler? ViewersChanged
+        {
+            add { }
+            remove { }
+        }
+
+        public void SetPort(int port) => Port = port;
+
+        public bool Start(GameManager gameManager) => IsRunning;
+    }
 }

@@ -11,7 +11,7 @@ internal static class CueBallEndpoints
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    public static void Map(WebApplication app, GameManager gameManager)
+    public static void Map(WebApplication app, GameManager gameManager, OverlayViewers? viewers = null)
     {
         app.MapGet("/overlay/cueball", () =>
             Results.Content(EmbeddedAsset.Read("cueball.html"), "text/html"));
@@ -37,9 +37,10 @@ internal static class CueBallEndpoints
             return Results.Ok();
         });
 
-        // One snapshot on connect, then a payload per mutation — shared with the scoreboard stream.
+        // One snapshot on connect, then a payload per mutation — shared with the scoreboard stream, and counted on its own
+        // page so a missing cue-ball dot is not read as a missing score bar.
         app.MapGet("/overlay/api/cueball/stream", (HttpContext context) =>
-            GameStateEventStream.WriteAsync(context, gameManager, Serialize));
+            GameStateEventStream.WriteAsync(context, gameManager, Serialize, viewers, OverlayPage.CueBall));
     }
 
     private static string Serialize(PoolScoreboard.Core.Models.GameState state) =>

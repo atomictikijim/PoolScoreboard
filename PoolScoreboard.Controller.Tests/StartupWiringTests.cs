@@ -154,9 +154,19 @@ public sealed class StartupWiringTests
 
         public string? FailureReason { get; private set; }
 
+        public int ScoreboardViewers => 0;
+
+        public int CueBallViewers => 0;
+
         public List<int> SetPortCalls { get; } = new();
 
         public event EventHandler? Stopped
+        {
+            add { }
+            remove { }
+        }
+
+        public event EventHandler? ViewersChanged
         {
             add { }
             remove { }

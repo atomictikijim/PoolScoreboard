@@ -11,7 +11,7 @@ internal static class ScoreboardEndpoints
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    public static void Map(WebApplication app, GameManager gameManager)
+    public static void Map(WebApplication app, GameManager gameManager, OverlayViewers? viewers = null)
     {
         app.MapGet("/overlay/scoreboard", () =>
             Results.Content(EmbeddedAsset.Read("scoreboard.html"), "text/html"));
@@ -46,9 +46,10 @@ internal static class ScoreboardEndpoints
             return Results.Bytes(bytes, contentType);
         });
 
-        // One snapshot on connect, then a payload per mutation — shared with the cue-ball stream.
+        // One snapshot on connect, then a payload per mutation — shared with the cue-ball stream, and counted while it is
+        // open so the Controller can show whether OBS is really watching.
         app.MapGet("/overlay/api/scoreboard/stream", (HttpContext context) =>
-            GameStateEventStream.WriteAsync(context, gameManager, Serialize));
+            GameStateEventStream.WriteAsync(context, gameManager, Serialize, viewers, OverlayPage.Scoreboard));
     }
 
     private static string Serialize(PoolScoreboard.Core.Models.GameState state) =>

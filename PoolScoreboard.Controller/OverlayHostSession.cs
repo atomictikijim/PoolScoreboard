@@ -37,6 +37,12 @@ public sealed class OverlayHostSession : IOverlaySession
     private readonly TimeSpan _checkInterval;
     private readonly HttpClient _probe = new() { Timeout = CheckTimeout };
 
+    /// <summary>
+    /// The pages connected to the host's streams. Handed to the host when it starts, so the same object is what the
+    /// window reads: a second one would count nothing. Its changes arrive on Kestrel threads.
+    /// </summary>
+    private readonly OverlayViewers _viewers = new();
+
     /// <summary>Ticks only while a host is serving; see <see cref="Check"/>.</summary>
     private readonly Timer _watch;
 
@@ -59,6 +65,10 @@ public sealed class OverlayHostSession : IOverlaySession
         Port = port;
         _checkInterval = checkInterval ?? DefaultCheckInterval;
         _watch = new Timer(_ => Check(), null, Timeout.Infinite, Timeout.Infinite);
+
+        // Only the count is passed on: what a page's connection does is the host's business, and what the window needs
+        // is "something changed, read the numbers again".
+        _viewers.Changed += (_, _) => ViewersChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public bool IsRunning
@@ -83,6 +93,13 @@ public sealed class OverlayHostSession : IOverlaySession
     /// </summary>
     public event EventHandler? Stopped;
 
+    /// <summary>Raised when an overlay page connects or goes away; see <see cref="ViewersChanged"/>.</summary>
+    public event EventHandler? ViewersChanged;
+
+    public int ScoreboardViewers => _viewers.Scoreboard;
+
+    public int CueBallViewers => _viewers.CueBall;
+
     /// <summary>The running host; for tests that need to make it stop serving the way a fault does.</summary>
     internal IHost? CurrentHost
     {
@@ -101,12 +118,12 @@ public sealed class OverlayHostSession : IOverlaySession
             if (_host != null)
                 return true;
 
-            var host = OverlayHostRunner.Start(gameManager, Port);
+            var host = OverlayHostRunner.Start(gameManager, Port, _viewers);
             StaleController.Observation? holder = null;
             if (host == null && TryCloseLeftoverController(out holder))
             {
                 // The socket only just came free; one retry is what turns a leftover into a working overlay.
-                host = OverlayHostRunner.Start(gameManager, Port);
+                host = OverlayHostRunner.Start(gameManager, Port, _viewers);
             }
 
             if (host == null)

@@ -400,7 +400,15 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   assignment buttons (8-ball only) or ball display (9/10-ball), new-rack/reset-match controls. The shared OVERLAY
   row (on both screens) ends with a **Shot Clock: Time / Line** button that swaps the countdown's drawing; it is a
   look setting, so it works mid-match and is saved with the profile.
-- The header also carries a small **shot-clock readout** — `0:32 · running`, `0:40 · waiting` after a new rack,
+-   The top bar also says **who is watching** — `OBS: scoreboard 1 · cue ball 1` — counted from the pages' own event
+  streams by `OverlayViewers`, because a serving overlay and a browser source that never loaded answer identically
+  and the count is the only evidence available before a point fails to appear. It is per page, since a missing dot
+  and a missing bar are different things to fix, and the line turns to the warning colour while either is zero; it
+  hides while the offline banner is up, which says more. It says a page is connected, not that OBS is showing it: a
+  source OBS keeps loaded while its scene is hidden holds its stream open. The host is handed the one object
+  (`OverlayHost.Build`/`Start`), `OverlayHostSession` passes the counts on from a Kestrel thread, and `GameViewModel`
+  hops to the window's dispatcher with them the way it does for a host that stops serving.
+  The header also carries a small **shot-clock readout** — `0:32 · running`, `0:40 · waiting` after a new rack,
   `0:27 · paused` while the operator has it held, or `0:00 · time up`, hidden when there is no clock — so the
   operator does not have to look at the overlay to know where the shot stands. Beside it is one **PAUSE / RESUME**
   button whose label says which of the two it will do, because mid-match there is no third thing the operator

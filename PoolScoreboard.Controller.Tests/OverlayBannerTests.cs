@@ -145,6 +145,10 @@ public sealed class OverlayBannerTests : IDisposable
 
         public string? FailureReason { get; set; }
 
+        public int ScoreboardViewers { get; set; }
+
+        public int CueBallViewers { get; set; }
+
         public bool StartSucceeds { get; set; }
 
         public void SetPort(int port) => Port = port;
@@ -152,6 +156,13 @@ public sealed class OverlayBannerTests : IDisposable
         public int Starts { get; private set; }
 
         public event EventHandler? Stopped;
+
+        /// <summary>Never raised here: these tests are about the banner, not about a page connecting.</summary>
+        public event EventHandler? ViewersChanged
+        {
+            add { }
+            remove { }
+        }
 
         public bool Start(GameManager gameManager)
         {

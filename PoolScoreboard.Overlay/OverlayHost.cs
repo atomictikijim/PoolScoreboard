@@ -28,7 +28,14 @@ public static class OverlayHost
     /// Runs against the web host builder before the app is built: <see cref="Start"/> uses it for the address, the
     /// tests for <c>UseTestServer</c>.
     /// </param>
-    public static WebApplication Build(GameManager gameManager, Action<IWebHostBuilder>? configureWebHost = null)
+    /// <param name="viewers">
+    /// Counts the pages connected to each event stream. The Controller passes its own so the window can show whether
+    /// OBS is really watching; a caller with nothing to show passes none, and the streams count nothing.
+    /// </param>
+    public static WebApplication Build(
+        GameManager gameManager,
+        Action<IWebHostBuilder>? configureWebHost = null,
+        OverlayViewers? viewers = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
@@ -45,16 +52,16 @@ public static class OverlayHost
         // and the loopback bind does not stop the machine's own browser. See Security/CrossSiteGuard.
         app.UseCrossSiteGuard();
 
-        ScoreboardEndpoints.Map(app, gameManager);
-        CueBallEndpoints.Map(app, gameManager);
+        ScoreboardEndpoints.Map(app, gameManager, viewers);
+        CueBallEndpoints.Map(app, gameManager, viewers);
         ControlEndpoints.Map(app, gameManager);
 
         return app;
     }
 
-    public static IHost Start(GameManager gameManager, int port = Port)
+    public static IHost Start(GameManager gameManager, int port = Port, OverlayViewers? viewers = null)
     {
-        var app = Build(gameManager, webHost => webHost.UseUrls($"http://127.0.0.1:{port}"));
+        var app = Build(gameManager, webHost => webHost.UseUrls($"http://127.0.0.1:{port}"), viewers);
 
         // Throws when the port is taken; OverlayHostRunner turns that into a logged warning rather than a
         // startup crash. A host that failed to bind has no listener to clean up, so it is simply dropped.

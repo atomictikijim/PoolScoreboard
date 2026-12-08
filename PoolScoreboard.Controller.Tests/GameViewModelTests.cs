@@ -787,10 +787,21 @@ public sealed class GameViewModelTests : IDisposable
 
         public string? FailureReason { get; private set; }
 
+        public int ScoreboardViewers => 0;
+
+        public int CueBallViewers => 0;
+
         public int Starts { get; private set; }
 
         /// <summary>Never raised here: these tests are about the port, not about a host dying.</summary>
         public event EventHandler? Stopped
+        {
+            add { }
+            remove { }
+        }
+
+        /// <summary>Never raised here: these tests are about the port, not about a page connecting.</summary>
+        public event EventHandler? ViewersChanged
         {
             add { }
             remove { }

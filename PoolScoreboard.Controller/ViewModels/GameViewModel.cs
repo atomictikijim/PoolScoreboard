@@ -363,7 +363,27 @@ public partial class GameViewModel : ObservableObject
     private string? overlayStatus;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowOverlayViewers))]
     private bool overlayIsOffline;
+
+    /// <summary>
+    /// Who is really watching, as one line in the top bar: the scoreboard pages and the cue-ball pages connected to
+    /// their streams. The server being up says nothing about OBS — a browser source that never loaded answers exactly
+    /// like a working one — and the count is the only evidence the operator can see before a point fails to appear.
+    /// Pressing on a source is not visible here: a page OBS keeps loaded while the scene is hidden still counts.
+    /// </summary>
+    [ObservableProperty]
+    private string? overlayViewersText;
+
+    /// <summary>True while one of the two pages has no connection, so the line can be shown in the warning colour.</summary>
+    [ObservableProperty]
+    private bool overlayViewersMissing;
+
+    /// <summary>
+    /// Whether the line belongs on screen at all: nothing to say without a session (the shape most tests build), and
+    /// nothing worth saying while the banner already explains that the overlay is off.
+    /// </summary>
+    public bool ShowOverlayViewers => _overlaySession != null && !OverlayIsOffline;
 
     /// <summary>True once the match has a winner — the only time its record can be saved.</summary>
     [ObservableProperty]
@@ -417,7 +437,12 @@ public partial class GameViewModel : ObservableObject
         // The host can stop serving after a successful start too, and the session probes for that, so the
         // banner is not left showing a stale "serving" state for the rest of the match.
         if (_overlaySession != null)
+        {
             _overlaySession.Stopped += OnOverlayStopped;
+
+            // A page connecting changes no game state, so nothing else in the app would notice it.
+            _overlaySession.ViewersChanged += OnOverlayViewersChanged;
+        }
 
         // The deadline is one instant, so nothing is raised between the start of a shot and its end: the readout
         // has to tick on its own, the same way the overlay page does, or the operator would read a number that
@@ -485,6 +510,7 @@ public partial class GameViewModel : ObservableObject
             RefreshBallLayout();
 
         RefreshOverlayStatus();
+        RefreshOverlayViewers();
     }
 
     private void ApplyRestoredLook(GameState restored)
@@ -756,6 +782,53 @@ public partial class GameViewModel : ObservableObject
 
         OverlayIsOffline = false;
         OverlayStatus = null;
+    }
+
+    /// <summary>
+    /// Reads the session's two counts into the one line the top bar shows. Both at zero is its own sentence rather than
+    /// "scoreboard 0, cue ball 0", because that is the case an operator has to act on: OBS is not watching anything.
+    /// </summary>
+    private void RefreshOverlayViewers()
+    {
+        if (_overlaySession is not { } session)
+        {
+            OverlayViewersText = null;
+            OverlayViewersMissing = false;
+            return;
+        }
+
+        var scoreboard = session.ScoreboardViewers;
+        var cueBall = session.CueBallViewers;
+
+        OverlayViewersText = scoreboard == 0 && cueBall == 0
+            ? "OBS: no overlay pages connected"
+            : $"OBS: scoreboard {scoreboard} · cue ball {cueBall}";
+        OverlayViewersMissing = scoreboard == 0 || cueBall == 0;
+    }
+
+    /// <summary>
+    /// A page connected or went away. That happens on a Kestrel thread, and the line is WPF-bound state, so this hops
+    /// to the window's dispatcher the way a stopped host does.
+    /// </summary>
+    private void OnOverlayViewersChanged(object? sender, EventArgs e)
+    {
+        var dispatcher = _dispatcher;
+        if (dispatcher != null && !dispatcher.CheckAccess())
+        {
+            try
+            {
+                if (!dispatcher.HasShutdownStarted)
+                    dispatcher.BeginInvoke(new Action(RefreshOverlayViewers));
+            }
+            catch (InvalidOperationException)
+            {
+                // Shutdown began between the check and the post; the window is going away anyway.
+            }
+
+            return;
+        }
+
+        RefreshOverlayViewers();
     }
 
     /// <summary>

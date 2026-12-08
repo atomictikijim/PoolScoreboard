@@ -34,11 +34,11 @@ internal static class OverlayHostRunner
     /// <c>OnStartup</c> and take the whole app down before any window appeared, with nothing in the log; the
     /// scoreboard is still usable by hand, so startup continues and the reason goes to the log instead.
     /// </summary>
-    public static IHost? Start(GameManager gameManager, int port = OverlayHost.Port)
+    public static IHost? Start(GameManager gameManager, int port = OverlayHost.Port, OverlayViewers? viewers = null)
     {
         try
         {
-            return Task.Run(() => OverlayHost.Start(gameManager, port)).GetAwaiter().GetResult();
+            return Task.Run(() => OverlayHost.Start(gameManager, port, viewers)).GetAwaiter().GetResult();
         }
         catch (Exception exception) when (exception.GetBaseException() is IOException or SocketException)
         {
