@@ -120,17 +120,19 @@ public sealed class HelpWindowTests
             () => new HelpWindow(BaseUrl),
             window => WindowSurface.AtItsFloor(window, "help", atFloor =>
             {
-                var content = (FrameworkElement)atFloor.Content;
-
                 // The nav column, found as the panel the first button sits in — so the labels and the number of pages
                 // are the markup's to change.
                 var nav = (Panel)WindowSurface.Ancestors((FrameworkElement)atFloor.FindName("OverviewNavButton"))
                     .OfType<StackPanel>()
                     .First();
 
+                // The row that draws the column rather than the window: the footer's row is below this one, so a button
+                // can end inside the content and still be cut by the end of the column that holds it.
+                var column = (FrameworkElement)WindowSurface.Ancestors(nav).OfType<Grid>().First();
+
                 return nav.Children.OfType<Button>()
-                    .Where(button => WindowSurface.Bounds(button, content).Bottom > content.ActualHeight + 0.5)
-                    .Select(button => $"'{button.Content}' ends {Math.Round(WindowSurface.Bounds(button, content).Bottom)} down the window's {Math.Round(content.ActualHeight)} tall content, so it is cut off")
+                    .Where(button => WindowSurface.Bounds(button, column).Bottom > column.ActualHeight + 0.5)
+                    .Select(button => $"'{button.Content}' ends {Math.Round(WindowSurface.Bounds(button, column).Bottom)} down the nav column's {Math.Round(column.ActualHeight)} tall row, so it is cut off")
                     .ToArray();
             }));
 

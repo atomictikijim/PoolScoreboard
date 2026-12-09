@@ -197,15 +197,18 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   `MinHeight="360"`: its list view is the window's height less 223, and below about 318 not one 35px match row
   fits, which reads exactly like an empty history with no bar to say otherwise. `RecordsWindow` has
   `MinHeight="400"`: the head-to-head panel sits in the star row with no scroller of its own, and its border
-  leaves the window below about 368. `HelpWindow` has `MinHeight="320"`: the nav column's four buttons are the
-  fixed part of the panel's row, and the last is clipped below about 296. `MainWindow` has `MinHeight="360"` on
+  leaves the window below about 368. `HelpWindow` has `MinHeight="360"`: the nav column's four buttons are the
+  fixed part of the panel's row, the column's own end sits 128 above the window's bottom edge, and the last button is
+  clipped below about 346 — at 320 it ends 176 down a 150-tall column. `MainWindow` has `MinHeight="360"` on
   the same argument over two screens at once: its root is a top bar over a star row, and inside that row only the
   form between fixed rows scrolls, so a short window pushes off the setup screen's START MATCH
   and the live screen's NEW RACK and RESET MATCH. 360 leaves both rows on the window, which is what the two facts measure. `TheListKeepsTwoRowsInAShortWindow` measures the list's
   view against two rows' own height, so a taller row moves the floor with it;
   `TheHeadToHeadPanelStaysInAShortWindow` measures the panel's border rather than its text, because clipping the
   border and both lines still passes on the text; `EveryNavButtonStaysInAShortWindow` walks the nav column it
-  finds from the first button, so the labels and the page count stay the markup's; and
+  finds from the first button, so the labels and the page count stay the markup's, and holds each button to the column
+  that draws it rather than to the content's bottom edge — the footer's row is below that column, so the looser bound
+  passed a button cut by the fold; and
   `TheSetupScreenKeepsItsStartButtonInAShortWindow` measures START MATCH by its caption, as
   `TheLiveScreenKeepsItsRackButtonsInAShortWindow` does NEW RACK and RESET MATCH: the two screens' bottom rows sit at
   different heights, so each has its own fact, and both go through one `BottomRowAtTheFloor`. A live one was impossible
@@ -228,9 +231,9 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   the view model and the registration its keys go to, both constructors sharing `Initialise`. Both screens' bottom rows
   are measured at the floor, the live one included, each over a window that takes no chords.
   Those floors were proved six
-  ways, each reverted and cmp-checked: without the three floors each says "no minimum height"; at 280/320/280
+  ways, each reverted and cmp-checked: without the three floors each says "no minimum height"; at 280/320/320
   the three name what is cut (a 0-tall list view for 70 of two rows, the panel ending 292 down a 242-tall content,
-  'Stream Deck Setup' ending 218 down a 202-tall one); without the main window's floor it says "no minimum
+  'Stream Deck Setup' ending 176 down a 150-tall nav column); without the main window's floor it says "no minimum
   height", and at 240 "START MATCH ends 222 down the window's 202 tall content, so it is off the window"; and
   Close with `Height="0"` is reported as "the Close button has no height, so its row is not laid out".
   `FlagPickerWindow` had the same fault and could not be measured at first: its tiles are pack resources found by a URI

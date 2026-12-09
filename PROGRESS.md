@@ -343,6 +343,25 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-12-09 — The Help window's floor keeps its last nav button, and the guard reads the row
+
+- The 320 floor cut "Stream Deck Setup". The 0.53.78 floor picture showed three whole buttons and the fourth sliced at
+  the fold, and the measurement agreed: the nav column's own end sits 128 above the window's bottom edge, so at 320 the
+  column is 150 tall while the fourth button ends 176 down it. The column's four buttons are the fixed part of the
+  panel's row — only the page beside them scrolls — so the floor is 360 now: the column ends at 232 and the last button
+  at 218, 14 points inside it.
+- `EveryNavButtonStaysInAShortWindow` missed it because it compared every button with the content's bottom edge, 242,
+  where a button ending at 218 passed: the fault was two rows below the bound it read. It now compares each button with
+  the column that draws it, found as the grid the nav panel sits in, so a button may not end past its own row. Proved by
+  putting the floor back to 320, which fails with "'Stream Deck Setup' ends 176 down the nav column's 150 tall row, so
+  it is cut off", and restoring it, which passes.
+- The markup's comment said 320 kept all four on the window and that the last was clipped below about 296; both were
+  arithmetic about the wrong edge. It now carries the numbers this entry holds, and `CLAUDE.md`'s HelpWindow paragraph
+  says 360 and 346 with the same figures.
+- Both pictures were drawn again, at the 920×720 it opens and at the 660×360 floor: the version line is whole at the
+  bottom left on Close's row in both, and the floor picture shows all four nav buttons. Full suite: 720 tests, 0
+  failures, 0 warnings. 0.53.79.
+
 ### 2026-12-09 — The Help window's footer is looked at, at both sizes
 
 - The footer's version line was guarded by reading it back, which says what it says and nothing about where it sits: a
@@ -366,8 +385,13 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   "help-opening.png gives the footer line no height, so it is not on the page", and the height left unapplied in the
   render fails with "the floor picture is 853 tall and the opening one 853, so the height it was asked for was not
   applied". Full suite: 720 tests, 0 failures, 0 warnings.
-- Both pictures were read: the version line sits at the bottom left on Close's row, whole and not shortened, and at the
-  660×320 floor the four nav buttons and that row still show while the page beside them takes the scroll bar. A markup
+- Both pictures were read: the version line sits at the bottom left on Close's row, whole and not shortened, at both
+  sizes. The floor picture also shows what this entry first said it did not: the nav column is cut at the fold there —
+  "OBS Studio Setup" sliced and "Stream Deck Setup" not in shot — so `MinHeight="320"` did not keep all four buttons
+  on the window as its comment then claimed. Measured at 660×320, the column runs 43 to 226 down a 242-tall content and the
+  footer's row begins at 217, so the fourth button (180–218) finishes under that row. `EveryNavButtonStaysInAShortWindow`
+  passes it because it compares each button with the content's bottom edge rather than with the row that holds the
+  column, whose end is 16 above the footer. Left unfixed here, since moving the floor is a change of its own. A markup
   edit is not seen by the suite until its markup is recompiled — the first mutant run left a collapsed footer in the
   window's compiled copy, so two later runs reported a fault the source did not have until the markup's timestamp moved.
 - Released as `v0.53.78-beta` on `d263ae8`: master CI 48369317576 green, tag CI 48369589318 green, Release 48369589533

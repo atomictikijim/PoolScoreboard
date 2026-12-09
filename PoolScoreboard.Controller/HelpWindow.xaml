@@ -1,5 +1,6 @@
 ﻿<!-- The nav column's four buttons are the fixed part of the panel's row — only the page beside them scrolls — so a
-     short window clips the last of them. MinHeight 320 keeps all four on the window. -->
+     short window clips the last of them. The column's own end sits 128 above the window's bottom edge, and the fourth
+     button ends 218 down the content, so the last is cut below about 346. MinHeight 360 leaves it 14 points of air. -->
 <!--
     Narrow: the nav column is a fixed 190 and the page beside it gets the rest, so a narrow window spends the page's line
     length first. 660 leaves a line that can be read — 340 points of the 13px body text, about fifty characters — where a
@@ -11,7 +12,7 @@
         Title="PoolScoreboard Help"
         Height="720"
         Width="920"
-        MinHeight="320"
+        MinHeight="360"
         MinWidth="660"
         Background="{StaticResource BackgroundBrush}"
         WindowStartupLocation="CenterOwner">
