@@ -320,6 +320,25 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-12-09 — One test holds the rule in all five files
+
+- The keep-before-saving guard lives in five stores — `history.json`, `match.json`, `presets.json`, `settings.json` and
+  `roster.json` — and each one carries its own half of it: its own refused flag, its own `.newer.json` name, and its own
+  place the keeping runs. Until now only each store's own facts held that copy, so one store could drift while the
+  other four stayed green, and the rule would be true in four files and false in the fifth.
+- `KeepRefusedFileTests` drives all five through the same three steps: a file from a newer build is refused and kept
+  before the save that would replace it, a second save leaves the kept copy alone, and a file that cannot be kept is
+  not written over. Each store reaches it through a small case that shows only what the rule needs from outside — the
+  two paths, a seed, a read, a save, and how that file reads its version — so the shared test names no store's own
+  types and needs no change when a store's inside is rearranged.
+- It is one test on purpose, and it reports every drifting store together instead of stopping at the first: a failure
+  lists each store and step, so one report shows every store that needs a fix. What is particular to a store stays in
+  its own facts — the artwork a kept `settings.json` names, the name each later copy is given.
+- Proved: the test passes on the current code, and breaking three different stores makes it fail, each reverted and
+  byte-checked — `presets.json` with the refusal removed (all three steps red), `settings.json` with the keeping no
+  longer ending the refusal (the second save), and `history.json` with the read no longer ending it (the second save) —
+  and each failure names its store and step. Full suite: 650 tests, 0 failures, 0 warnings. 0.53.70.
+
 ### 2026-12-09 — The operator's own files are refused, not rewritten
 
 - The last two files checked for the keep-before-saving trap had a different fault: neither refused a file for its
