@@ -9,7 +9,7 @@
         Height="620"
         Width="640"
         MinWidth="560"
-        MinHeight="320"
+        MinHeight="600"
         Background="{StaticResource BackgroundBrush}"
         WindowStartupLocation="CenterOwner">
     <Grid Margin="20">

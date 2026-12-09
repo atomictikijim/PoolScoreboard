@@ -342,8 +342,13 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   below the fold, so it opens at 620 and all eight rows are on screen at once. And the footer repeated the rule the
   paragraph above the rows already states, in four lines under the table; the status line now says only that changes are
   saved as they are made, and becomes the refusal or the confirmation when there is one.
-- Proved: the shots fact passes, and both pictures were read back — eight rows, `Ctrl+Shift+Q` through `Ctrl+Shift+H`,
-  the rule paragraph, and the one-line status at both widths. Full suite: 715 tests, 0 failures, 0 warnings. 0.53.75.
+- Dragged to its floor the window cut the eighth row in half — a chord that is there and cannot be reached. The floor is
+  now 600, chosen by measuring at the narrowest width, where the header and the footer take the most room, and
+  `TheFloorShowsEveryRowWhole` holds it: every row inside the list's view and nothing to scroll. A third picture,
+  `chords-floor.png`, is that size, so the fix can be looked at rather than only measured.
+- Proved: the shots fact passes, and the three pictures were read back — eight rows, `Ctrl+Shift+Q` through
+  `Ctrl+Shift+H`, the rule paragraph, and the one-line status at every width; the floor fact fails when the floor goes
+  back to 320, reverted and byte-checked. Full suite: 716 tests, 0 failures, 0 warnings. 0.53.75.
 
 ### 2026-12-09 — A chord that would take copy and paste is not offered
 

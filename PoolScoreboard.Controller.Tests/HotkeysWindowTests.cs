@@ -148,6 +148,56 @@ public sealed class HotkeysWindowTests
             row => Assert.StartsWith("Ctrl+Shift+", row.ChordText, StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// Dragged to its floor and narrowed to its minimum, the window still shows every row whole: no row is sliced by the
+    /// fold and the list has nothing to scroll. A row cut in half reads as a chord that is there and cannot be reached,
+    /// and the floor is the one size where that is a decision rather than an accident — so the floor is tall enough for
+    /// the whole table at the width where the header and the footer take the most room.
+    /// </summary>
+    [Fact]
+    public void TheFloorShowsEveryRowWhole()
+    {
+        var viewModel = new HotkeyChordsViewModel(new HotkeyChordSettings());
+
+        var problems = WindowSurface.InWindow<HotkeysWindow, string[]>(
+            () => new HotkeysWindow { DataContext = viewModel },
+            window =>
+            {
+                window.Width = window.MinWidth;
+                window.Height = window.MinHeight;
+                window.UpdateLayout();
+
+                var content = (FrameworkElement)window.Content;
+                var view = WindowSurface.Descendants(content).OfType<ScrollViewer>().First();
+                var viewBox = WindowSurface.Bounds(view, content);
+                var found = new List<string>();
+
+                if (view.ScrollableHeight > 0.5)
+                    found.Add($"the list has {Math.Round(view.ScrollableHeight)} to scroll at the floor, so the table does not fit it");
+
+                var rows = (ItemsControl)view.Content;
+                for (var index = 0; index < rows.Items.Count; index++)
+                {
+                    if (rows.ItemContainerGenerator.ContainerFromIndex(index) is not FrameworkElement row)
+                    {
+                        found.Add($"row {index} was not laid out at the floor");
+                        continue;
+                    }
+
+                    var box = WindowSurface.Bounds(row, content);
+                    if (box.Bottom > viewBox.Bottom + 0.5)
+                    {
+                        found.Add(
+                            $"the row for '{viewModel.Rows[index].Label}' ends {Math.Round(box.Bottom)} down and the list's view ends {Math.Round(viewBox.Bottom)}, so the fold cuts it");
+                    }
+                }
+
+                return found.ToArray();
+            });
+
+        Assert.True(problems.Length == 0, string.Join("; ", problems));
+    }
+
     private static string[] ChordTexts(Window window) =>
         WindowSurface.TextBlocks((FrameworkElement)window.Content)
             .Where(block => AutomationProperties.GetAutomationId(block) == "ChordText")

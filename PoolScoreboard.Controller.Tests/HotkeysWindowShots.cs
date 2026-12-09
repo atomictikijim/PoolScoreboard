@@ -46,7 +46,18 @@ public sealed class HotkeysWindowShots
             () => new HotkeysWindow { DataContext = viewModel },
             window => Render(window, (int)window.MinWidth, Path.Combine(folder, "chords-narrowest.png")));
 
-        foreach (var shot in new[] { opening, narrowest })
+        // And the floor: the narrowest width at the shortest height the window allows, which is the size the row that
+        // used to be cut by the fold was cut at. Its height is the window's own MinHeight, so moving the floor moves the
+        // picture with it.
+        var floor = WindowSurface.InWindow<HotkeysWindow, Shot>(
+            () => new HotkeysWindow { DataContext = viewModel },
+            window =>
+            {
+                window.Height = window.MinHeight;
+                return Render(window, (int)window.MinWidth, Path.Combine(folder, "chords-floor.png"));
+            });
+
+        foreach (var shot in new[] { opening, narrowest, floor })
         {
             Assert.True(
                 shot.Chords.Length == expected.Length,
@@ -58,6 +69,10 @@ public sealed class HotkeysWindowShots
         Assert.True(
             opening.Image.Width > narrowest.Image.Width,
             $"the opening picture is {opening.Image.Width} wide and the narrowest one {narrowest.Image.Width}, so only one width was drawn");
+
+        Assert.True(
+            floor.Image.Height < opening.Image.Height,
+            $"the floor picture is {floor.Image.Height} tall and the opening one {opening.Image.Height}, so the height it was asked for was not applied");
     }
 
     /// <summary>Draws the shown window at <paramref name="width" /> and reads back the chord lines it is showing.</summary>
