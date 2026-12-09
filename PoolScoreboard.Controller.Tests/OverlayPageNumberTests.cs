@@ -53,9 +53,19 @@ public sealed class OverlayPageNumberTests
     public void TheShotClockTurnsRedInItsLastFiveSeconds() =>
         Assert.Contains("remaining <= 5000", Script);
 
+    /// <summary>
+    /// Both pages mark a dead stream after the same wait, and each holds its own copy of it: the cue-ball page runs its
+    /// own stream, so a page that waited longer would sit frozen next to a scoreboard that had already said so, which in
+    /// one scene reads as two faults rather than one.
+    /// </summary>
     [Fact]
-    public void TheStaleCueWaitsFourSeconds() =>
+    public void TheStaleCueWaitsFourSecondsOnBothPages()
+    {
         Assert.Contains("const STALE_AFTER_MS = 4000;", Script);
+        Assert.Contains(
+            "const STALE_AFTER_MS = 4000;",
+            RepositorySources.TextAt(Path.Combine("PoolScoreboard.Overlay", "Assets", "CueBall", "cueball.js")));
+    }
 
     /// <summary>The declarations of the one rule whose selector list holds <paramref name="selector"/>.</summary>
     private static string Declarations(string selector)

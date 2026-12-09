@@ -318,17 +318,19 @@ and does not crash: an empty history is simply ignored.
 
 ### SC-16 — The overlay says when its stream is dead
 
-*Precondition:* the Controller running with a match up, OBS (or a browser) showing `/overlay/scoreboard`, and
-`Stale Cue: Off` on the OVERLAY row.
+*Precondition:* the Controller running with a match up, OBS (or a browser) showing both `/overlay/scoreboard` and
+`/overlay/cueball` side by side, and `Stale Cue: Off` on the OVERLAY row.
 
-1. With the cue off, close the Controller and watch the overlay for ten seconds.
-2. Relaunch the Controller, press `Stale Cue` so it reads `On`, and confirm the overlay looks normal.
+1. With the cue off, close the Controller and watch both overlays for ten seconds.
+2. Relaunch the Controller, press `Stale Cue` so it reads `On`, and confirm both overlays look normal.
 3. Close the Controller again and watch.
 4. Relaunch and watch.
 
-*Expected:* step 1 leaves the overlay exactly as it was — frozen numbers, no mark, by design. Step 3 shows the board
-dimmed and drained of colour after about four seconds, with a red `SIGNAL LOST` badge at the bottom, and it stays
-that way. Step 4 brings the board back to full colour and takes the badge away on the first frame, with no refresh.
+*Expected:* step 1 leaves both overlays exactly as they were — frozen numbers and a frozen cue ball, no mark, by
+design. Step 3 shows the board dimmed and drained of colour after about four seconds, with a red `SIGNAL LOST` badge
+at the bottom, and the cue ball dims and drains with its own badge at the same moment, so the two pages name one
+fault rather than one page naming it. Both stay that way. Step 4 brings both back to full colour and takes both badges
+away on the first frame, with no refresh.
 
 ### SC-15 — The live view says who still has an extension
 

@@ -31,6 +31,8 @@ public sealed class OverlayHttpTests : IAsyncLifetime
     /// <summary>A page reading <c>state.home.score</c> needs a <c>home</c> object with a <c>score</c>.</summary>
     private const string ScoreboardState = "/overlay/api/scoreboard/state";
 
+    private const string CueBallState = "/overlay/api/cueball/state";
+
     private static readonly Regex StatePath = new(@"\bstate\.([A-Za-z0-9_][A-Za-z0-9_.]*)", RegexOptions.Compiled);
 
     private GameManager _gameManager = null!;
@@ -380,7 +382,7 @@ public sealed class OverlayHttpTests : IAsyncLifetime
     [Fact]
     public async Task TheCueBallPayloadCarriesEveryPathTheCueBallPageReads()
     {
-        var payload = await GetJson("/overlay/api/cueball/state");
+        var payload = await GetJson(CueBallState);
         var read = PathsReadBy("cueball.js");
 
         Assert.NotEmpty(read);
@@ -579,15 +581,33 @@ public sealed class OverlayHttpTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task TheStaleCueReachesThePayloadThePageReads()
+    public async Task TheStaleCueReachesThePayloadBothPagesRead()
     {
         Assert.False((await GetJson(ScoreboardState)).GetProperty("staleCueEnabled").GetBoolean());
+        Assert.False((await GetJson(CueBallState)).GetProperty("staleCueEnabled").GetBoolean());
 
         _gameManager.SetStaleCue(true);
 
-        // The page only marks itself when this arrives, and only learns it from a frame: a cue that never reached the
-        // payload would leave a dead overlay looking live forever.
+        // The pages only mark themselves when this arrives, and only learn it from a frame: a cue that never reached
+        // their payload would leave a dead overlay looking live forever. The cue-ball page's payload carried none of
+        // the look settings until now, which is why the ball froze with nothing to say it had.
         Assert.True((await GetJson(ScoreboardState)).GetProperty("staleCueEnabled").GetBoolean());
+        Assert.True((await GetJson(CueBallState)).GetProperty("staleCueEnabled").GetBoolean());
+    }
+
+    /// <summary>
+    /// The cue-ball page's own half of the cue, read from the bytes it is served: the badge that says why, the rule
+    /// that dims the ball under the class the script sets, and the wire that starts the wait on an error. The page runs
+    /// its own stream, so none of this is shared with the scoreboard's — a sheet rule with no element, or a flag read
+    /// and never acted on, is a page that freezes in silence.
+    /// </summary>
+    [Fact]
+    public void TheCueBallPageCuesItsOwnDeadStream()
+    {
+        Assert.Contains("SIGNAL LOST", AssetText("cueball.html"));
+        Assert.Matches(@"(?s)body\.stale \.stage \{[^}]*brightness", AssetText("cueball.css"));
+        Assert.Contains("state.staleCueEnabled === true", AssetText("cueball.js"));
+        Assert.Contains("source.onerror = () => scheduleStaleCue(source);", AssetText("cueball.js"));
     }
 
     private static DateTimeOffset ShotClockDeadline(JsonElement state) =>

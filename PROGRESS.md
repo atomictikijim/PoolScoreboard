@@ -145,6 +145,9 @@ loses. What the earlier list finished is in the Change Log, not repeated here.
    chord, and no two actions on one chord.*
 10. **The cue-ball page's stale cue.** The scoreboard dims and says `SIGNAL LOST`; the cue-ball page keeps its last frame
     and says nothing, because its payload carries no look settings. Pure parity.
+    *Done 2026-12-09: the flag rides in the cue-ball payload now, and the page runs the scoreboard's rules on its own
+    stream — four seconds after an error the ball drains of colour and dims under the same `SIGNAL LOST` badge, and a
+    frame or a reconnect takes it away. Off unless the operator turned the cue on.*
 11. **Surface the build version, and generate release notes.** Nothing in the app says which build it is — no version in
     Help, nothing reads the assembly version — so a bug report cannot name what is running. A Help line costs almost
     nothing, and `--generate-notes` replaces the release's hand-written one-liner.
@@ -330,6 +333,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - Keyboard shortcut keys (Q/P/A/Space/N) are a first pass, not confirmed with the developer.
 
 ## Change Log
+
+### 2026-12-09 — The cue-ball page says when its stream is dead
+
+- The scoreboard dims and says `SIGNAL LOST` after four seconds without a stream; the cue-ball page kept its last frame
+  and said nothing, so a dead host left a frozen ball on stream that looked exactly like a table waiting for a shot.
+  The cue was never on that page because its payload carried no look settings at all — the ball is not styled from the
+  overlay's settings, so the flag had no way to arrive. `CueBallStateDto.StaleCueEnabled` carries it, from the same
+  `GameState` the scoreboard reads.
+- The page then runs the scoreboard's rules rather than a second set of them: the wait starts on the stream's error, a
+  frame or a reconnect cancels it, and it is a timer on the error rather than a watchdog on frames, because the host
+  sends one frame per change instead of a heartbeat. The ball drains of colour and dims under `body.stale`, and the same
+  red badge appears. The badge is a sibling of the stage, not a child of it, so the dim it announces does not dull the
+  one thing that explains a frozen picture.
+- Proved: the payload test now reads both pages' payloads and finds the flag false then true, so a mapper that forgot it
+  is a payload the page cannot use; `TheCueBallPageCuesItsOwnDeadStream` reads the served bytes for the badge, the dim
+  rule and the error wire; and the four-second wait is asserted on both pages, because two waits would make one scene
+  look like two faults. Four lines broken in turn, each reverted and byte-checked: the mapper's flag, the badge, the dim
+  rule, and the error wire. Full suite: 717 tests, 0 failures, 0 warnings. 0.53.76.
 
 ### 2026-12-09 — The chords window, in pictures
 

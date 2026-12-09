@@ -90,3 +90,32 @@ html, body {
 .clear-button:hover {
   background: rgba(40, 40, 40, 0.8);
 }
+
+/* The scoreboard's stale cue, on this page: a dead host leaves the last frame on screen, confident and frozen, so once
+   the stream has been gone for a few seconds the ball drains of colour and dims, and a badge says why. The badge is a
+   sibling of the stage rather than a child, so the dim it announces does not dull it — the one thing that explains a
+   frozen picture has to stay readable. */
+body.stale .stage {
+  filter: saturate(0.3) brightness(0.7);
+}
+
+.stale-cue {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #b00020;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+body.stale .stale-cue {
+  opacity: 1;
+}
