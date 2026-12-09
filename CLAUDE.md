@@ -1020,7 +1020,7 @@ Every window fact is checked: the screens that place their own window — `Histo
 than flaking in the suite. `WindowIdleCheckTests` is the guard for the next fact, and its claim is about the call rather than about a filename:
 the unbounded `WpfTestThread.Invoke` belongs to the harness's own tests, which pipeline on purpose, and to nothing else —
 read from every source in the project, so a window fact is covered wherever it lives. It used to read `*WindowTests.cs`,
-and the four `*WindowShots.cs` files hold window facts of their own: a call added to one of them passed unseen, and a
+and the `*WindowShots.cs` files hold window facts of their own: a call added to one of them passed unseen, and a
 screen whose facts landed in `FlagPickerTests.cs` would have escaped entirely. Two assertions keep the widening from
 silently reverting — a scan that does not see a `*WindowShots.cs` file fails, and so does one that finds no sources at
 all — and the single exemption is checked to still make the call it is exempted for, since a stale allowance is how a
@@ -1052,8 +1052,14 @@ other half of persistence — a chosen port survives the round trip through `set
 the port was a setting (no `overlayPort` key) gives `OperatorProfile.DefaultOverlayPort`. `HelpWindowTests` builds
 the real Help window at 51241 and reads its 13 URL lines back, asserting every one carries that port and none carries
 51234, which is the CI-side twin of the live check's Help step. It also reads the footer back through its live binding
-and holds it to the `<VersionPrefix>` in `Directory.Build.props`: the window says `Version 0.53.77` while the props file
-stamps that number, and a hardcoded line or an uncut commit suffix fails there rather than on a reporter's machine. `OverlayPortSettingsTests` covers the two `App` port
+and holds it to the `<VersionPrefix>` in `Directory.Build.props`: the window says `Version 0.53.78` while the props file
+stamps that number, and a hardcoded line or an uncut commit suffix fails there rather than on a reporter's machine.
+`HelpWindowShots` is the picture of that line rather than another reading of it: the same window drawn at the 920×720 it
+opens and at the 660×320 floor, into `%TEMP%\PoolScoreboard\help-shots` (or under `HELP_SHOT_DIR`), each taken only
+after the footer has been found by its automation id, read back as `Version …`, and its box found with a height inside
+the window — its box rather than its `IsVisible`, which a window shown off the desktop does not make reliable — and the
+two held to differing in width and in height, because where the line sits on screen is the one thing reading its text
+cannot say, and a render that ignored the size asked for would describe one size twice. `OverlayPortSettingsTests` covers the two `App` port
 steps with a session that records what it was asked for: the saved port reaches the session (and an unusable one
 becomes the default), and a save records the port the session is on, not the one the profile still held. `NoHardCodedOverlayAddressTests`
 guards the rule behind all of it: it scans the Controller's own sources — markup as raw text, C# only inside string

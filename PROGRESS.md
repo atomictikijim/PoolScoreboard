@@ -338,6 +338,27 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-12-09 — The Help window's footer is looked at, at both sizes
+
+- The footer's version line was guarded by reading it back, which says what it says and nothing about where it sits: a
+  line cut off below the page, or pushed under the Close button, passes that fact. `HelpWindowShots` is the sixth shot
+  class and the picture of it — the real window drawn at the 920×720 it opens and at the 660×320 floor, the two PNGs a
+  run leaves in `%TEMP%\PoolScoreboard\help-shots` (or under `HELP_SHOT_DIR`), the folder's name joining the other
+  local renders in `.gitignore` so a copy left in the repository is never committed.
+- Each picture is taken only after the footer line has been found by its automation id, read back as `Version …`, and
+  its box found with a height and inside the window — so a picture of a window whose binding did not resolve, or whose
+  line is drawn off the page, is refused rather than saved. The box rather than `IsVisible`: an element of a window
+  shown off the desktop is not something a visibility flag should be trusted for. The two must also differ in width and
+  in height, because a render that ignored the size asked for would describe one size twice and look right.
+- The footer was handed to the test's own thread to assert on at first, which throws — a `TextBlock` belongs to the
+  thread that made it. The text and the visibility are now read inside the render, on the window's thread, and the fact
+  gets strings. It builds clean and reads the same two pictures either way; the fault was in the guard, not the window.
+- Proved: the floor picture is the narrower and the shorter of the two, and both show `Version 0.53.78` beside Close at
+  the bottom. Two lines broken in turn, each restored and checked: the footer collapsed in the markup fails with
+  "help-opening.png gives the footer line no height, so it is not on the page", and the height left unapplied in the
+  render fails with "the floor picture is 853 tall and the opening one 853, so the height it was asked for was not
+  applied". Full suite: 720 tests, 0 failures, 0 warnings. 0.53.78.
+
 ### 2026-12-09 — The app says which build it is, and the page says what changed
 
 - A bug report could not name the build it came from: nothing in the app read the version, so "which one is running?"
