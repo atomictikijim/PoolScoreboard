@@ -392,6 +392,7 @@
             <Grid Visibility="{Binding GameInitialized, Converter={StaticResource BoolToVisibilityConverter}}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="20" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
@@ -475,8 +476,20 @@
                     <Button Grid.Column="2" Content="{Binding CurrentShooterButtonText}" Style="{StaticResource ActiveButtonStyle}" Command="{Binding ToggleCurrentShooterCommand}" Height="36" />
                 </Grid>
 
+                <!-- A relaunch puts the match in progress back on screen with nothing said. That is right after a crash
+                     and wrong the next morning, when the match on screen looks like one somebody just started: one line
+                     says where it came from — the hour it began, the only time the file records — and names the way out,
+                     RESET. A line rather than a dialog, because nothing here needs an answer, and it goes by itself when
+                     the match is reset. -->
+                <Border Grid.Row="1" BorderBrush="{StaticResource WarningBrush}" BorderThickness="1" CornerRadius="6"
+                        Padding="12,8" Margin="0,0,0,12"
+                        Visibility="{Binding ShowResumeNotice, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="{Binding ResumeNotice}" AutomationProperties.AutomationId="ResumeNoticeText"
+                               Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </Border>
+
                 <!-- Player panels -->
-                <Grid Grid.Row="2">
+                <Grid Grid.Row="3">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="20" />
@@ -567,7 +580,7 @@
                 </Grid>
 
                 <!-- Shared ball display: 8-ball center / 9-10 ball numeric row -->
-                <StackPanel Grid.Row="3" HorizontalAlignment="Center">
+                <StackPanel Grid.Row="4" HorizontalAlignment="Center">
                     <ItemsControl ItemsSource="{Binding EightBallItems}" ItemTemplate="{StaticResource BallItemTemplate}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -586,11 +599,11 @@
                 </StackPanel>
 
                 <!-- Overlay element show/hide toggles (same panel as the setup screen's) -->
-                <ContentControl Grid.Row="5" HorizontalAlignment="Left"
+                <ContentControl Grid.Row="6" HorizontalAlignment="Left"
                                 Content="{Binding}" ContentTemplate="{StaticResource OverlayVisibilityTogglesTemplate}" />
 
                 <!-- New rack / reset match controls -->
-                <StackPanel Grid.Row="7" Orientation="Horizontal" HorizontalAlignment="Right">
+                <StackPanel Grid.Row="8" Orientation="Horizontal" HorizontalAlignment="Right">
                     <!-- Filing a match is the operator's decision: a win on its own writes nothing, so this button
                          appears with the winner banner and goes again when the match is reset or a new one starts. -->
                     <TextBlock Text="Saved to history" Foreground="{StaticResource AccentBrush}" FontSize="12"

@@ -198,6 +198,12 @@
                             two, since they're anchored to it.
                         </TextBlock>
                         <TextBlock Style="{StaticResource HelpBulletStyle}">
+                            • <Bold>Resumed match</Bold> — if the app closed mid-match, the next launch puts that
+                            match back and a line at the top of Live View says when it started, for example
+                            <Bold>Resumed the match from 21:14 — RESET to start fresh.</Bold> The line goes away when
+                            you press RESET MATCH; a match you started yourself in this session never shows one.
+                        </TextBlock>
+                        <TextBlock Style="{StaticResource HelpBulletStyle}">
                             • <Bold>NEW RACK</Bold> clears all pocketed-ball markers for a fresh rack without
                             touching the score. <Bold>RESET MATCH</Bold> ends the match, clears the scores, undo
                             history and pocketed balls, and returns you to the Match Setup screen — your player

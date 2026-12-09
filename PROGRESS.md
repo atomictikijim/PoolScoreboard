@@ -132,6 +132,10 @@ loses. What the earlier list finished is in the Change Log, not repeated here.
 8. **A resume banner instead of a silent resume.** A relaunch restores the match in progress with no prompt, which is
    right after a crash and confusing eight hours later. A line on the live view ("Resumed a match from 21:14 — RESET to
    start fresh") fixes it without a modal.
+   *Done 2026-12-09: one line at the top of the live view, `Resumed the match from 21:14 — RESET to start fresh.` (or
+   `from an earlier session` when the file records no start), raised once when a window is built over a match that was
+   already running and cleared by the state RESET leaves behind. A point does not clear it — it is a note, not a
+   prompt.*
 9. **Configurable global chords.** `Ctrl+Shift` was chosen so AltGr keeps typing `@` and `€`, and the recorded price is
    that another program's own `Ctrl+Shift+letter` shortcut scores a point mid-match. A per-action chord, saved in the
    profile, removes that without touching the AltGr rule; the chord table is already one file.
@@ -322,6 +326,29 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - Keyboard shortcut keys (Q/P/A/Space/N) are a first pass, not confirmed with the developer.
 
 ## Change Log
+
+### 2026-12-09 — A resumed match says so
+
+- Item 8. A relaunch puts the match in progress back on screen with nothing said. After a crash that is right — the
+  scores are where the stream left them and nothing needs answering. Eight hours later it is not: the live view looks
+  like a match somebody just started, with no sign that last night's is still on it, and the only clue is a score the
+  operator has to remember.
+- One line at the top of the live view now says it: `Resumed the match from 21:14 — RESET to start fresh.` The hour is
+  `GameState.MatchStartedAt`, carried into `match.json` and back by the resume — the only time the file records, so a
+  match written before that field existed says `Resumed a match from an earlier session` rather than the moment it was
+  read. A line and not a dialog, inside the screen it is about: nothing here needs an answer, so nothing has to be
+  dismissed before a point is scored.
+- It is raised once, at the only moment a match can have come from a file: `App` resumes `match.json` before
+  `StartupUri` builds the window, so a match already running when that window's view model is constructed is one that
+  outlived the session. It clears on a state back at setup, which is the RESET the line names, and it survives the
+  points scored in the match it describes.
+- Proved: `ResumeNoticeTests` (6) — a resume at 21:14 showing its hour and the way out, a screen whose own START MATCH
+  began the match showing nothing, a file with no start named as an earlier session, RESET taking the line away, two
+  points leaving it up, and the real `MainWindow` drawing the line the view model holds and drawing none over a match
+  this session started. Three lines broken in turn, each reverted and byte-checked: the construction call removed (2
+  facts red), the clear on a setup state removed (1), and the no-start case given a time (1). The markup's visibility
+  binding pointed at another flag also fails the window fact, so the screen test is held to the binding rather than to
+  the words in the file. Full suite: 680 tests, 0 failures, 0 warnings. 0.53.72.
 
 ### 2026-12-09 — A backup of the look, the players and the season
 

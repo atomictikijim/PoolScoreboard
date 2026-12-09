@@ -276,6 +276,21 @@ public partial class GameViewModel : ObservableObject
     [ObservableProperty]
     private string? winnerAnnouncement;
 
+    /// <summary>
+    /// The one line that says a relaunch brought a match back from a file — "<c>Resumed the match from 21:14 — RESET to
+    /// start fresh.</c>" — and null when this session set its own match up. A resume is silent, which is right after a
+    /// crash and wrong eight hours later: without this, a match left on screen last night reads as one just started.
+    /// </summary>
+    [ObservableProperty]
+    private string? resumeNotice;
+
+    /// <summary>
+    /// Whether that line is on the live view. Its own flag rather than the text, because the sentence that clears it says
+    /// nothing about the words it was drawn with.
+    /// </summary>
+    [ObservableProperty]
+    private bool showResumeNotice;
+
     [ObservableProperty]
     private bool scoreBarVisible = true;
 
@@ -508,6 +523,12 @@ public partial class GameViewModel : ObservableObject
             ApplyGameState(restored);
         else
             RefreshBallLayout();
+
+        // Said once, at the only moment a match can have come from a file: App resumes it before this window is built,
+        // so a match already running here outlived the last session. Last of the startup reads, because the line is
+        // about the state the screen was just filled from rather than about anything a binding pushes back.
+        if (resumed)
+            AnnounceResume(restored);
 
         RefreshOverlayStatus();
         RefreshOverlayViewers();
@@ -1358,6 +1379,11 @@ public partial class GameViewModel : ObservableObject
         // resets or starts a new rack — a win no longer deactivates the match.
         GameInitialized = state.IsGameActive || state.Winner != null;
 
+        // The resume line is about the one match it was raised for, and RESET is the way out of it: a state back at
+        // setup is that press, or a match that ended another way, and the line goes with the match it described.
+        if (!state.IsGameActive)
+            ShowResumeNotice = false;
+
         HomeScore = state.Player1Score;
         AwayScore = state.Player2Score;
         HomeIsCurrentShooter = ReferenceEquals(state.CurrentShooter, state.Player1);
@@ -1403,6 +1429,20 @@ public partial class GameViewModel : ObservableObject
             !(HomeIsCurrentShooter ? state.HomeShotClockExtensionUsed : state.AwayShotClockExtensionUsed);
 
         RefreshBallLayout();
+    }
+
+    /// <summary>
+    /// Puts the resume line on the live view. It names the hour the match began, because that is the only time the file
+    /// records — a match with no start, one written before the field existed, is called an earlier session rather than
+    /// given a time it never had — and points at RESET, which is what an operator who meant to set up tonight's match
+    /// wants instead. Additive to the resumed screen rather than a box to dismiss: nothing here needs an answer.
+    /// </summary>
+    private void AnnounceResume(GameState resumed)
+    {
+        ResumeNotice = resumed.MatchStartedAt?.ToLocalTime() is { } startedAt
+            ? $"Resumed the match from {startedAt:HH:mm} — RESET to start fresh."
+            : "Resumed a match from an earlier session — RESET to start fresh.";
+        ShowResumeNotice = true;
     }
 
     private void SetupPlayers(GameState restored)

@@ -520,7 +520,13 @@ on the port the overlay was really served on rather than the default or a value 
   disposes it on exit.
   `GameViewModel` therefore takes the game type and Race-To mode from state — a resumed 8-ball match shows its
   groups — and fills the live view from the restored snapshot, since no event fires until the operator touches
-  something. An unreadable `match.json` is moved to `match.corrupt.json`; one written by another version is
+  something. A window launched over that match says where it came from, because a resume is otherwise silent: one
+  line at the top of the live view, `Resumed the match from 21:14 — RESET to start fresh.`, or `from an earlier
+  session` when the file holds no start. It is raised once at construction — a match already running when that
+  window is built can only have come from the file, since `App` resumes it before `StartupUri` makes the window — and
+  it clears with a state back at setup, which is the RESET it names. A point does not clear it: it is a note about
+  the match, not a prompt, so there is nothing to dismiss.
+  An unreadable `match.json` is moved to `match.corrupt.json`; one written by another version is
   left in place and ignored, until a save or a delete would remove it — the autosave writes a fresh snapshot, and
   the reset at setup clears the file, so both keep it as `match.newer.json` first (and write nothing when it cannot
   be kept). That store saves without reading first, so the keeping is what ends the refusal there rather than a
