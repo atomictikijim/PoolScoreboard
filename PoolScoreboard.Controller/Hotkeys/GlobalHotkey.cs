@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using PoolScoreboard.Controller.ViewModels;
+using PoolScoreboard.Core.Persistence;
 
 namespace PoolScoreboard.Controller.Hotkeys;
 
@@ -52,6 +53,48 @@ public static class GlobalHotkeys
 
     /// <summary>The one modifier set every chord uses, named once so the rule is stated in one place.</summary>
     public const ModifierKeys ChordModifiers = ModifierKeys.Control | ModifierKeys.Shift;
+
+    /// <summary>What one action runs on when the profile holds nothing usable for it.</summary>
+    public static GlobalHotkey DefaultFor(GlobalHotkeyAction action) =>
+        Default.First(hotkey => hotkey.Action == action);
+
+    /// <summary>
+    /// The chords to register: each action's saved chord where the profile holds one this build can use, and its own
+    /// default otherwise.
+    /// <para>
+    /// Nothing in the file can leave an action unreachable. A chord this build cannot parse, one for an action it no
+    /// longer has, and a chord another action already took all leave that one action on its default — a key the
+    /// operator changed and forgot about is a better failure than one that answers nothing. A hand-edited file is the
+    /// only way to reach the last of those, and Windows would refuse the second registration anyway.
+    /// </para>
+    /// </summary>
+    public static IReadOnlyList<GlobalHotkey> Chart(IEnumerable<HotkeyChord>? saved)
+    {
+        var entries = (saved ?? Enumerable.Empty<HotkeyChord>()).ToList();
+        var claimed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var chart = new List<GlobalHotkey>(Default.Count);
+
+        foreach (var fallback in Default)
+        {
+            var hotkey = fallback;
+
+            if (entries.FirstOrDefault(entry =>
+                    string.Equals(entry.Action, fallback.Action.ToString(), StringComparison.OrdinalIgnoreCase))
+                is { } entry
+                && HotkeyChordText.TryParse(entry.Chord, out var modifiers, out var key, out _))
+            {
+                hotkey = fallback with { Key = key, Modifiers = modifiers };
+            }
+
+            // The later of two actions on one chord goes back to its own default rather than being registered twice.
+            if (!claimed.Add(HotkeyChordText.Format(hotkey.Modifiers, hotkey.Key)))
+                hotkey = fallback;
+
+            chart.Add(hotkey);
+        }
+
+        return chart;
+    }
 
     /// <summary>
     /// The command a hotkey runs — the same one its key and its button run, so a chord can never do something the

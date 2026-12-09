@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using PoolScoreboard.Controller.Diagnostics;
+using PoolScoreboard.Controller.Hotkeys;
 using PoolScoreboard.Controller.Persistence;
 using PoolScoreboard.Controller.Startup;
 using PoolScoreboard.Core;
@@ -61,6 +62,13 @@ public partial class App : System.Windows.Application
     public OverlayHostSession OverlaySession { get; } = new();
 
     /// <summary>
+    /// The global chords in force: built from the profile read at startup, written by the CHORDS screen, registered by
+    /// the window and saved with the profile. Here rather than in the game state because nothing on the overlay reads a
+    /// keyboard — the same reason the overlay port lives beside it.
+    /// </summary>
+    internal HotkeyChordSettings HotkeyChords { get; private set; } = new();
+
+    /// <summary>
     /// Non-null only while this process is the one running Controller. A duplicate launch leaves it null,
     /// asks the running window to come forward and exits before touching any saved state.
     /// </summary>
@@ -114,8 +122,13 @@ public partial class App : System.Windows.Application
         // Named, because two of the steps are plain Actions: swapped positionally they still compile, and the result
         // would start the overlay before resuming the match it should be serving. The tests build their own wiring, so
         // nothing but these names holds this call site to its intent.
+        // Read once and handed on, so the chords the window registers and the profile it applies are the same read:
+        // a second read could land on a file the user just changed, and would clear the store's own refusal.
+        var loaded = _settingsStore.Load();
+        HotkeyChords = HotkeyChordSettings.FromProfile(loaded?.Profile);
+
         new StartupWiring(
-            loadProfile: _settingsStore.Load,
+            loadProfile: () => loaded,
             applyPort: profile => _overlayPortSettings.ApplySavedPort(profile),
             applyProfile: loaded => loaded.Profile.ApplyTo(
                 SharedGameManager, loaded.HomeIconDataUri, loaded.AwayIconDataUri),
@@ -150,6 +163,9 @@ public partial class App : System.Windows.Application
 
         // Not in the snapshot: the port belongs to the host, and the session is what knows which one is in use.
         _overlayPortSettings.RecordPortInUse(profile);
+
+        // The chords are the window's, for the same reason: nothing in the snapshot holds a keyboard.
+        profile.Hotkeys = HotkeyChords.ToProfile();
 
         _settingsStore.TrySave(profile, state.Player1.EndCapIcon, state.Player2.EndCapIcon);
     }

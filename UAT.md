@@ -288,6 +288,20 @@ shooter flipped and then put back by the undo, a clock started and then given it
 again, a new rack leaving the Clock waiting. Step 5 does nothing at all, because the chords are released at setup. Step 6 types normally: only
 Ctrl+Shift+letter is taken, never a bare letter, the spacebar, or anything AltGr types.
 
+### SC-21 — A chord moved because another program uses it
+
+*Precondition:* a match running, OBS in front, and a program on the machine whose own `Ctrl+Shift+Q` shortcut does
+something visible — a browser's reopened tab, for instance.
+
+1. At Match Setup, click **CHORDS**, and pick **Ctrl** and then **Z** for **Home point**.
+2. With the Controller in front, press `Ctrl+Z`, then press `Ctrl+Shift+Q`.
+3. Close the app and reopen it, start a match, and press `Ctrl+Z` with OBS focused.
+4. Back on **CHORDS**, put **Away point** on the chord **Home point** holds.
+
+*Expected:* step 1 saves as it is made — the row reads `Ctrl+Z` and the status line says so. Step 2 gives Home one
+point, and the chord it used to be on does nothing. Step 3 still answers on the new chord, because it was saved in the
+profile. Step 4 is refused in the status line, naming both rows and the chord, and neither chord changes.
+
 ### SC-17 — Undo takes back more than a point
 
 *Precondition:* a match running, the live view in front, nothing scored yet.

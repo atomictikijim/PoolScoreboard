@@ -139,6 +139,9 @@ loses. What the earlier list finished is in the Change Log, not repeated here.
 9. **Configurable global chords.** `Ctrl+Shift` was chosen so AltGr keeps typing `@` and `€`, and the recorded price is
    that another program's own `Ctrl+Shift+letter` shortcut scores a point mid-match. A per-action chord, saved in the
    profile, removes that without touching the AltGr rule; the chord table is already one file.
+   *Done 2026-12-09: **CHORDS** beside LOOK on Match Setup — one row per action with the chord it is on and two pickers
+   (Ctrl+Shift or Ctrl, then A-Z or Space), saved in the profile as text and registered the moment it changes. The rules
+   stay the parser's, not the screen's: no Alt, no Windows key, Ctrl in every chord, and no two actions on one chord.*
 10. **The cue-ball page's stale cue.** The scoreboard dims and says `SIGNAL LOST`; the cue-ball page keeps its last frame
     and says nothing, because its payload carries no look settings. Pure parity.
 11. **Surface the build version, and generate release notes.** Nothing in the app says which build it is — no version in
@@ -326,6 +329,37 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - Keyboard shortcut keys (Q/P/A/Space/N) are a first pass, not confirmed with the developer.
 
 ## Change Log
+
+### 2026-12-09 — The global chords are the operator's to move
+
+- Item 9. `Ctrl+Shift` was picked for the shortcuts that work while OBS has the focus because it takes no character from
+  anyone — AltGr is Ctrl+Alt on a non-US layout, so an Alt chord would type the `@` and `€` it makes. The price was
+  recorded with the choice: `Ctrl+Shift+letter` is also a real shortcut in other programs, and one pressed mid-match
+  scored a point here instead. Moving a chord was the only fix that keeps the AltGr rule.
+- **CHORDS** beside **LOOK** on Match Setup opens a screen with one row per action: what it does, the chord it is on, a
+  modifier picker and a key picker — `Ctrl+Shift` or `Ctrl`, then A to Z or Space. A change applies as it is made, so a
+  chord another program owns can be moved in the middle of a match rather than between two of them, and the status line
+  says so, or names the two rows that share a chord, because Windows would hold only the first registration and the
+  second action would answer nothing at all.
+- The rules are the parser's, not the screen's (`Hotkeys/HotkeyChordText`), so this screen cannot undo the reasons the
+  chords were formed that way: no Alt, no Windows key, Ctrl in every chord, and a letter or Space at the end.
+- The chord is saved in the profile (`Core/Persistence/HotkeyChord`: an action name and text like `Ctrl+Shift+Q`), in the
+  same file and by the same save that already writes the overlay port — neither is in the game-state snapshot — and read
+  back by `GlobalHotkeys.Chart`, which leaves an action whose saved chord it cannot parse, or which another action
+  already took, on its default: nothing in the file can leave a shortcut answering nothing. `HotkeyChordSettings` is the
+  one object holding the chords in force; the window registers from it and swaps a chord over as it changes, taking the
+  old one back first because the action's id is already registered, and `App` writes it into the profile it saves.
+- Proved: `HotkeyChordTests` (23) over the text and the rules — four spellings reading back as one chord, ten refused
+  forms from `Ctrl+Alt+Q` to `Ctrl+F1`, the refusal of Alt naming AltGr, a saved chord replacing one action and leaving
+  the rest, five unusable entries leaving their actions on defaults, two actions on one chord, a profile with none, the
+  screen's own duplicate refusal naming both rows and the chord, the profile text, a round trip through `settings.json`,
+  and a chord changed mid-match registered with the old one taken back; `HotkeysWindowTests` (4) over the screen — every
+  action's row showing the chord it is really on, a new key moving the chord and saving it, a row moved onto another
+  row's chord refused with nothing changed, and RESET putting all eight back. Five lines broken in turn, each reverted
+  and byte-checked: the Ctrl rule removed (the refused forms go red), Alt's reason dropped (the AltGr fact), a saved
+  chord kept that another action already took (the chart fact), the screen accepting two rows on one chord (the window
+  fact), and a changed chord leaving the old one registered (the mid-match fact). Full suite: 707 tests, 0 failures, 0
+  warnings. 0.53.73.
 
 ### 2026-12-09 — A resumed match says so
 

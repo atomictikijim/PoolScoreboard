@@ -202,11 +202,17 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="MATCH SETUP" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                    <!-- The chords an operator sets for this machine, beside the look for the same reason: both are
+                         the venue's settings rather than this match's. -->
+                    <Button Grid.Column="1" Content="CHORDS" Style="{StaticResource InactiveButtonStyle}"
+                            Command="{Binding ShowHotkeysCommand}" Padding="16,6" Margin="0,0,8,0"
+                            ToolTip="The keys that score a point while OBS has the focus, and what each one runs." />
                     <!-- The bar's colours, its light and its shape are one screen of their own: eleven colours and eight
                          controls in the middle of this one buried the four things a match is actually set up with. -->
-                    <Button Grid.Column="1" Content="LOOK" Style="{StaticResource InactiveButtonStyle}"
+                    <Button Grid.Column="2" Content="LOOK" Style="{StaticResource InactiveButtonStyle}"
                             Command="{Binding ShowLookCommand}" Padding="16,6"
                             ToolTip="The score bar's colours, light and shape — everything about how it looks on the overlay." />
                 </Grid>

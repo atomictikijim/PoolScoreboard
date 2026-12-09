@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PoolScoreboard.Controller.Hotkeys;
 using PoolScoreboard.Controller.Persistence;
 using PoolScoreboard.Core;
 using PoolScoreboard.Core.Enums;
@@ -32,6 +33,12 @@ public partial class GameViewModel : ObservableObject
 
     private readonly GameManager _gameManager;
     private readonly Action? _persist;
+
+    /// <summary>
+    /// The global chords the CHORDS screen writes. The window passes the one <see cref="App"/> owns, so what the screen
+    /// changes is what the session registers and what the next save writes; a test gets its own.
+    /// </summary>
+    private readonly HotkeyChordSettings _hotkeyChords;
     private readonly IOverlaySession? _overlaySession;
     private readonly PlayerRosterStore _rosterStore;
 
@@ -435,10 +442,12 @@ public partial class GameViewModel : ObservableObject
         Window? owner,
         MatchHistoryStore? historyStore = null,
         Func<DateTimeOffset>? clock = null,
-        SetupPresetStore? presetStore = null)
+        SetupPresetStore? presetStore = null,
+        HotkeyChordSettings? hotkeyChords = null)
     {
         _gameManager = gameManager;
         _persist = persist;
+        _hotkeyChords = hotkeyChords ?? new HotkeyChordSettings();
         _overlaySession = overlaySession;
         _rosterStore = rosterStore;
         _historyStore = historyStore ?? new MatchHistoryStore();
@@ -1115,6 +1124,15 @@ public partial class GameViewModel : ObservableObject
     /// </summary>
     [RelayCommand]
     private void ShowLook() => new LookWindow { Owner = _owner, DataContext = this }.ShowDialog();
+
+    /// <summary>
+    /// The global chords on a screen of their own. Handed this screen's persist callback so a change is saved at once,
+    /// and the holder the window registers from so it is in use before the screen closes.
+    /// </summary>
+    [RelayCommand]
+    private void ShowHotkeys() =>
+        new HotkeysWindow { Owner = _owner, DataContext = new HotkeyChordsViewModel(_hotkeyChords, _persist) }
+            .ShowDialog();
 
     /// <summary>
     /// Starts or restarts the shot clock the overlay counts down. The operator presses it as each player settles

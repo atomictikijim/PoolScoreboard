@@ -467,6 +467,20 @@ running the app. `OverlayHostRunner.Start` returns null when the host cannot bin
   a failed registration, is logged through `Trace`, and simply does nothing; the window's own keys are unchanged, and
   `GlobalHotkeyTests` holds a drift guard that reads `case Key.X:` out of `MainWindow.xaml.cs`, so a window shortcut
   added without its global twin fails the build.
+  The chords are the operator's, which is the answer to that recorded price: **CHORDS** beside **LOOK** on Match Setup
+  opens `HotkeysWindow`, one row per action with the chord it is on, a modifier picker (`Ctrl+Shift` or `Ctrl`) and a key
+  picker (A-Z, Space). A change reaches the session and `settings.json` as it is made, so a chord another program owns
+  can be moved in the middle of a match rather than between two of them. The rules that made `Ctrl+Shift` safe belong to
+  the parser, not the screen (`Hotkeys/HotkeyChordText`): no Alt, no Windows key, Ctrl in every chord, and a letter or
+  Space at the end — so the screen cannot undo the AltGr reason the chords exist in the form they do. Two actions on one
+  chord are refused by name, because Windows would hold only the first registration and the second action would answer
+  nothing. `HotkeyChordSettings` is the one object holding the chords in force: `App` builds it from the profile it reads
+  once at startup, `MainWindow` registers from it and re-registers on a change (the old chord goes back before the new
+  one is taken, since an action's id is already registered), and `App` writes it back into the profile it saves, the way
+  it does the port. A saved chord is `Core/Persistence/HotkeyChord` — an action name and text like `Ctrl+Shift+Q` — and
+  `GlobalHotkeys.Chart` turns a profile into the chart to register: a chord this build cannot parse, one for an action
+  it no longer has, or one another action already took leaves that action on its default, so nothing in the file can
+  leave a shortcut answering nothing.
 - Only one Controller runs per desktop session (`SingleInstanceGuard`): a named mutex elects the first process,
   and a second launch sets a named event so the running window comes to the front, logs that it is exiting and
   shuts down before restoring or saving the profile — a duplicate must never write defaults over the running

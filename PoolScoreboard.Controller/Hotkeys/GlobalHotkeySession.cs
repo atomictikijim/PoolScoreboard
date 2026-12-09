@@ -24,10 +24,29 @@ internal sealed class GlobalHotkeySession : IDisposable
     private readonly IHotkeyRegistration _registration;
     private readonly List<GlobalHotkey> _registered = new();
 
+    private IReadOnlyList<GlobalHotkey> _chords;
     private IntPtr _window;
     private bool _active;
 
-    public GlobalHotkeySession(IHotkeyRegistration registration) => _registration = registration;
+    /// <param name="chords">
+    /// What to register. The defaults unless the operator's profile says otherwise, since a saved chord is only worth
+    /// having if this is what it reaches.
+    /// </param>
+    public GlobalHotkeySession(IHotkeyRegistration registration, IReadOnlyList<GlobalHotkey>? chords = null)
+    {
+        _registration = registration;
+        _chords = chords ?? GlobalHotkeys.Default;
+    }
+
+    /// <summary>
+    /// The chords to register from now on. The ones it no longer holds are taken back first: a chord changed mid-match
+    /// keeps its action's id, and Windows refuses a second registration on an id the window already holds.
+    /// </summary>
+    public void SetChords(IReadOnlyList<GlobalHotkey> chords)
+    {
+        _chords = chords;
+        Sync();
+    }
 
     /// <summary>What Windows will report to this window at the moment, so what a key can reach is never a guess.</summary>
     public IReadOnlyList<GlobalHotkey> Registered => _registered;
@@ -65,21 +84,21 @@ internal sealed class GlobalHotkeySession : IDisposable
 
     private void Sync()
     {
-        if (_active && _window != IntPtr.Zero)
-        {
-            foreach (var hotkey in GlobalHotkeys.Default)
-            {
-                if (!_registered.Contains(hotkey) && _registration.TryRegister(_window, hotkey))
-                    _registered.Add(hotkey);
-            }
-
-            return;
-        }
+        var wanted = _active && _window != IntPtr.Zero ? _chords : Array.Empty<GlobalHotkey>();
 
         foreach (var hotkey in _registered.ToArray())
         {
+            if (wanted.Contains(hotkey))
+                continue;
+
             _registration.Unregister(_window, hotkey);
             _registered.Remove(hotkey);
+        }
+
+        foreach (var hotkey in wanted)
+        {
+            if (!_registered.Contains(hotkey) && _registration.TryRegister(_window, hotkey))
+                _registered.Add(hotkey);
         }
     }
 }

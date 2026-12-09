@@ -250,6 +250,13 @@
                             reset; if another program already owns one of them, that chord does nothing and the
                             controller log says which.
                         </TextBlock>
+                        <TextBlock Style="{StaticResource HelpBodyStyle}" Margin="0,4,0,0">
+                            <Bold>CHORDS</Bold> on Match Setup moves any of them, which is the way out when a program
+                            of yours already uses one: pick <Bold>Ctrl+Shift</Bold> or <Bold>Ctrl</Bold> and a key, and
+                            the new chord is in use at once and saved. Alt and the Windows key are never offered — Alt
+                            is what AltGr types the extra characters with on a non-US keyboard, so a chord must not take
+                            those from other programs. RESET TO DEFAULTS puts every chord back.
+                        </TextBlock>
                     </StackPanel>
 
                     <!-- ================= OBS ================= -->

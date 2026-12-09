@@ -19,12 +19,19 @@ public partial class MainWindow : Window
     /// </summary>
     private readonly GlobalHotkeySession _hotkeys;
 
+    /// <summary>
+    /// The chords in force, which the CHORDS screen writes and the profile is saved with. The session above registers
+    /// whatever this holds, so a chord changed mid-match works without a restart.
+    /// </summary>
+    private readonly HotkeyChordSettings _chords;
+
     private IntPtr _window;
 
     public MainWindow()
     {
         var app = (App)Application.Current;
-        _hotkeys = new GlobalHotkeySession(new Win32HotkeyRegistration());
+        _chords = app.HotkeyChords;
+        _hotkeys = new GlobalHotkeySession(new Win32HotkeyRegistration(), _chords.Chords);
         // The window supplies itself and its dispatcher, so the view model never reads Application.Current.
         _viewModel = Initialise(new GameViewModel(
             app.SharedGameManager,
@@ -33,7 +40,8 @@ public partial class MainWindow : Window
             new PlayerRosterStore(),
             Dispatcher,
             this,
-            presetStore: new SetupPresetStore()));
+            presetStore: new SetupPresetStore(),
+            hotkeyChords: _chords));
     }
 
     /// <summary>
@@ -44,9 +52,11 @@ public partial class MainWindow : Window
     /// Where the chords go. A test passes one that registers nothing: a real registration would take the machine's
     /// Ctrl+Shift chords from whoever is using it, which is the whole reason this is a parameter.
     /// </param>
-    internal MainWindow(GameViewModel viewModel, IHotkeyRegistration registration)
+    /// <param name="chords">The chords in force, or the defaults when a test has no profile to start from.</param>
+    internal MainWindow(GameViewModel viewModel, IHotkeyRegistration registration, HotkeyChordSettings? chords = null)
     {
-        _hotkeys = new GlobalHotkeySession(registration);
+        _chords = chords ?? new HotkeyChordSettings();
+        _hotkeys = new GlobalHotkeySession(registration, _chords.Chords);
         _viewModel = Initialise(viewModel);
     }
 
@@ -66,12 +76,17 @@ public partial class MainWindow : Window
         // A match starting registers the chords, a reset takes them back.
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
 
+        // And a chord changed on the CHORDS screen swaps over as it is made: the old one goes back to Windows and the
+        // new one is registered, since the reason an operator moves a chord is to keep using it during the stream.
+        _chords.Changed += OnChordsChanged;
+
         // Remember both sides on the way out, so a match that was set up but never started still
         // leaves its players in the roster.
         Closed += (_, _) =>
         {
             viewModel.RememberPlayers();
             HwndSource.FromHwnd(_window)?.RemoveHook(OnWindowMessage);
+            _chords.Changed -= OnChordsChanged;
             _hotkeys.Dispose();
         };
 
@@ -97,6 +112,8 @@ public partial class MainWindow : Window
         if (e.PropertyName == nameof(GameViewModel.GameInitialized))
             _hotkeys.SetActive(_viewModel.GameInitialized);
     }
+
+    private void OnChordsChanged(object? sender, EventArgs e) => _hotkeys.SetChords(_chords.Chords);
 
     /// <summary>
     /// A global chord arrived, whatever had focus. It runs the command its key runs, and only while a match is on: the

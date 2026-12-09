@@ -43,6 +43,13 @@ public class OperatorProfile
     /// </summary>
     public int OverlayPort { get; set; } = DefaultOverlayPort;
 
+    /// <summary>
+    /// The chord each global shortcut runs on — the operator's answer to another program owning Ctrl+Shift+P and
+    /// scoring a point mid-match because of it. Not in the snapshot, for the reason the port is not: whoever registers
+    /// the chords fills this in before the profile is saved, and reading it back is that same owner's job.
+    /// </summary>
+    public List<HotkeyChord> Hotkeys { get; set; } = new();
+
     /// <summary>Whether a port is one the overlay can be bound to without elevation.</summary>
     public static bool IsUsablePort(int port) => port is >= MinOverlayPort and <= MaxOverlayPort;
 
