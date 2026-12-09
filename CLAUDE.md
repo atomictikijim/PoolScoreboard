@@ -396,6 +396,9 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   picker is an action, not an indicator: a save leaves it unpicked, because a name already selected cannot be
   picked again and that pick is how saved values are put back. `presets.json` holds up to 50, one entry per name
   ignoring case; a repeated name replaces, a blank one cannot be saved, and the file goes through `DurableFile`.
+  A file written by another version is left in place and ignored until a save would replace it, which keeps it as
+  `presets.newer.json` first — the same rule `history.json` and `match.json` follow, because an empty library is
+  what a refused read returns and what the next save would write.
 - Live view: score +/- per player, current-shooter toggle with a CALL EXTENSION button beside it, ball-group
   assignment buttons (8-ball only) or ball display (9/10-ball), new-rack/reset-match controls. The shared OVERLAY
   row (on both screens) ends with a **Shot Clock: Time / Line** button that swaps the countdown's drawing; it is a
@@ -504,7 +507,10 @@ on the port the overlay was really served on rather than the default or a value 
   `GameViewModel` therefore takes the game type and Race-To mode from state — a resumed 8-ball match shows its
   groups — and fills the live view from the restored snapshot, since no event fires until the operator touches
   something. An unreadable `match.json` is moved to `match.corrupt.json`; one written by another version is
-  left in place and ignored.
+  left in place and ignored, until a save or a delete would remove it — the autosave writes a fresh snapshot, and
+  the reset at setup clears the file, so both keep it as `match.newer.json` first (and write nothing when it cannot
+  be kept). That store saves without reading first, so the keeping is what ends the refusal there rather than a
+  later read.
 - `Persistence/MatchHistoryStore` owns `history.json`, and nothing files into it automatically: a finished match
   is recorded when the operator presses **SAVE TO HISTORY**, which appears on the live view with the winner banner
   and goes again on RESET MATCH, so what belongs in the history is a decision rather than a side effect. The record
@@ -1046,7 +1052,9 @@ around: a full
 `/Assembly;component/` form; and a window's bindings resolve only once its tree is loaded, so the test shows the
 window at (-20000, -20000) rather than merely constructing it. `MatchStateStoreTests` pins what a save leaves behind: the
 published file opens with no sharing, is exactly the serialized length, parses back with every ball, and leaves no
-`.tmp` behind — the state a power cut has to find. The `Flush(flushToDisk: true)` call itself is not observable from
+`.tmp` behind — the state a power cut has to find — and that a file from another version is kept as
+`match.newer.json` by both the save and the delete that would otherwise remove it. `SetupPresetStoreTests` holds
+`presets.json` to the same guard. The `Flush(flushToDisk: true)` call itself is not observable from
 a test, so losing power is still an argument rather than a measurement, unlike a killed process, which was checked
 live. `MatchArchiveTests` pins the archive call: a finished match is
   recorded with both sides' names, teams, own targets, scores and winner; a match still in progress or back at

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.Json;
 using PoolScoreboard.Controller.Persistence;
 using PoolScoreboard.Core.Enums;
 using PoolScoreboard.Core.Models;
@@ -111,7 +112,78 @@ public sealed class SetupPresetStoreTests : IDisposable
         Assert.Empty(store.Load().Presets);
         Assert.True(File.Exists(path));
         Assert.False(File.Exists(store.CorruptPresetsPath));
+        Assert.False(File.Exists(store.NewerPresetsPath));
     }
+
+    /// <summary>
+    /// A refused file reads as an empty library, and an empty library is what the next save writes — so the file that
+    /// was refused has to be kept, or the first preset saved after a downgrade deletes every venue it held.
+    /// </summary>
+    [Fact]
+    public void APresetFileFromAnotherVersionIsKeptBeforeASaveOverwritesIt()
+    {
+        WriteFutureLibrary();
+
+        Assert.NotNull(NewStore().TryUpsert(HouseA()));
+
+        var store = NewStore();
+        var kept = ReadLibrary(store.NewerPresetsPath);
+        Assert.Equal(PresetLibrary.Version + 1, kept.FileVersion);
+        Assert.Equal(new[] { "From a newer build" }, kept.Names());
+
+        Assert.Equal(new[] { "House A" }, store.Load().Names());
+    }
+
+    /// <summary>
+    /// The refusal ends with the save that kept the file: the next save reads a library this build wrote, and a
+    /// refusal left standing would move this build's own file onto the preserved copy.
+    /// </summary>
+    [Fact]
+    public void TheKeptPresetsAreLeftAloneByTheSaveAfterIt()
+    {
+        WriteFutureLibrary();
+
+        var store = NewStore();
+        Assert.NotNull(store.TryUpsert(HouseA()));
+
+        var second = HouseA();
+        second.Name = "House B";
+        Assert.NotNull(store.TryUpsert(second));
+
+        Assert.Equal(PresetLibrary.Version + 1, ReadLibrary(store.NewerPresetsPath).FileVersion);
+        Assert.Equal(2, store.Load().Presets.Count);
+    }
+
+    /// <summary>
+    /// A refused library that cannot be moved aside is not written over either: nothing is stored, and the file stays
+    /// as the newer build left it. A folder where the preserved copy would go makes the move fail — a file held open
+    /// would fail the write as well and pass without the guard.
+    /// </summary>
+    [Fact]
+    public void NothingIsSavedWhenTheRefusedPresetsCannotBeKept()
+    {
+        WriteFutureLibrary();
+        Directory.CreateDirectory(NewStore().NewerPresetsPath);
+
+        var store = NewStore();
+        Assert.Null(store.TryUpsert(HouseA()));
+
+        var still = ReadLibrary(store.PresetsPath);
+        Assert.Equal(PresetLibrary.Version + 1, still.FileVersion);
+        Assert.Equal(new[] { "From a newer build" }, still.Names());
+    }
+
+    /// <summary>A library as the next build would write it: one venue this build must neither read nor overwrite.</summary>
+    private void WriteFutureLibrary()
+    {
+        Directory.CreateDirectory(_root);
+        File.WriteAllText(
+            Path.Combine(_root, "presets.json"),
+            $"{{ \"fileVersion\": {PresetLibrary.Version + 1}, \"presets\": [ {{ \"name\": \"From a newer build\" }} ] }}");
+    }
+
+    private static PresetLibrary ReadLibrary(string path) =>
+        JsonSerializer.Deserialize<PresetLibrary>(File.ReadAllText(path), PersistenceJson.Options)!;
 
     public void Dispose()
     {

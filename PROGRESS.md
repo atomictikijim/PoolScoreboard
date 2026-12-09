@@ -320,6 +320,27 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-12-09 — The saved match and the saved venues are kept too
+
+- 0.53.67 gave `history.json` the guard and named the files it had not reached. `match.json` and `presets.json` had
+  the same fault: `Load` hands back nothing, or an empty library, for a file from another version, and the next write
+  replaces it — so a downgrade cost the match in progress at the first autosave, and every saved venue at the first
+  preset saved. Both now remember the file they refused, and the write that would replace it keeps it first as
+  `match.newer.json` or `presets.newer.json`, writing nothing when it cannot be kept. One rule, one shape, and the
+  three files share it.
+- `match.json` needed a second door closed. The autosave **deletes** the snapshot whenever the state is back at
+  setup, which is the state a refused match leaves the app in, so the file would have been deleted before any save
+  ran; `Delete` now keeps it aside instead. That store also writes without reading first — the debounce timer and
+  `OnExit` call `TrySave` directly — so the keeping is what ends the refusal there rather than a later read, and
+  that is why it is one line of proof in `TrySave_KeepsTheFutureMatchOnce_SoALaterSaveLeavesItAlone`.
+- Proved: five facts over `match.json` — kept before the save, kept once so the next save leaves it alone, nothing
+  written when it cannot be kept, kept instead of deleted, and a read of a file this build can use ending the
+  refusal — and three over `presets.json`, the same first three. Each fails when its own line is broken, eight
+  mutations in all, each reverted and byte-checked: no refusal remembered (4 and 3 facts red), the keeping not
+  ending it (1 each), a save ignoring an unkeepable file (1 each), a delete removing a refused one (1), and a read
+  that does not end the refusal (1 each). The read-only facts also assert no `.newer.json` appears. Full suite: 638
+  tests, 0 failures, 0 warnings. 0.53.68.
+
 ### 2026-12-09 — A newer history is kept, not saved over
 
 - The trap 0.53.66's entry named and left alone: `MatchHistoryStore.Load` hands back an empty archive for a file it

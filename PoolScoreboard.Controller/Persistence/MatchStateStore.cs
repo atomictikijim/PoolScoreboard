@@ -20,6 +20,14 @@ internal sealed class MatchStateStore : IMatchSnapshotStore
     /// </summary>
     private readonly object _sync = new();
 
+    /// <summary>
+    /// Set by <see cref="Load"/> when the snapshot it read was written by another version, and read by
+    /// <see cref="TrySave"/> and <see cref="Delete"/> so neither removes a file this build could not read. Unlike
+    /// the history, a save here does not follow a read — the autosave writes straight from its timer — so
+    /// <see cref="KeepRefusedMatch"/> ends the refusal itself.
+    /// </summary>
+    private bool _refusedNewerMatch;
+
     public MatchStateStore(string? rootFolder = null)
     {
         RootFolder = rootFolder ?? AppDataFolder.Root;
@@ -38,9 +46,22 @@ internal sealed class MatchStateStore : IMatchSnapshotStore
         Path.GetDirectoryName(MatchPath) ?? string.Empty,
         Path.GetFileNameWithoutExtension(MatchPath) + ".corrupt" + Path.GetExtension(MatchPath));
 
-    /// <summary>Returns null when no match was saved, or when the file can't be used.</summary>
+    /// <summary>
+    /// Where a snapshot written by another version is kept when a save or a delete is about to remove it, so a build
+    /// that cannot resume a match is not the thing that ends it.
+    /// </summary>
+    public string NewerMatchPath => Path.Combine(
+        Path.GetDirectoryName(MatchPath) ?? string.Empty,
+        Path.GetFileNameWithoutExtension(MatchPath) + ".newer" + Path.GetExtension(MatchPath));
+
+    /// <summary>
+    /// Returns null when no match was saved, or when the file can't be used. A file refused for its version is
+    /// remembered, because the next save or delete of this build would otherwise write over it or remove it.
+    /// </summary>
     public ResumableMatch? Load()
     {
+        _refusedNewerMatch = false;
+
         try
         {
             if (!File.Exists(MatchPath))
@@ -54,9 +75,11 @@ internal sealed class MatchStateStore : IMatchSnapshotStore
             {
                 // Left where it is rather than moved aside: it may be a sound match written by a newer build,
                 // and this one can neither read it nor overwrite it with a snapshot it doesn't understand.
+                _refusedNewerMatch = true;
                 Trace.TraceWarning(
                     $"The saved match is version {match.FileVersion}; this build reads version " +
-                    $"{ResumableMatch.Version} and did not resume it.");
+                    $"{ResumableMatch.Version} and did not resume it. It will be kept as " +
+                    $"{Path.GetFileName(NewerMatchPath)} if this build saves or clears the match.");
                 return null;
             }
 
@@ -79,7 +102,8 @@ internal sealed class MatchStateStore : IMatchSnapshotStore
     /// <summary>
     /// Saves, but never throws: this runs from the debounce timer and again from <c>OnExit</c>, where a locked
     /// or full disk must not take the app down mid-match. Returns whether it wrote; a failure is logged,
-    /// because the previous snapshot staying in place is otherwise indistinguishable from a successful save.
+    /// because the previous snapshot staying in place is otherwise indistinguishable from a successful save. A
+    /// snapshot this build refused is kept first, and nothing is written when it cannot be kept.
     /// </summary>
     public bool TrySave(ResumableMatch match)
     {
@@ -88,6 +112,9 @@ internal sealed class MatchStateStore : IMatchSnapshotStore
             try
             {
                 Directory.CreateDirectory(RootFolder);
+
+                if (_refusedNewerMatch && !KeepRefusedMatch())
+                    return false;
 
                 // Write then move, flushed to the disk first (see DurableFile): a crash mid-save leaves the
                 // previous snapshot intact rather than a truncated file, and a power cut cannot publish a file
@@ -105,7 +132,9 @@ internal sealed class MatchStateStore : IMatchSnapshotStore
 
     /// <summary>
     /// Removes the snapshot when the state is back at setup, so a finished or reset match is not resumed on
-    /// the next launch. Safe when there is no file, and a failure only costs a stale resume, not a session.
+    /// the next launch. Safe when there is no file, and a failure only costs a stale resume, not a session. A
+    /// snapshot written by another version it refused to read is kept aside rather than deleted: a reset at setup
+    /// is not a reason to throw away a match a newer build saved.
     /// </summary>
     public void Delete()
     {
@@ -113,13 +142,46 @@ internal sealed class MatchStateStore : IMatchSnapshotStore
         {
             try
             {
-                if (File.Exists(MatchPath))
-                    File.Delete(MatchPath);
+                if (!File.Exists(MatchPath))
+                    return;
+
+                if (_refusedNewerMatch && !KeepRefusedMatch())
+                    return;
+
+                File.Delete(MatchPath);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
                 Trace.TraceWarning($"Could not delete the saved match: {exception.Message}");
             }
+        }
+    }
+
+    /// <summary>
+    /// Moves a snapshot this build refused for its version aside as <c>match.newer.json</c>, replacing an older
+    /// preserved copy, and ends the refusal. False when it cannot be moved, and the caller then writes and deletes
+    /// nothing: a match this build cannot resume is worth more than the one that would take its place.
+    /// </summary>
+    private bool KeepRefusedMatch()
+    {
+        try
+        {
+            if (!File.Exists(MatchPath))
+                return true;
+
+            File.Move(MatchPath, NewerMatchPath, overwrite: true);
+            _refusedNewerMatch = false;
+            Trace.TraceWarning(
+                $"The saved match was written by another version; it was kept as " +
+                $"{Path.GetFileName(NewerMatchPath)} before this build removed it.");
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Trace.TraceWarning(
+                $"Could not keep the saved match written by another version, so nothing was written: " +
+                exception.Message);
+            return false;
         }
     }
 
