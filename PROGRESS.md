@@ -358,7 +358,10 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   `ThePageAlsoCarriesGitHubsOwnNotes` reads the workflow's `gh release` calls — both of them, as calls rather than as
   text, so the flag is on the create and on nothing else. Three lines broken in turn, each reverted and byte-checked:
   the footer's binding, the version's cut, and the generated-notes flag. Full suite: 719 tests, 0 failures, 0 warnings.
-  0.53.77.
+- The call-reading guard needed one correction of its own, and CI is what found it: its pattern anchored each line's end
+  at `$`, which .NET matches only before a `\n` — so on a Windows checkout, where the `\r` still comes first, it found no
+  calls at all and reported the workflow as having none. The pattern now ends where the line ends, which reads the same
+  two calls out of a file saved either way. 0.53.77.
 
 ### 2026-12-09 — The cue-ball page says when its stream is dead
 

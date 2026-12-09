@@ -194,8 +194,10 @@ public sealed class ReleaseNotesTests : IDisposable
         var workflow = RepositorySources.TextAt(Workflow);
 
         // Every gh release call in the file, read as calls rather than as text, so the two comments that name the flag
-        // are not counted as two more of it.
-        var calls = Regex.Matches(workflow, @"(?m)^[ \t]*gh release (?:create|edit)[^\r\n]*$")
+        // are not counted as two more of it. The line ends where the line ends rather than at an anchored `$`: a
+        // Windows checkout has the `\r` still in front of its `\n`, and .NET's multiline `$` matches only before a
+        // `\n`, so an anchored pattern finds nothing at all on the runner and every call becomes zero calls.
+        var calls = Regex.Matches(workflow, @"(?m)^[ \t]*gh release (?:create|edit)[^\r\n]*")
             .Select(match => match.Value.Trim())
             .ToArray();
 
