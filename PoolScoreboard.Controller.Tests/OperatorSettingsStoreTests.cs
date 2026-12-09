@@ -21,6 +21,9 @@ public sealed class OperatorSettingsStoreTests : IDisposable
 
     private static readonly byte[] SvgBytes = Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>");
 
+    /// <summary>The artwork a file from another version names, distinct from anything this build writes.</summary>
+    private static readonly byte[] FuturePngBytes = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0xAA, 0xBB };
+
     private readonly string _root =
         Path.Combine(Path.GetTempPath(), "poolscoreboard-store-tests", Guid.NewGuid().ToString("n"));
 
@@ -29,6 +32,10 @@ public sealed class OperatorSettingsStoreTests : IDisposable
     private string IconsFolder => Path.Combine(_root, "icons");
 
     private string CorruptSettingsPath => Path.Combine(_root, "settings.corrupt.json");
+
+    private string NewerSettingsPath => Path.Combine(_root, "settings.newer.json");
+
+    private string NewerIconsFolder => Path.Combine(_root, "settings.newer.icons");
 
     private OperatorSettingsStore Store => new(_root);
 
@@ -83,6 +90,21 @@ public sealed class OperatorSettingsStoreTests : IDisposable
     private static string DataUri(string mime, byte[] bytes) => EndCapIconData.ToDataUri(mime, bytes);
 
     private JsonElement Json() => JsonDocument.Parse(File.ReadAllText(SettingsPath)).RootElement;
+
+    private static JsonElement Json(string path) => JsonDocument.Parse(File.ReadAllText(path)).RootElement;
+
+    private int Version(string path) => Json(path).GetProperty("version").GetInt32();
+
+    /// <summary>A settings file as the next build would write it: a profile, and artwork, this one must not rewrite.</summary>
+    private void WriteFutureSettings()
+    {
+        Directory.CreateDirectory(IconsFolder);
+        File.WriteAllBytes(Path.Combine(IconsFolder, "home.png"), FuturePngBytes);
+        File.WriteAllText(
+            SettingsPath,
+            "{\"version\":2,\"profile\":{\"homePlayer\":{\"name\":\"From a newer build\"}}," +
+            "\"homeIcon\":{\"file\":\"home.png\",\"mime\":\"image/png\"}}");
+    }
 
     private string[] IconFiles(string side) =>
         Directory.Exists(IconsFolder)
@@ -330,13 +352,115 @@ public sealed class OperatorSettingsStoreTests : IDisposable
         return File.ReadAllText(logPath);
     }
 
+    /// <summary>
+    /// A file this build will not use is kept rather than left for the next save to replace: a settings file with no
+    /// profile in it is one the app cannot apply, and saving over it would end the operator's setup silently.
+    /// </summary>
     [Fact]
-    public void Load_WithNoProfileInTheFile_ReturnsNull()
+    public void Load_WithNoProfileInTheFile_ReturnsNull_AndKeepsTheFileAside()
     {
         Directory.CreateDirectory(_root);
         File.WriteAllText(SettingsPath, "{\"version\":1}");
 
         Assert.Null(Store.Load());
+
+        Assert.False(File.Exists(SettingsPath));
+        Assert.Equal("{\"version\":1}", File.ReadAllText(CorruptSettingsPath));
+    }
+
+    /// <summary>
+    /// The file has carried a version since it was first written, and this build never read it: a settings file from a
+    /// newer build was read as though it were ours, and the next save rewrote it without whatever that build added.
+    /// It is now refused, and the save that follows keeps it instead of writing over it.
+    /// </summary>
+    [Fact]
+    public void SettingsFromAnotherVersionAreKeptBeforeASaveOverwritesThem()
+    {
+        WriteFutureSettings();
+        var store = Store;
+        Assert.Null(store.Load());
+
+        store.Save(Profile(), homeIconDataUri: null, awayIconDataUri: null);
+
+        Assert.Equal(2, Version(NewerSettingsPath));
+        Assert.Contains("From a newer build", File.ReadAllText(NewerSettingsPath));
+        Assert.Equal(1, Version(SettingsPath));
+        Assert.Equal("Alice", store.Load()!.Profile.HomePlayer.Name);
+    }
+
+    /// <summary>
+    /// A save here does not follow a read, so the keeping has to end the refusal: a second save would otherwise move
+    /// this build's own settings onto the preserved copy.
+    /// </summary>
+    [Fact]
+    public void TheKeptSettingsAreLeftAloneByTheSaveAfterIt()
+    {
+        WriteFutureSettings();
+        var store = Store;
+        Assert.Null(store.Load());
+
+        store.Save(Profile(), homeIconDataUri: null, awayIconDataUri: null);
+        var second = Profile();
+        second.HomePlayer.Name = "Carol";
+        store.Save(second, homeIconDataUri: null, awayIconDataUri: null);
+
+        Assert.Equal(2, Version(NewerSettingsPath));
+        Assert.Equal("Carol", store.Load()!.Profile.HomePlayer.Name);
+    }
+
+    /// <summary>
+    /// A refused file that cannot be kept is not written over either: the save reports failure and the newer settings
+    /// stay exactly where that build left them.
+    /// </summary>
+    [Fact]
+    public void NothingIsSavedWhenTheRefusedSettingsCannotBeKept()
+    {
+        WriteFutureSettings();
+        Directory.CreateDirectory(NewerSettingsPath);
+
+        var store = Store;
+        Assert.Null(store.Load());
+
+        var text = CaptureLog(() => Assert.False(store.TrySave(Profile(), homeIconDataUri: null, awayIconDataUri: null)));
+
+        Assert.Contains("Could not write the operator settings", text);
+        Assert.Equal(2, Version(SettingsPath));
+    }
+
+    /// <summary>
+    /// The kept file names its own artwork, and the next save writes <c>home.*</c> — so the icon has to be kept with it,
+    /// or the preserved settings point at this build's picture.
+    /// </summary>
+    [Fact]
+    public void TheKeptSettingsKeepTheirArtwork()
+    {
+        WriteFutureSettings();
+        var store = Store;
+        Assert.Null(store.Load());
+
+        store.Save(Profile(), DataUri("image/png", PngBytes), awayIconDataUri: null);
+
+        Assert.Equal(FuturePngBytes, File.ReadAllBytes(Path.Combine(NewerIconsFolder, "home.png")));
+        Assert.Equal(PngBytes, File.ReadAllBytes(Path.Combine(IconsFolder, "home.png")));
+    }
+
+    /// <summary>
+    /// A read that finds a file this build can use ends the refusal, so the next save writes over that file rather than
+    /// treating it as the one it could not read.
+    /// </summary>
+    [Fact]
+    public void Load_EndsTheRefusalWhenTheFileBecomesOneThisBuildCanRead()
+    {
+        WriteFutureSettings();
+        var store = Store;
+        Assert.Null(store.Load());
+
+        // The newer build replaced its own file with one this build understands.
+        File.WriteAllText(SettingsPath, "{\"version\":1,\"profile\":{\"homePlayer\":{\"name\":\"Alice\"}}}");
+        Assert.NotNull(store.Load());
+
+        store.Save(Profile(), homeIconDataUri: null, awayIconDataUri: null);
+        Assert.False(File.Exists(NewerSettingsPath));
     }
 
     [Fact]

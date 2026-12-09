@@ -18,7 +18,17 @@ public sealed class PlayerRosterStore
     /// <summary>The folder, beside <c>roster.corrupt.json</c>, that keeps a rejected roster's artwork.</summary>
     private const string CorruptIconsFolderName = "roster.corrupt.icons";
 
+    /// <summary>The folder, beside <c>roster.newer.json</c>, that keeps the artwork of a roster this build refused.</summary>
+    private const string NewerIconsFolderName = "roster.newer.icons";
+
     private readonly string _iconsFolder;
+
+    /// <summary>
+    /// Set by <see cref="Load"/> when the roster it read was written by another version, and read by <see cref="Save"/> to
+    /// keep that file and its artwork before writing. A save does not follow a read, so <see cref="KeepRefusedRoster"/>
+    /// ends the refusal itself.
+    /// </summary>
+    private bool _refusedNewerRoster;
 
     /// <summary>Icon metadata per entry id, the only icon state kept in memory; bytes are read on demand.</summary>
     private readonly Dictionary<string, PersistedIcon> _icons = new(StringComparer.Ordinal);
@@ -49,12 +59,31 @@ public sealed class PlayerRosterStore
         CorruptIconsFolderName);
 
     /// <summary>
+    /// Where a roster written by another version is kept when a save is about to replace it, so a build that cannot read
+    /// the saved players is not the thing that deletes them.
+    /// </summary>
+    public string NewerRosterPath => Path.Combine(
+        Path.GetDirectoryName(RosterPath) ?? string.Empty,
+        Path.GetFileNameWithoutExtension(RosterPath) + ".newer" + Path.GetExtension(RosterPath));
+
+    /// <summary>
+    /// Where that roster's artwork is kept, under its original names. Outside <c>icons\</c> on purpose: the next save
+    /// prunes anything there that no saved player references.
+    /// </summary>
+    public string NewerIconsFolder => Path.Combine(
+        Path.GetDirectoryName(RosterPath) ?? string.Empty,
+        NewerIconsFolderName);
+
+    /// <summary>
     /// Returns the saved players, most recently used first. A missing or unusable file yields an empty
-    /// roster rather than blocking startup, matching how the settings store behaves.
+    /// roster rather than blocking startup, matching how the settings store behaves. A file refused for its version is
+    /// remembered, because the next save would otherwise rewrite it in this build's shape; one that holds no player list
+    /// is kept aside like a file that cannot be parsed.
     /// </summary>
     public PlayerRoster Load()
     {
         _icons.Clear();
+        _refusedNewerRoster = false;
 
         try
         {
@@ -62,8 +91,30 @@ public sealed class PlayerRosterStore
                 return new PlayerRoster();
 
             var document = JsonSerializer.Deserialize<PersistedRoster>(File.ReadAllText(RosterPath), PersistenceJson.Options);
-            if (document?.Players == null)
+            if (document is null)
                 return new PlayerRoster();
+
+            if (document.Version != PersistedRoster.CurrentVersion)
+            {
+                // Left where it is: it may be a sound roster written by a newer build, and this one can neither read
+                // it nor overwrite it with a list that would drop what that build added.
+                _refusedNewerRoster = true;
+                Trace.TraceWarning(
+                    $"The player roster is version {document.Version}; this build reads version " +
+                    $"{PersistedRoster.CurrentVersion} and did not read it. It will be kept as " +
+                    $"{Path.GetFileName(NewerRosterPath)} if the roster is saved.");
+                return new PlayerRoster();
+            }
+
+            if (document.Players is null)
+            {
+                // A roster with nothing to list is one this build will not use, and the next save would replace it.
+                var kept = PreserveUnreadableFile();
+                Trace.TraceWarning(
+                    "The player roster holds no player list and was not used." +
+                    (kept ? $" The file was kept as {Path.GetFileName(CorruptRosterPath)} for recovery." : string.Empty));
+                return new PlayerRoster();
+            }
 
             var roster = new PlayerRoster();
             foreach (var stored in document.Players)
@@ -101,7 +152,7 @@ public sealed class PlayerRosterStore
             // the empty list the new roster: say so, and keep the file rather than let that save be the end
             // of it.
             var preserved = PreserveUnreadableFile();
-            var artwork = preserved && PreserveIconFiles();
+            var artwork = preserved && PreserveIconFiles(CorruptIconsFolder);
             Trace.TraceWarning(
                 $"Could not read the player roster: {exception.Message}" +
                 (preserved ? $" The file was kept as {Path.GetFileName(CorruptRosterPath)} for recovery." : string.Empty) +
@@ -113,6 +164,12 @@ public sealed class PlayerRosterStore
 
     public void Save(PlayerRoster roster)
     {
+        // A roster this build refused is kept, with its artwork, before any of this — the pruning below would otherwise
+        // delete the files it names. Nothing is written when it cannot be kept.
+        if (_refusedNewerRoster && !KeepRefusedRoster())
+            throw new IOException(
+                $"The roster written by another version could not be kept as {Path.GetFileName(NewerRosterPath)}.");
+
         Directory.CreateDirectory(_iconsFolder);
         var known = roster.Players.Select(player => player.Id).ToHashSet(StringComparer.Ordinal);
 
@@ -187,13 +244,41 @@ public sealed class PlayerRosterStore
     }
 
     /// <summary>
-    /// Moves the rejected roster's artwork out of <c>icons\</c> into <see cref="CorruptIconsFolder"/>, keeping
+    /// Moves a roster this build refused for its version aside as <c>roster.newer.json</c>, with its artwork under
+    /// <see cref="NewerIconsFolder"/>, replacing an older preserved copy, and ends the refusal. False when the file cannot
+    /// be moved, and the caller then writes nothing.
+    /// </summary>
+    private bool KeepRefusedRoster()
+    {
+        try
+        {
+            if (File.Exists(RosterPath))
+                File.Move(RosterPath, NewerRosterPath, overwrite: true);
+
+            PreserveIconFiles(NewerIconsFolder);
+            _refusedNewerRoster = false;
+            Trace.TraceWarning(
+                $"The player roster was written by another version; it was kept as " +
+                $"{Path.GetFileName(NewerRosterPath)} before this build saved over it.");
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Trace.TraceWarning(
+                $"Could not keep the player roster written by another version, so nothing was saved: " +
+                exception.Message);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Moves the rejected roster's artwork out of <c>icons\</c> into <paramref name="targetFolder"/>, keeping
     /// the file names the preserved JSON refers to. Without this the next save, running against the empty
     /// roster, prunes every <c>roster-*</c> file and the preserved entries point at artwork that is gone.
     /// Each file is moved independently: one that cannot be moved stays for the usual pruning instead of
     /// aborting the rest. Returns whether anything was moved.
     /// </summary>
-    private bool PreserveIconFiles()
+    private bool PreserveIconFiles(string targetFolder)
     {
         var moved = false;
 
@@ -206,13 +291,13 @@ public sealed class PlayerRosterStore
             if (files.Length == 0)
                 return false;
 
-            Directory.CreateDirectory(CorruptIconsFolder);
+            Directory.CreateDirectory(targetFolder);
 
             foreach (var file in files)
             {
                 try
                 {
-                    File.Move(file, Path.Combine(CorruptIconsFolder, Path.GetFileName(file)), overwrite: true);
+                    File.Move(file, Path.Combine(targetFolder, Path.GetFileName(file)), overwrite: true);
                     moved = true;
                 }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -316,6 +401,15 @@ public sealed class PlayerRosterStore
 
     private sealed class PersistedRoster
     {
+        /// <summary>
+        /// The shape this build writes. A file without the number is read as this version, which is what every roster
+        /// written before the number existed is; a newer one is refused rather than read and rewritten without what it
+        /// added.
+        /// </summary>
+        public const int CurrentVersion = 1;
+
+        public int Version { get; set; } = CurrentVersion;
+
         public List<PersistedRosterEntry>? Players { get; set; } = new();
     }
 

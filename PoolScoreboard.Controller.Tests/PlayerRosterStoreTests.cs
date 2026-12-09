@@ -28,6 +28,13 @@ public sealed class PlayerRosterStoreTests : IDisposable
 
     private string CorruptIconsFolder => Path.Combine(_root, "roster.corrupt.icons");
 
+    private string NewerRosterPath => Path.Combine(_root, "roster.newer.json");
+
+    private string NewerIconsFolder => Path.Combine(_root, "roster.newer.icons");
+
+    /// <summary>The artwork a file from another version names, distinct from anything this build writes.</summary>
+    private static readonly byte[] FuturePngBytes = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0xCC, 0xDD };
+
     private PlayerRosterStore Store => new(_root);
 
     public void Dispose()
@@ -60,6 +67,29 @@ public sealed class PlayerRosterStoreTests : IDisposable
         var store = Store;
         store.Load();
         return store.LoadIcon(entryId);
+    }
+
+    private static System.Text.Json.JsonElement Json(string path) =>
+        JsonDocument.Parse(File.ReadAllText(path)).RootElement;
+
+    private static int Version(string path) => Json(path).GetProperty("version").GetInt32();
+
+    /// <summary>A roster as the next build would write it: one player and their artwork, which this one must not rewrite.</summary>
+    private void WriteFutureRoster()
+    {
+        Directory.CreateDirectory(IconsFolder);
+        File.WriteAllBytes(Path.Combine(IconsFolder, "roster-z.png"), FuturePngBytes);
+        File.WriteAllText(
+            RosterPath,
+            """
+            {
+              "version": 2,
+              "players": [
+                { "id": "z", "name": "From a newer build", "teamName": "", "raceToTarget": 5,
+                  "icon": { "file": "roster-z.png", "mime": "image/png" } }
+              ]
+            }
+            """);
     }
 
     private string[] IconFiles() =>
@@ -227,6 +257,120 @@ public sealed class PlayerRosterStoreTests : IDisposable
         var roster = reloaded.Load();
         Assert.Null(reloaded.LoadIcon("a"));
         Assert.Equal("Alice", roster.Players[0].Name);
+    }
+
+    /// <summary>
+    /// A roster from a newer build used to be read as though it were ours — the file carried no version this build
+    /// looked at — and the next save rewrote it in this build's shape. It is now refused, and the save keeps it.
+    /// </summary>
+    [Fact]
+    public void ARosterFromAnotherVersionIsKeptBeforeASaveOverwritesIt()
+    {
+        WriteFutureRoster();
+        var store = Store;
+        Assert.Empty(store.Load().Players);
+
+        store.Save(Roster(("a", "Alice", "", 7)));
+
+        Assert.Equal(2, Version(NewerRosterPath));
+        Assert.Contains("From a newer build", File.ReadAllText(NewerRosterPath));
+        Assert.Equal(1, Version(RosterPath));
+        Assert.Equal(new[] { "Alice" }, store.Load().Players.Select(player => player.Name));
+    }
+
+    /// <summary>
+    /// A save here does not follow a read, so the keeping has to end the refusal: a second save would otherwise move
+    /// this build's own roster onto the preserved copy.
+    /// </summary>
+    [Fact]
+    public void TheKeptRosterIsLeftAloneByTheSaveAfterIt()
+    {
+        WriteFutureRoster();
+        var store = Store;
+        Assert.Empty(store.Load().Players);
+
+        store.Save(Roster(("a", "Alice", "", 7)));
+        store.Save(Roster(("b", "Bob", "", 5)));
+
+        Assert.Equal(2, Version(NewerRosterPath));
+        Assert.Equal(new[] { "Bob" }, store.Load().Players.Select(player => player.Name));
+    }
+
+    /// <summary>
+    /// A refused roster that cannot be kept is not written over either: the save reports failure and the newer file
+    /// stays where that build left it.
+    /// </summary>
+    [Fact]
+    public void NothingIsSavedWhenTheRefusedRosterCannotBeKept()
+    {
+        WriteFutureRoster();
+        Directory.CreateDirectory(NewerRosterPath);
+
+        var store = Store;
+        Assert.Empty(store.Load().Players);
+
+        var listener = new CapturingTraceListener();
+        Trace.Listeners.Add(listener);
+        try
+        {
+            Assert.False(store.TrySave(Roster(("a", "Alice", "", 7))));
+        }
+        finally
+        {
+            Trace.Listeners.Remove(listener);
+        }
+
+        Assert.Contains(listener.Messages, message => message.Contains("Could not write the player roster"));
+        Assert.Equal(2, Version(RosterPath));
+    }
+
+    /// <summary>
+    /// The kept file names its own artwork, and the next save prunes every <c>roster-*</c> file — so the artwork has to
+    /// be kept with it, or the preserved entries point at pictures that are gone.
+    /// </summary>
+    [Fact]
+    public void TheKeptRosterKeepsItsArtwork()
+    {
+        WriteFutureRoster();
+        var store = Store;
+        Assert.Empty(store.Load().Players);
+
+        store.Save(Roster(("a", "Alice", "", 7)));
+
+        Assert.Equal(FuturePngBytes, File.ReadAllBytes(Path.Combine(NewerIconsFolder, "roster-z.png")));
+        Assert.Empty(IconFiles());
+    }
+
+    /// <summary>
+    /// A read that finds a file this build can use ends the refusal, so the next save writes over that file rather than
+    /// treating it as the one it could not read.
+    /// </summary>
+    [Fact]
+    public void Load_EndsTheRefusalWhenTheFileBecomesOneThisBuildCanRead()
+    {
+        WriteFutureRoster();
+        var store = Store;
+        Assert.Empty(store.Load().Players);
+
+        // The newer build replaced its own file with one this build understands.
+        File.WriteAllText(RosterPath, "{\"version\":1,\"players\":[{\"id\":\"a\",\"name\":\"Alice\"}]}");
+        Assert.Single(store.Load().Players);
+
+        store.Save(Roster(("a", "Alice", "", 7)));
+        Assert.False(File.Exists(NewerRosterPath));
+    }
+
+    /// <summary>A file this build will not use is kept rather than left for the next save to replace.</summary>
+    [Fact]
+    public void Load_ARosterWithNoPlayerListIsKeptAside()
+    {
+        Directory.CreateDirectory(_root);
+        File.WriteAllText(RosterPath, "{\"version\":1,\"players\":null}");
+
+        Assert.Empty(Store.Load().Players);
+
+        Assert.False(File.Exists(RosterPath));
+        Assert.Equal("{\"version\":1,\"players\":null}", File.ReadAllText(CorruptRosterPath));
     }
 
     [Fact]

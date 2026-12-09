@@ -569,11 +569,19 @@ on the port the overlay was really served on rather than the default or a value 
   `TaskScheduler.UnobservedTaskException` — is written to that log with its type, message, stack and inner
   exceptions (`Diagnostics/UnhandledExceptionLog`), and left unhandled so the app still fails the same way.
   A `settings.json` or `roster.json` that cannot be read or written logs a "Could not read/write …" warning and
-  falls back to defaults instead of failing silently. A file that cannot be read is moved to
-  `settings.corrupt.json`/`roster.corrupt.json` (replacing an older rejected copy) before falling back, so the
-  next save cannot overwrite the only copy of the operator's setup. A rejected roster's icon files move into
-  `roster.corrupt.icons\` at the same time, keeping the artwork the preserved entries refer to.
-- `Persistence/PlayerRosterStore` does the same for `roster.json` and one icon file per saved player.
+  falls back to defaults instead of failing silently. A file that cannot be read, or that this build will not use
+  (no `profile`, no `players`), is moved to `settings.corrupt.json`/`roster.corrupt.json` (replacing an older
+  rejected copy) before falling back, so the next save cannot overwrite the only copy of the operator's setup. A
+  rejected roster's icon files move into `roster.corrupt.icons\` at the same time, keeping the artwork the
+  preserved entries refer to.
+  Both files also carry a version now — `settings.json` has written `version: 1` since it was first written and
+  nothing read it, and `roster.json` had none — so a file from a newer build is refused rather than read
+  as though it were this build's and then rewritten without the fields that build added. The save that follows
+  keeps it as `settings.newer.json`/`roster.newer.json`, with the artwork it names under
+  `settings.newer.icons\`/`roster.newer.icons\`, and writes nothing when it cannot be kept. Those two stores save
+  without reading first, so the keeping ends the refusal itself rather than a later read.
+- `Persistence/PlayerRosterStore` does the same for `roster.json` and one icon file per saved player, its version
+  check and `roster.newer.json` keep included.
   `GameViewModel` remembers both sides when a match starts and when the window closes, and each side's
   "Saved Player" dropdown fills name, team, Race-To and icon from a roster entry.
   The file the operator picks becomes that icon through `ViewModels/EndCapIconFile` — the mime type read from the

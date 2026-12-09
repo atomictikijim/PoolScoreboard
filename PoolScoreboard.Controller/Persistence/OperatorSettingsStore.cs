@@ -14,7 +14,21 @@ internal sealed class OperatorSettingsStore
 {
     private const string IconsFolderName = "icons";
 
+    /// <summary>
+    /// The shape of <c>settings.json</c>. The file has carried this number since it was first written; this build is
+    /// the first to read it, so a file from a newer one is refused instead of being read as though it were ours and
+    /// then rewritten without the fields that build added.
+    /// </summary>
+    private const int Version = 1;
+
     private readonly string _iconsFolder;
+
+    /// <summary>
+    /// Set by <see cref="Load"/> when the file it read was written by another version, and read by <see cref="Save"/> to
+    /// keep that file and its artwork before writing. The save does not follow a read — the debounce timer writes
+    /// straight through — so <see cref="KeepRefusedSettings"/> ends the refusal itself.
+    /// </summary>
+    private bool _refusedNewerSettings;
 
     public OperatorSettingsStore(string? rootFolder = null)
     {
@@ -35,19 +49,62 @@ internal sealed class OperatorSettingsStore
         Path.GetDirectoryName(SettingsPath) ?? string.Empty,
         Path.GetFileNameWithoutExtension(SettingsPath) + ".corrupt" + Path.GetExtension(SettingsPath));
 
+    /// <summary>
+    /// Where settings written by another version are kept when a save is about to replace them, so a build that cannot
+    /// read the operator's setup is not the thing that deletes it.
+    /// </summary>
+    public string NewerSettingsPath => Path.Combine(
+        Path.GetDirectoryName(SettingsPath) ?? string.Empty,
+        Path.GetFileNameWithoutExtension(SettingsPath) + ".newer" + Path.GetExtension(SettingsPath));
+
+    /// <summary>
+    /// Where the artwork a refused settings file names is kept, under the names it refers to. Outside <c>icons\</c> on
+    /// purpose: the next save writes <c>home.*</c> and <c>away.*</c> there and would otherwise replace it.
+    /// </summary>
+    public string NewerIconsFolder => Path.Combine(
+        Path.GetDirectoryName(SettingsPath) ?? string.Empty,
+        Path.GetFileNameWithoutExtension(SettingsPath) + ".newer.icons");
+
     public sealed record LoadedProfile(OperatorProfile Profile, string? HomeIconDataUri, string? AwayIconDataUri);
 
-    /// <summary>Returns null when nothing has been saved yet, or when the file can't be used.</summary>
+    /// <summary>
+    /// Returns null when nothing has been saved yet, or when the file can't be used. A file refused for its version is
+    /// remembered, because the next save would otherwise rewrite it in this build's shape; one that holds no profile
+    /// is kept aside like a file that cannot be parsed.
+    /// </summary>
     public LoadedProfile? Load()
     {
+        _refusedNewerSettings = false;
+
         try
         {
             if (!File.Exists(SettingsPath))
                 return null;
 
             var settings = JsonSerializer.Deserialize<PersistedSettings>(File.ReadAllText(SettingsPath), PersistenceJson.Options);
-            if (settings?.Profile == null)
+            if (settings is null)
                 return null;
+
+            if (settings.Version != Version)
+            {
+                // Left where it is: it may be a sound profile written by a newer build, and this one can neither read
+                // it nor overwrite it with settings the operator never made.
+                _refusedNewerSettings = true;
+                Trace.TraceWarning(
+                    $"The operator settings are version {settings.Version}; this build reads version {Version} and did not " +
+                    $"read them. They will be kept as {Path.GetFileName(NewerSettingsPath)} if the app saves.");
+                return null;
+            }
+
+            if (settings.Profile is null)
+            {
+                // A file with nothing to apply is one this build will not use, and the next save would replace it.
+                var kept = PreserveUnreadableFile();
+                Trace.TraceWarning(
+                    "The operator settings hold no profile and were not used." +
+                    (kept ? $" The file was kept as {Path.GetFileName(CorruptSettingsPath)} for recovery." : string.Empty));
+                return null;
+            }
 
             return new LoadedProfile(
                 settings.Profile,
@@ -91,6 +148,72 @@ internal sealed class OperatorSettingsStore
     }
 
     /// <summary>
+    /// Moves settings this build refused for their version aside as <c>settings.newer.json</c>, with the artwork they
+    /// name under <see cref="NewerIconsFolder"/>, replacing an older preserved copy, and ends the refusal. False when the
+    /// file cannot be moved, and the caller then writes nothing.
+    /// </summary>
+    private bool KeepRefusedSettings()
+    {
+        try
+        {
+            if (File.Exists(SettingsPath))
+                File.Move(SettingsPath, NewerSettingsPath, overwrite: true);
+
+            KeepRefusedIcons();
+            _refusedNewerSettings = false;
+            Trace.TraceWarning(
+                $"The operator settings were written by another version; they were kept as " +
+                $"{Path.GetFileName(NewerSettingsPath)} before this build saved over them.");
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Trace.TraceWarning(
+                $"Could not keep the operator settings written by another version, so nothing was saved: " +
+                exception.Message);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Moves each side's artwork out of <c>icons\</c> into <see cref="NewerIconsFolder"/>, keeping the names the preserved
+    /// file refers to. Each file is moved independently: one that cannot be moved stays for the usual replacement
+    /// instead of aborting the rest.
+    /// </summary>
+    private void KeepRefusedIcons()
+    {
+        try
+        {
+            if (!Directory.Exists(_iconsFolder))
+                return;
+
+            var files = Directory.GetFiles(_iconsFolder, "home.*")
+                .Concat(Directory.GetFiles(_iconsFolder, "away.*"))
+                .ToArray();
+            if (files.Length == 0)
+                return;
+
+            Directory.CreateDirectory(NewerIconsFolder);
+
+            foreach (var file in files)
+            {
+                try
+                {
+                    File.Move(file, Path.Combine(NewerIconsFolder, Path.GetFileName(file)), overwrite: true);
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    // Left behind deliberately: still better than skipping the whole save over one file.
+                }
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // The icons folder itself could not be read; the settings file was still kept.
+        }
+    }
+
+    /// <summary>
     /// Saves, but never throws: this runs from the debounce timer, while the window is closing and again
     /// from <c>OnExit</c>, where a locked or full disk must not take the app down or skip the exit. Returns
     /// whether it wrote; a failure is logged, because the old file staying in place is otherwise
@@ -113,6 +236,12 @@ internal sealed class OperatorSettingsStore
     public void Save(OperatorProfile profile, string? homeIconDataUri, string? awayIconDataUri)
     {
         Directory.CreateDirectory(_iconsFolder);
+
+        // Settings this build refused are kept before anything is written over them or their artwork is replaced.
+        // Nothing is written when they cannot be kept: the operator's setup is worth more than this save.
+        if (_refusedNewerSettings && !KeepRefusedSettings())
+            throw new IOException(
+                $"The settings written by another version could not be kept as {Path.GetFileName(NewerSettingsPath)}.");
 
         var settings = new PersistedSettings
         {
@@ -199,7 +328,7 @@ internal sealed class OperatorSettingsStore
 
     private sealed class PersistedSettings
     {
-        public int Version { get; set; } = 1;
+        public int Version { get; set; } = OperatorSettingsStore.Version;
         public OperatorProfile? Profile { get; set; }
         public PersistedIcon? HomeIcon { get; set; }
         public PersistedIcon? AwayIcon { get; set; }

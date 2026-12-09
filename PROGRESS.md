@@ -320,6 +320,28 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-12-09 — The operator's own files are refused, not rewritten
+
+- The last two files checked for the keep-before-saving trap had a different fault: neither refused a file for its
+  version at all. `settings.json` has written `"version": 1` since it was first written and `Load` never read it, so a
+  profile from a newer build was read as though it were this build's and the next save rewrote it without whatever
+  that build added; `roster.json` had no version at all, so the same happened to the saved players.
+- Both now carry a version and refuse a file that names another one: `settings.json` reads the number it already wrote,
+  and `roster.json` gained `version` (a roster written before it reads as version 1, which is what it is). The refusal
+  is remembered, and the save that follows keeps the file as `settings.newer.json` or `roster.newer.json`, with the
+  artwork it names under `settings.newer.icons\` or `roster.newer.icons\` — the next save writes `home.*`, `away.*` and
+  prunes every `roster-*` file, so a kept JSON alone would point at this build's pictures. Nothing is written when the
+  file cannot be kept.
+- A file this build will not use for a reason other than its version — a settings file with no `profile`, a roster with
+  no player list — is now moved to `.corrupt.json` like an unparsable one, instead of being left for the next save to
+  replace. Both stores also save without reading first, so the keeping ends the refusal itself rather than a later read.
+- Proved: six facts over `settings.json` and six over `roster.json` — the kept file with its version and content, the
+  kept copy left alone by the save after it, nothing written when it cannot be kept, the artwork kept beside it, a read
+  of a usable file ending the refusal, and a file this build will not use being kept aside. Each fails when its own line
+  is broken, ten mutations in all, each reverted and byte-checked: no version refused (4 facts red on each store), the
+  keeping not ending it (1), a save ignoring an unkeepable file (1), a read that does not end it (1), and artwork left
+  behind (1). Full suite: 649 tests, 0 failures, 0 warnings. 0.53.69.
+
 ### 2026-12-09 — The saved match and the saved venues are kept too
 
 - 0.53.67 gave `history.json` the guard and named the files it had not reached. `match.json` and `presets.json` had
