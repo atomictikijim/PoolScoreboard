@@ -5,7 +5,7 @@ the top of each section.
 
 ## Current Status
 
-**Latest beta: `v0.53.78-beta` (2026-12-09).** The Change Log below is the record of each change, newest first; the
+**Latest beta: `v0.53.79-beta` (2026-12-09).** The Change Log below is the record of each change, newest first; the
 ranked follow-ups say what is next. Item 12 waits on a code-signing certificate, so item 13 is the next to take.
 
 **Scope reset (2026-08-13):** This project is being redirected away from its original
@@ -360,7 +360,11 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   says 360 and 346 with the same figures.
 - Both pictures were drawn again, at the 920×720 it opens and at the 660×360 floor: the version line is whole at the
   bottom left on Close's row in both, and the floor picture shows all four nav buttons. Full suite: 720 tests, 0
-  failures, 0 warnings. 0.53.79.
+  failures, 0 warnings.
+- Released as `v0.53.79-beta` on `5e87931`: master CI 48390785330 green, tag CI 48391148607 green, Release 48391148618
+  green with every step, including "Check the published downloads". `check-release-assets.ps1` passed — setup 153771217
+  bytes, zip 81905574 bytes, Controller stamped `0.53.79.0` — and the page marks the release as a prerelease and shows
+  the download paragraph, the report line, this entry and then GitHub's Full Changelog link. 0.53.79.
 
 ### 2026-12-09 — The Help window's footer is looked at, at both sizes
 
