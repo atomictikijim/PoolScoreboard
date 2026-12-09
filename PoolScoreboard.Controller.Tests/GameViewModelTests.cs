@@ -48,6 +48,47 @@ public sealed class GameViewModelTests : IDisposable
         Assert.Equal(9, viewModel.NumericRowBalls.Count);
     }
 
+    /// <summary>
+    /// An import writes its files and hands the look back; this is the half that reaches the screen. The overlay state
+    /// and the two setup fields have to show the restored names together — the fields keep their own copy of name,
+    /// team and Race-To — and the picker has to list the roster the import wrote rather than the one this screen
+    /// started with.
+    /// </summary>
+    [Fact]
+    public void AnImportedBackupReachesTheOverlayStateTheSetupFieldsAndThePlayerList()
+    {
+        var manager = new GameManager();
+        var viewModel = BuildViewModel(manager);
+        Assert.Empty(viewModel.SavedPlayers);
+
+        // What an import leaves behind: a roster file it wrote, and the look it handed back.
+        var roster = new PlayerRoster();
+        roster.Remember("Alice", "Team A", 7, "alice");
+        Assert.True(new PlayerRosterStore(_root).TrySave(roster));
+
+        var profile = new OperatorProfile
+        {
+            HomePlayer = new PlayerProfile { Name = "Restored Alice", TeamName = "Team X", RaceToTarget = 9 },
+            AwayPlayer = new PlayerProfile { Name = "Restored Bob", TeamName = "Team Y", RaceToTarget = 4 }
+        };
+
+        viewModel.ApplyRestoredBackup(new BackupRestore(profile, null, null, 1, 0));
+
+        var state = manager.GetStateSnapshot();
+        Assert.Equal("Restored Alice", state.Player1.Name);
+        Assert.Equal("Team X", state.Player1.TeamName);
+        Assert.Equal(9, state.Player1.RaceToTarget);
+        Assert.Equal("Restored Bob", state.Player2.Name);
+        Assert.Equal(4, state.Player2.RaceToTarget);
+
+        // The fields beside the overlay agree with it, which is what breaks if the players are not built again.
+        Assert.Equal("Restored Alice", viewModel.HomePlayer!.PlayerName);
+        Assert.Equal(9, viewModel.HomePlayer.RaceToTarget);
+        Assert.Equal("Restored Bob", viewModel.AwayPlayer!.PlayerName);
+
+        Assert.Contains(viewModel.SavedPlayers, option => option.DisplayName.Contains("Alice"));
+    }
+
     [Fact]
     public void ALeanSquaresTheEndsAndTakesTheRoundnessSliderAway()
     {

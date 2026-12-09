@@ -493,6 +493,20 @@ on the port the overlay was really served on rather than the default or a value 
   it into place — so a crash mid-save keeps the previous file, and a power cut cannot publish a half-written one.
   End-cap icon bytes go through the same helper (`WriteAllBytes`), so an icon a saved file names is either the
   previous image or the new one, never a truncated file left by a power cut.
+- **Export and import** are `Persistence/BackupStore` (one file, where the operator puts it, written through
+  `DurableFile`, refusing the same two ways the other stores do: a file that cannot be parsed is unreadable and one
+  another version wrote is refused rather than read as this build's shape) and `Persistence/BackupService`, which reads
+  or writes `settings.json`, `roster.json` and `history.json` through the stores that own them. The document is
+  `Core/Persistence/BackupBundle`: the profile, both sides' artwork and each saved player's icon inline as data URIs — a
+  backup that needed the icon files beside it would not be one file — cut to the caps of the files it came from. An
+  import replaces the look, because it is one choice, and merges the two lists: `PlayerRoster.Merge` adds only names the
+  roster does not hold, leaving the entry already here with the id its artwork is filed under, and `MatchArchive.Merge`
+  adds only matches it does not hold, by match id or — for a hand-made record with none — by time and both names, newest
+  first and under the 200 cap. That is what keeps the evening played since the export was taken. The window is
+  `BackupWindow`, opened from **Backup** on the top bar: the two file dialogs sit behind `IBackupFilePicker` so the
+  wiring is driven in a test, and the answer is a status line rather than a dialog box. `GameViewModel` applies what an
+  import put back when the window closes — the profile through `OperatorProfile.ApplyTo`, so the overlay shows it
+  without a relaunch, and the roster re-read, because saving the copy the screen was holding would undo the import.
 - `Persistence/MatchStateStore` is the file; `Persistence/MatchAutosave` is the wiring around it, kept out of
   `App` so its rules are testable. From `Restore()` on it watches `GameStateChanged` and only re-arms a pool timer,
   so a burst of points costs one small write 500 ms later (the event arrives inside `GameManager`'s lock, often from

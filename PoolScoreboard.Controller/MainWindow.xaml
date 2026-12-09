@@ -118,6 +118,7 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="POOLSCOREBOARD" FontSize="13" FontWeight="Bold"
                            Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
@@ -175,7 +176,14 @@
                         Command="{Binding ShowHistoryCommand}" Padding="16,6" Margin="0,0,8,0"
                         ToolTip="The recorded matches and each player's wins." />
 
-                <Button Grid.Column="6" Content="Help" Style="{StaticResource InactiveButtonStyle}"
+                <!-- One file out and one file in: the look, the saved players and the recorded matches all live in
+                     one folder on this machine, so a rebuild would otherwise take the season with it. -->
+                <Button Grid.Column="6" Content="Backup" Style="{StaticResource InactiveButtonStyle}"
+                        Command="{Binding ShowBackupCommand}" Padding="16,6" Margin="0,0,8,0"
+                        AutomationProperties.AutomationId="BackupButton"
+                        ToolTip="Export the look, the saved players and the whole history into one file, or put a backup back." />
+
+                <Button Grid.Column="7" Content="Help" Style="{StaticResource InactiveButtonStyle}"
                         Command="{Binding ShowHelpCommand}" Padding="16,6" />
             </Grid>
 

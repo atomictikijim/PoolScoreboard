@@ -97,6 +97,47 @@ public class MatchArchive
             .ToList();
     }
 
+    /// <summary>
+    /// Adds the matches a backup holds that this archive does not, and returns how many were added. A match is
+    /// already held when its id matches — a backup taken from this machine and imported back onto it adds nothing —
+    /// and a record with no id (hand-made, or written before ids existed) is recognised by its time and both names,
+    /// because that is the most a record without one can be asked to say about itself.
+    /// <para>
+    /// The list stays newest first and under the cap afterwards, so an import cannot make the file bigger than
+    /// playing would. A match this machine recorded after the export was taken is therefore kept, which is the point
+    /// of merging rather than replacing: the backup restores, it does not roll back the evening.
+    /// </para>
+    /// </summary>
+    public int Merge(IEnumerable<MatchRecord>? matches)
+    {
+        var added = 0;
+
+        foreach (var match in matches ?? Enumerable.Empty<MatchRecord>())
+        {
+            if (match is null || IsHeld(match))
+                continue;
+
+            Matches.Add(match);
+            added++;
+        }
+
+        if (added == 0)
+            return 0;
+
+        Matches = Matches.OrderByDescending(match => match.CompletedAt).ToList();
+        if (Matches.Count > MaxRecords)
+            Matches.RemoveRange(MaxRecords, Matches.Count - MaxRecords);
+
+        return added;
+    }
+
+    private bool IsHeld(MatchRecord match) =>
+        !string.IsNullOrEmpty(match.MatchId)
+            ? Matches.Any(held => string.Equals(held.MatchId, match.MatchId, StringComparison.Ordinal))
+            : Matches.Any(held => held.CompletedAt == match.CompletedAt
+                && string.Equals(held.HomeName, match.HomeName, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(held.AwayName, match.AwayName, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Whether this archive holds the match — what tells a match already saved from one that is not.</summary>
     public bool Contains(string? matchId) =>
         !string.IsNullOrEmpty(matchId) &&

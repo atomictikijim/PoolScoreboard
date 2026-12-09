@@ -80,4 +80,46 @@ public class PlayerRoster
         return entry;
     }
 
+    /// <summary>
+    /// Adds the saved players a backup holds that this roster does not, and returns how many were added. A name that
+    /// is already here is left as it is, id and artwork included, because that player's icon is the one this machine
+    /// has been showing; a name the import brings keeps its own id, which is the key its artwork travels under.
+    /// <para>
+    /// The imported order is kept at the front — a backup's list is most recently used first, like this one — and the
+    /// result is cut to the roster's cap. Merging rather than replacing is what keeps the players added since the
+    /// backup was taken.
+    /// </para>
+    /// </summary>
+    public int Merge(IEnumerable<RosterEntry>? players)
+    {
+        var arriving = new List<RosterEntry>();
+
+        foreach (var player in players ?? Enumerable.Empty<RosterEntry>())
+        {
+            var name = player?.Name?.Trim();
+            if (player is null || string.IsNullOrEmpty(name) || string.IsNullOrWhiteSpace(player.Id))
+                continue;
+
+            if (FindByName(name) is not null)
+                continue;
+
+            arriving.Add(new RosterEntry
+            {
+                Id = player.Id,
+                Name = name,
+                TeamName = player.TeamName?.Trim() ?? string.Empty,
+                RaceToTarget = player.RaceToTarget
+            });
+        }
+
+        if (arriving.Count == 0)
+            return 0;
+
+        Players.InsertRange(0, arriving);
+
+        while (Players.Count > MaxEntries)
+            Players.RemoveAt(Players.Count - 1);
+
+        return arriving.Count;
+    }
 }

@@ -1245,6 +1245,62 @@ public partial class GameViewModel : ObservableObject
         new RecordsWindow(_historyStore) { Owner = _owner }.ShowDialog();
     }
 
+    /// <summary>
+    /// One file out and one file in, beside History and Records: the look, the saved players with their artwork and
+    /// the recorded matches all live in one folder on this machine, so a rebuild would otherwise take the season with
+    /// it. The window does the writing; what it put back is applied here, when it closes.
+    /// </summary>
+    [RelayCommand]
+    private void ShowBackup()
+    {
+        var window = new BackupWindow(
+            new BackupService(),
+            new BackupFilePicker(),
+            () =>
+            {
+                // The live look rather than the last debounced save: a colour changed a moment ago is part of what
+                // the operator is looking at and expects the file to hold.
+                var state = _gameManager.GetStateSnapshot();
+                return new BackupLook(
+                    OperatorProfile.Capture(state),
+                    state.Player1.EndCapIcon,
+                    state.Player2.EndCapIcon);
+            })
+        { Owner = _owner };
+
+        window.ShowDialog();
+
+        if (window.Restored is { } restored)
+            ApplyRestoredBackup(restored);
+    }
+
+    /// <summary>
+    /// Puts an imported backup on screen: the look goes through <see cref="GameManager"/> the way a saved profile does,
+    /// so the overlay and both screens show it without a relaunch, and the player list is re-read because the import
+    /// wrote a roster behind the one this screen was holding — saving the old copy would undo it.
+    /// </summary>
+    internal void ApplyRestoredBackup(BackupRestore restored)
+    {
+        if (restored.Profile is { } profile)
+        {
+            profile.ApplyTo(_gameManager, restored.HomeIcon, restored.AwayIcon);
+
+            // The setup screen's two player fields keep their own copies of name, team and Race-To, so they are built
+            // again from the state the import just wrote: without this the overlay shows the restored names and the
+            // screen beside it the old ones until something else rebuilds them.
+            SetupPlayers(_gameManager.GetStateSnapshot());
+            _persist?.Invoke();
+        }
+
+        var roster = _rosterStore.Load();
+        _roster.Players.Clear();
+        _roster.Players.AddRange(roster.Players);
+        RefreshSavedPlayers();
+
+        // An imported history can hold this match, or none of it, so the save button's answer is taken again.
+        RefreshSavedMatch(_gameManager.GetStateSnapshot(), reread: true);
+    }
+
     private void OnGameStateChanged(object? sender, GameStateChangedEventArgs e)
     {
         // State changes can be raised from a Kestrel thread — the HTTP control API the Stream Deck

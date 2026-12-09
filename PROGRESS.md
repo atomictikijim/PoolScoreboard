@@ -126,6 +126,9 @@ loses. What the earlier list finished is in the Change Log, not repeated here.
 7. **Export and import for the profile and history.** Settings, roster, icons and results all live in one `%AppData%`
    folder on one machine; a rebuild loses the season, and there is no export, filter or bulk clear. JSON out and in is
    the cheapest defence against a loss no test can undo.
+   *Done 2026-12-09: **Backup** on the top bar — Export writes one file holding the look, the saved players with their
+   artwork and the whole archive; Import puts the look back and merges the players and matches the folder does not
+   already hold. Refused like the other files: not a backup, another version, nothing to restore.*
 8. **A resume banner instead of a silent resume.** A relaunch restores the match in progress with no prompt, which is
    right after a crash and confusing eight hours later. A line on the live view ("Resumed a match from 21:14 — RESET to
    start fresh") fixes it without a modal.
@@ -319,6 +322,43 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - Keyboard shortcut keys (Q/P/A/Space/N) are a first pass, not confirmed with the developer.
 
 ## Change Log
+
+### 2026-12-09 — A backup of the look, the players and the season
+
+- Item 7. Everything the operator builds up — the look, the saved players with their artwork, the recorded matches —
+  lives in one `%AppData%` folder on one machine, and nothing wrote it out or read it back. A rebuild lost the season,
+  and the only copy was the folder itself.
+- **Backup** on the top bar opens one window with two buttons and a status line. **Export** writes one file where the
+  operator puts it: `poolscoreboard-backup-2026-12-09.json` offered as the name, the document's own version number, the
+  look, both sides' end-cap artwork and every saved player's icon inline as data URIs — a backup that needed the icon
+  files beside it would not be one file — and the whole archive, each list cut to the cap of the file it came from
+  (200 matches, 100 players). **Import** reads one back.
+- An import replaces the look, because it is one choice, and **merges** the two lists, because the evening played since
+  the export was taken is still this machine's: `PlayerRoster.Merge` adds only names the roster does not hold and leaves
+  the entry already here with the id its artwork is filed under, and `MatchArchive.Merge` adds only matches it does not
+  hold — by match id, or by time and both names when a record has none — newest first and under the 200 cap. So the
+  same file imported twice adds nothing the second time.
+- The file is written through `DurableFile` like everything else, so a crash mid-export leaves no half season on the
+  disk, and reading refuses the two ways the other stores do: a file that is not a backup says so and writes nothing, and
+  one from another version is refused with both version numbers and nothing written over it. A file with no look, no
+  players and no matches is its own answer rather than a successful import of nothing. The folder is untouched by a
+  refusal — no `settings.json`, `roster.json` or `history.json` appears.
+- Applying what an import put back belongs to the window's caller, because the window can reach the files but not the
+  game state: `GameViewModel` puts the profile through `OperatorProfile.ApplyTo` when the window closes, so the overlay
+  shows the restored look without a relaunch, and re-reads the roster, because saving the copy the screen was holding
+  would undo the import.
+- Proved: `BackupBundleTests` (6) over what a backup holds, its two caps, what it reads back as a roster and an archive,
+  the empty bundle and the summary sentence; `BackupMergeTests` (8) over the two merge rules — a match added once by id
+  or by time and names, newest first, cut at the cap, zero for nothing; a player added at the front in the import's order,
+  the entry already here left untouched, blanks dropped; `BackupServiceTests` (7) over a whole round trip into a fresh
+  folder — the port, the names, both icons, the player's artwork and the match read back through fresh stores — an import
+  onto a folder holding a later match and the same player, the same file twice, and the two refusals plus the file name
+  the dialog offers; `BackupWindowTests` (2) driving both buttons on the real window through a fake dialog; and one fact
+  in `GameViewModelTests` for the half an import cannot reach — the restored names on the overlay state, in the two setup
+  fields beside it and in the player picker. Five lines broken in turn, each reverted and byte-checked: the archive merge
+  adding a match twice (3 facts red), the roster merge ignoring a name it already holds (4), a backup from another version
+  accepted (1), an export keeping every player past the roster cap (1), and the restored players not being built again
+  (1, with the screen keeping the old names beside the new ones). Full suite: 674 tests, 0 failures, 0 warnings. 0.53.71.
 
 ### 2026-12-09 — One test holds the rule in all five files
 

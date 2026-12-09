@@ -1,0 +1,56 @@
+<!--
+    The two buttons are a fixed row: the paragraph above them wraps and the status line below them grows, so nothing is
+    spilled at any width. The floor keeps the status line and Close on the window — the line is what says whether the
+    file went out or came in, and a window dragged to its status row alone would show the buttons and hide the answer.
+-->
+<Window x:Class="PoolScoreboard.Controller.BackupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PoolScoreboard Backup"
+        Width="620"
+        Height="340"
+        MinHeight="300"
+        Background="{StaticResource BackgroundBrush}"
+        WindowStartupLocation="CenterOwner">
+    <Border Padding="20">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Text="BACKUP" FontSize="20" FontWeight="Bold"
+                       Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,12" />
+
+            <!-- Says what the file holds and what an import does with it, because "import" could mean either put back
+                 or merge, and the difference is the matches played since the export was taken. -->
+            <TextBlock Grid.Row="1" TextWrapping="Wrap"
+                       Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,16"
+                       Text="One file holds the look, the saved players with their artwork, and the recorded matches. Export it before a rebuild, then import it on the new install: importing puts the look back as it was and adds the players and matches the folder does not already hold, so a season played since the export is kept." />
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,16">
+                <Button x:Name="ExportButton" Content="Export..." Click="Export_Click" Padding="18,8" Margin="0,0,12,0"
+                        AutomationProperties.AutomationId="ExportBackupButton"
+                        Style="{StaticResource InactiveButtonStyle}"
+                        ToolTip="Write the look, the saved players and every recorded match into one file." />
+                <Button x:Name="ImportButton" Content="Import..." Click="Import_Click" Padding="18,8"
+                        AutomationProperties.AutomationId="ImportBackupButton"
+                        Style="{StaticResource InactiveButtonStyle}"
+                        ToolTip="Put a backup back: replace the look, and add the players and matches this folder does not hold." />
+            </StackPanel>
+
+            <!-- The status line replaces a dialog, the way the preset row's does: what happened, in a sentence. -->
+            <TextBlock Grid.Row="3" x:Name="StatusText" TextWrapping="Wrap" VerticalAlignment="Top"
+                       AutomationProperties.AutomationId="BackupStatusText"
+                       Foreground="{StaticResource TextPrimaryBrush}"
+                       Text="Choose Export to take a backup, or Import to put one back." />
+
+            <Button Grid.Row="4" Content="Close" Style="{StaticResource InactiveButtonStyle}"
+                    HorizontalAlignment="Right" Padding="20,8" Margin="0,16,0,0"
+                    IsCancel="True" Click="Close_Click" />
+        </Grid>
+    </Border>
+</Window>

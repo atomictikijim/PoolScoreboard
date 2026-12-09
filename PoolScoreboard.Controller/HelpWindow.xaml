@@ -160,6 +160,12 @@
                             clock between the numbers and a line that drains and turns red in its last five seconds;
                             it can be pressed mid-match.
                         </TextBlock>
+                        <TextBlock Style="{StaticResource HelpBulletStyle}">
+                            • <Bold>Backup</Bold> on the top bar writes the look, the saved players with their
+                            artwork and the whole match history into one file — take one before a rebuild or a move
+                            to another PC. Import puts the look back as it was and adds the players and matches the
+                            folder does not already hold, so play since the export was taken is kept.
+                        </TextBlock>
                         <TextBlock Style="{StaticResource HelpBodyStyle}" Margin="0,4,0,0">
                             Click <Bold>START MATCH</Bold> when you're ready to begin scoring.
                         </TextBlock>
