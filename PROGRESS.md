@@ -151,6 +151,10 @@ loses. What the earlier list finished is in the Change Log, not repeated here.
 11. **Surface the build version, and generate release notes.** Nothing in the app says which build it is — no version in
     Help, nothing reads the assembly version — so a bug report cannot name what is running. A Help line costs almost
     nothing, and `--generate-notes` replaces the release's hand-written one-liner.
+    *Done 2026-12-09: the Help window's footer says `Version 0.53.77` on every page, read from the assembly's own stamp
+    rather than written down, so the number a report names is the number `Directory.Build.props` stamps and the next tag
+    must equal. The release job asks GitHub for its generated notes as well: the API prepends the body it is given, so
+    the page is the download paragraph, the report address, the Change Log entry, and then the commit list.*
 12. **Release trust: pin the workflow's actions, and sign the exe.** The release job now runs on a tag with
     `contents: write`, and `actions/checkout@v4` is a moving tag; pinning by SHA closes that. Code signing removes the
     SmartScreen "unknown publisher" wall, but needs a certificate the developer has to buy — blocked, not unstarted.
@@ -333,6 +337,28 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - Keyboard shortcut keys (Q/P/A/Space/N) are a first pass, not confirmed with the developer.
 
 ## Change Log
+
+### 2026-12-09 — The app says which build it is, and the page says what changed
+
+- A bug report could not name the build it came from: nothing in the app read the version, so "which one is running?"
+  was the first answer every report earned. The Help window's footer now says `Version 0.53.77` on every page. The
+  footer rather than a page, because the report is written after reading whichever page explains the fault.
+- The number is the assembly's own stamp, which `Directory.Build.props` writes onto every project, cut at the commit
+  the build appends (`0.53.77+86a90d8…` names the build in a log and is noise on a screen). A literal in the window
+  would have been a second number to remember, and the one that goes stale. The fact reads the footer back through its
+  live binding and holds it to the `VersionPrefix` in the props file, so a hardcoded line fails on the push rather than
+  on the reporter's machine.
+- The release page was the Change Log entry and nothing else; it now also carries GitHub's own notes. The REST API
+  prepends the body it is handed to the notes it generates, so the entry stays the page's account of the change and the
+  commit list follows it, generated rather than typed. `--generate-notes` rides on the create call only: `gh release
+  edit` has no such flag, so a re-run republishes the body without that last section rather than failing on an unknown
+  option after everything else had succeeded. The report address moved above the entry, since a closing sentence left at
+  the end would now sit between two of that section's headings.
+- Proved: `TheFooterSaysWhichBuildThisIs` reads the real window's footer against the props file, and
+  `ThePageAlsoCarriesGitHubsOwnNotes` reads the workflow's `gh release` calls — both of them, as calls rather than as
+  text, so the flag is on the create and on nothing else. Three lines broken in turn, each reverted and byte-checked:
+  the footer's binding, the version's cut, and the generated-notes flag. Full suite: 719 tests, 0 failures, 0 warnings.
+  0.53.77.
 
 ### 2026-12-09 — The cue-ball page says when its stream is dead
 

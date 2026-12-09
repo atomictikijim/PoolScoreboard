@@ -1051,7 +1051,9 @@ naming the old port until something else refreshed it. `OperatorSettingsStoreTes
 other half of persistence — a chosen port survives the round trip through `settings.json`, and a file written before
 the port was a setting (no `overlayPort` key) gives `OperatorProfile.DefaultOverlayPort`. `HelpWindowTests` builds
 the real Help window at 51241 and reads its 13 URL lines back, asserting every one carries that port and none carries
-51234, which is the CI-side twin of the live check's Help step. `OverlayPortSettingsTests` covers the two `App` port
+51234, which is the CI-side twin of the live check's Help step. It also reads the footer back through its live binding
+and holds it to the `<VersionPrefix>` in `Directory.Build.props`: the window says `Version 0.53.77` while the props file
+stamps that number, and a hardcoded line or an uncut commit suffix fails there rather than on a reporter's machine. `OverlayPortSettingsTests` covers the two `App` port
 steps with a session that records what it was asked for: the saved port reaches the session (and an unusable one
 becomes the default), and a save records the port the session is on, not the one the profile still held. `NoHardCodedOverlayAddressTests`
 guards the rule behind all of it: it scans the Controller's own sources — markup as raw text, C# only inside string
@@ -1243,9 +1245,15 @@ The run then checks its own downloads with `tools/check-release-assets.ps1`: bot
 request answered 206, each file's own signature (`MZ` for the setup, `PK` for the zip), the length GitHub lists equal
 to the length the CDN serves, and the portable zip's Controller stamped with the version — because a missing asset, a
 half finished upload and an HTML error page in an asset's place all leave the step that created the release green.
-The release page's notes are that entry's headline and first paragraph, then a line on where to report a problem —
-`tools/changelog-notes.ps1` finds the entry, and an entry earns its version by ending with it (`... 0.53.57.`) — so the
-page and `PROGRESS.md` cannot say different things.
+The release page's notes are a line on where to report a problem, that entry's headline and first paragraph, and then
+GitHub's own generated notes — `tools/changelog-notes.ps1` finds the entry, and an entry earns its version by ending
+with it (`... 0.53.57.`) — so the page and `PROGRESS.md` cannot say different things, and the commit list after it is
+generated rather than typed. One `gh release create` call gives both, because the REST API prepends the body it is handed
+to the notes it generates; `--generate-notes` is therefore on that call only, since `gh release edit` (the re-run's
+path) has no such flag.
+The version is also on screen: the Help window's footer names it on every page, from `AppVersion`, which reads the
+assembly's own stamp and cuts the commit the build appends — the one number `Directory.Build.props` writes, not a copy
+that can drift, and the number a bug report can quote.
 `ci.yml` runs the same check on every push, taking the version from `VersionPrefix`, so a bump with no entry for it is
 a red push rather than a release that fails ten minutes in. `.githooks/pre-push` asks it before its build as well, so
 the bump is refused on the machine that made it rather than after the push has left.

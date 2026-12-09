@@ -1,4 +1,6 @@
+using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Threading;
 
@@ -47,6 +49,62 @@ public sealed class HelpWindowTests
             }));
 
         Assert.True(problems.Length == 0, string.Join("; ", problems));
+    }
+
+    /// <summary>
+    /// The build the operator is running, in the footer of every page. Nothing in the app read the version before, so a
+    /// bug report could not name which build it came from and the first answer to it was the question. The footer rather
+    /// than a page, because the report is written after reading whichever page explains the fault.
+    /// <para>
+    /// Read back through a live binding against the number <c>Directory.Build.props</c> stamps, which is the number the
+    /// next tag must equal: a literal typed into the window would pass a check of the window against itself and be the
+    /// copy that goes stale. The commit the build appends to that stamp is cut, and a footer still carrying it fails
+    /// here rather than on the one machine the reporter is using.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public void TheFooterSaysWhichBuildThisIs()
+    {
+        var stamped = Regex.Match(
+            RepositorySources.TextAt("Directory.Build.props"),
+            @"<VersionPrefix>(?<version>\d+\.\d+\.\d+)</VersionPrefix>");
+
+        Assert.True(
+            stamped.Success,
+            "Directory.Build.props no longer stamps a <VersionPrefix>, so this guard cannot tell which build the footer names.");
+
+        var shown = WpfTestThread.WithWindowBudget(() =>
+        {
+            var window = new HelpWindow(BaseUrl)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                ShowActivated = false,
+                ShowInTaskbar = false,
+                Left = -20000,
+                Top = -20000
+            };
+
+            try
+            {
+                // A binding resolves when its tree is loaded, which for a window means it needs a handle.
+                window.Show();
+                window.UpdateLayout();
+
+                var footer = WindowSurface.TextBlocks((FrameworkElement)window.Content)
+                    .FirstOrDefault(block => AutomationProperties.GetAutomationId(block) == "BuildVersionText");
+
+                return footer?.Text;
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+        Assert.True(
+            shown is not null,
+            "the Help window's footer names no build, so a bug report cannot say which one it came from.");
+        Assert.Equal($"Version {stamped.Groups["version"].Value}", shown);
     }
 
     private const string BaseUrl = "http://127.0.0.1:51241";

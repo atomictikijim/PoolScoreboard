@@ -19,6 +19,12 @@ public partial class HelpWindow : Window
     /// <summary>The controller's own address, which every listed overlay and control URL is built from.</summary>
     public string OverlayBaseUrl { get; }
 
+    /// <summary>
+    /// The build this window is part of, shown in the footer so a bug report can name it. Bound rather than written into
+    /// the markup: <see cref="AppVersion"/> reads it from the assembly the build stamped.
+    /// </summary>
+    public string BuildVersion => AppVersion.Display;
+
     private void ShowOverview_Click(object sender, RoutedEventArgs e) => ShowSection(OverviewPanel, OverviewNavButton);
 
     private void ShowController_Click(object sender, RoutedEventArgs e) => ShowSection(ControllerPanel, ControllerNavButton);

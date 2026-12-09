@@ -332,6 +332,19 @@ at the bottom, and the cue ball dims and drains with its own badge at the same m
 fault rather than one page naming it. Both stay that way. Step 4 brings both back to full colour and takes both badges
 away on the first frame, with no refresh.
 
+### SC-22 — Help names the build that is running
+
+*Precondition:* a build from a release download (not the repository's own), installed or unzipped and running.
+
+1. Open **Help** from the top bar.
+2. Read the bottom-left of the window, beside **Close**, without changing page.
+3. Click through all four pages and read the same line on each.
+4. Compare it with the release the install came from.
+
+*Expected:* the footer reads `Version …` and the number is the release's, without the tag's `v`, its `-beta` suffix or
+the commit hash the build carries; the line is in the same place on all four pages and never moves with the page's
+scroll. A build whose footer names a different number from the download it came in is the fault this check exists for.
+
 ### SC-15 — The live view says who still has an extension
 
 *Precondition:* a match running, the Controller's live view in front, the header readable.

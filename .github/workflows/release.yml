@@ -117,14 +117,17 @@ jobs:
 
           PoolScoreboard-$env:VERSION-win-x64.zip is the portable build: unzip it and run PoolScoreboard.Controller.exe.
           "@
-          # And the page ends with where to report a problem: one sentence, with the address built from the run's own
-          # repository rather than a link typed in here.
+          # Then where to report a problem: one sentence, with the address built from the run's own repository rather
+          # than a link typed in here. It sits above the change log because the page no longer ends with this text —
+          # GitHub's generated notes are appended after it, so a closing sentence left at the end would sit between two
+          # of that section's headings.
           $report = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/issues"
           $logPath = '%AppData%\PoolScoreboard\controller.log'
           $body = Join-Path $env:RUNNER_TEMP 'release-body.md'
           $notes = (Get-Content -LiteralPath $env:NOTES -Raw -Encoding UTF8).TrimEnd()
-          $text = $blurb.TrimEnd() + "`r`n`r`n" + $notes + "`r`n`r`n" +
-                  "Found a problem? ``$logPath`` holds what the app said on its way out, and issues are welcome at $report." + "`r`n"
+          $text = $blurb.TrimEnd() + "`r`n`r`n" +
+                  "Found a problem? ``$logPath`` holds what the app said on its way out, and issues are welcome at $report." +
+                  "`r`n`r`n" + $notes + "`r`n"
           [System.IO.File]::WriteAllText($body, $text, [System.Text.UTF8Encoding]::new($false))
           # A re-run of a failed release lands on the same release rather than a second one, and takes the notes back
           # to the changelog while it is there: a page someone edited by hand is the one thing this could not
@@ -132,9 +135,16 @@ jobs:
           gh release view $tag 2>$null | Out-Null
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag $env:INSTALLER $env:PORTABLE --clobber
+            # No --generate-notes here: gh release edit has no such flag, and passing it would fail the re-run with an
+            # unknown option after everything else had succeeded. The body above is republished as the script wrote it,
+            # so a re-run lands the same page less its generated commit list.
             gh release edit $tag --notes-file $body @prerelease
           } else {
-            gh release create $tag $env:INSTALLER $env:PORTABLE --title "PoolScoreboard $env:VERSION" --notes-file $body @prerelease
+            # --generate-notes asks GitHub for its own notes from the commits since the last release. The REST API
+            # prepends the body it is given to the notes it generates, so the page reads: the two downloads, where to
+            # report a problem, the Change Log entry, then GitHub's "What's Changed" list — the log entry is still the
+            # page's account of the change, and the commit list is generated rather than typed here.
+            gh release create $tag $env:INSTALLER $env:PORTABLE --title "PoolScoreboard $env:VERSION" --notes-file $body --generate-notes @prerelease
           }
 
       # The two downloads are what the release is for, and nothing has looked at them after the upload: a missing

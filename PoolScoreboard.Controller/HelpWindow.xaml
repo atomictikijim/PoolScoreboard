@@ -382,7 +382,24 @@
             </ScrollViewer>
         </Grid>
 
-        <Button Grid.Row="4" Content="Close" Style="{StaticResource InactiveButtonStyle}" Click="Close_Click"
-                HorizontalAlignment="Right" Padding="20,8" />
+        <!-- The footer, because it is on every page: a bug report is written after reading whichever page explains the
+             fault, so the build it names has to be on screen there rather than under one of the four. -->
+        <Grid Grid.Row="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Grid.Column="0"
+                       Text="{Binding BuildVersion}"
+                       AutomationProperties.AutomationId="BuildVersionText"
+                       Style="{StaticResource HelpBodyStyle}"
+                       Margin="0,0,12,0"
+                       VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" />
+
+            <Button Grid.Column="1" Content="Close" Style="{StaticResource InactiveButtonStyle}" Click="Close_Click"
+                    Padding="20,8" />
+        </Grid>
     </Grid>
 </Window>

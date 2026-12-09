@@ -182,6 +182,38 @@ public sealed class ReleaseNotesTests : IDisposable
     }
 
     /// <summary>
+    /// The page also carries GitHub's own notes now: the entry says what changed and why, and the generated list says
+    /// which commits carried it, without either being typed a second time. The API prepends the body it is handed to the
+    /// notes it generates, so one call gives both — but only <c>gh release create</c> takes the flag. The count is what
+    /// this holds: a second <c>--generate-notes</c> added to the re-run's <c>gh release edit</c> would be an unknown
+    /// option that fails the run after everything else had succeeded.
+    /// </summary>
+    [Fact]
+    public void ThePageAlsoCarriesGitHubsOwnNotes()
+    {
+        var workflow = RepositorySources.TextAt(Workflow);
+
+        // Every gh release call in the file, read as calls rather than as text, so the two comments that name the flag
+        // are not counted as two more of it.
+        var calls = Regex.Matches(workflow, @"(?m)^[ \t]*gh release (?:create|edit)[^\r\n]*$")
+            .Select(match => match.Value.Trim())
+            .ToArray();
+
+        Assert.True(
+            calls.Length == 2,
+            $"{Workflow} has {calls.Length} gh release call(s) rather than the two the first release and a re-run take, so this guard cannot see which notes the page is published with: {string.Join(" | ", calls)}");
+
+        var generating = calls.Where(call => call.Contains("--generate-notes", StringComparison.Ordinal)).ToArray();
+        var create = Assert.Single(generating);
+
+        Assert.StartsWith("gh release create", create, StringComparison.Ordinal);
+
+        // Beside the changelog file, not instead of it: the generated list is an addition to the entry, and a create
+        // call that asked for notes of its own would be the hand-written page this replaced.
+        Assert.Contains("--notes-file $body", create, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// And the ordinary CI job runs the same check on every push, handing it no version: the push that bumps
     /// <c>Directory.Build.props</c> is where a missing entry costs a second rather than a tag's ten minutes, and a number
     /// typed into that workflow would be a second version to keep in step.
