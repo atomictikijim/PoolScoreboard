@@ -16,10 +16,24 @@ namespace PoolScoreboard.Controller.Persistence;
 /// them. There is one writer by construction (the single instance guard), and the file is only touched when a
 /// match finishes, so this never runs on the overlay's path.
 /// </para>
+/// <para>
+/// A file this build will not read is never quietly replaced. One it cannot parse is moved to
+/// <c>history.corrupt.json</c> as it is read; one another version wrote is left where that version left it, and is
+/// kept as <c>history.newer.json</c> at the moment a save would otherwise write over it — the save that follows a
+/// refused read, which is the one that used to destroy it.
+/// </para>
 /// </summary>
 internal sealed class MatchHistoryStore
 {
     private readonly object _sync = new();
+
+    /// <summary>
+    /// Set by <see cref="Load"/> when the file it read was written by another version, and read by
+    /// <see cref="TrySave"/> to keep that file before writing. The two cannot disagree about which file they mean:
+    /// every save here is a read-modify-write under <see cref="_sync"/>, the read is the one that sets this, and
+    /// the next read — of the file this build wrote — is the one that clears it.
+    /// </summary>
+    private bool _refusedNewerHistory;
 
     public MatchHistoryStore(string? rootFolder = null)
     {
@@ -40,12 +54,26 @@ internal sealed class MatchHistoryStore
         Path.GetFileNameWithoutExtension(HistoryPath) + ".corrupt.json");
 
     /// <summary>
+    /// Where a history written by another version is kept when a save is about to replace it, so a build that
+    /// cannot read a season is not the thing that deletes it.
+    /// </summary>
+    public string NewerHistoryPath => Path.Combine(
+        Path.GetDirectoryName(HistoryPath) ?? string.Empty,
+        Path.GetFileNameWithoutExtension(HistoryPath) + ".newer.json");
+
+    /// <summary>
     /// Returns the recorded matches, newest first, or an empty archive when nothing has been played yet, when the
     /// file can't be used, or when it was written by another version. An empty archive is deliberately what a
     /// failed read returns: recording the next match then starts a new history instead of blocking play.
+    /// <para>
+    /// An empty archive is also what the next save would write, which is why a file refused for its version is
+    /// remembered: <see cref="TrySave"/> keeps it as <see cref="NewerHistoryPath"/> before that write.
+    /// </para>
     /// </summary>
     public MatchArchive Load()
     {
+        _refusedNewerHistory = false;
+
         try
         {
             if (!File.Exists(HistoryPath))
@@ -59,9 +87,11 @@ internal sealed class MatchHistoryStore
             {
                 // Left where it is rather than moved aside: it may be a sound history written by a newer build,
                 // and this one can neither read it nor overwrite it with a list it doesn't understand.
+                _refusedNewerHistory = true;
                 Trace.TraceWarning(
                     $"The match history is version {archive.FileVersion}; this build reads version " +
-                    $"{MatchArchive.Version} and did not read it.");
+                    $"{MatchArchive.Version} and did not read it. It will be kept as " +
+                    $"{Path.GetFileName(NewerHistoryPath)} if a match is saved.");
                 return new MatchArchive();
             }
 
@@ -113,7 +143,10 @@ internal sealed class MatchHistoryStore
         }
     }
 
-    /// <summary>Rewrites the whole history, through the temporary file <see cref="DurableFile"/> uses.</summary>
+    /// <summary>
+    /// Rewrites the whole history, through the temporary file <see cref="DurableFile"/> uses. Returns false, and
+    /// writes nothing, when the file this build read and refused cannot be kept first.
+    /// </summary>
     public bool TrySave(MatchArchive archive)
     {
         lock (_sync)
@@ -121,6 +154,12 @@ internal sealed class MatchHistoryStore
             try
             {
                 Directory.CreateDirectory(RootFolder);
+
+                // The archive handed here was built from what Load returned, which is empty for a refused file:
+                // writing it would be the save that deletes a history this build could not even read.
+                if (_refusedNewerHistory && !KeepRefusedHistory())
+                    return false;
+
                 DurableFile.WriteAllText(HistoryPath, JsonSerializer.Serialize(archive, PersistenceJson.Options));
                 return true;
             }
@@ -129,6 +168,33 @@ internal sealed class MatchHistoryStore
                 Trace.TraceWarning($"Could not write the match history: {exception.Message}");
                 return false;
             }
+        }
+    }
+
+    /// <summary>
+    /// Moves a history this build refused for its version aside as <c>history.newer.json</c>, replacing an older
+    /// preserved copy, so the save that follows can write without destroying it. False when it cannot be moved, and
+    /// the caller then writes nothing: an unread season is worth more than the match that would take its place.
+    /// </summary>
+    private bool KeepRefusedHistory()
+    {
+        try
+        {
+            if (!File.Exists(HistoryPath))
+                return true;
+
+            File.Move(HistoryPath, NewerHistoryPath, overwrite: true);
+            Trace.TraceWarning(
+                $"The match history was written by another version; it was kept as " +
+                $"{Path.GetFileName(NewerHistoryPath)} before this build saved over it.");
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Trace.TraceWarning(
+                $"Could not keep the match history written by another version, so nothing was saved: " +
+                exception.Message);
+            return false;
         }
     }
 

@@ -23,6 +23,8 @@ public sealed class MatchHistoryStoreTests : IDisposable
 
     private string CorruptHistoryPath => Path.Combine(_root, "history.corrupt.json");
 
+    private string NewerHistoryPath => Path.Combine(_root, "history.newer.json");
+
     private MatchHistoryStore Store => new(_root);
 
     [Fact]
@@ -146,8 +148,67 @@ public sealed class MatchHistoryStoreTests : IDisposable
 
         Assert.Empty(Store.Load().Matches);
 
-        // Not moved aside: a newer build may be the one that can read it.
+        // Not moved aside: a newer build may be the one that can read it. Reading alone never moves it.
         Assert.True(File.Exists(HistoryPath));
+        Assert.False(File.Exists(NewerHistoryPath));
+    }
+
+    /// <summary>
+    /// A refused file reads as an empty archive, and an empty archive is what the next save writes — so the file
+    /// that was refused has to be kept, or the first match filed after a downgrade deletes the season.
+    /// </summary>
+    [Fact]
+    public void TryArchive_KeepsAFutureHistoryBeforeItSavesOverIt()
+    {
+        WriteFutureHistory();
+
+        Assert.NotNull(Store.TryArchive(FinishedState(), CompletedAt));
+
+        // Whole, under its own name, with the version that refused it still on it.
+        var kept = Read(NewerHistoryPath);
+        Assert.Equal(MatchArchive.Version + 1, kept.FileVersion);
+        Assert.Equal(new[] { "Alice", "Bob" }, kept.Matches.Select(match => match.HomeName));
+
+        // And what history.json holds now is this build's own: the one match it just filed.
+        Assert.Equal("Home", Assert.Single(Store.Load().Matches).HomeName);
+    }
+
+    /// <summary>
+    /// The preserved copy is not taken by the save after it: that save reads a history this build wrote, so there
+    /// is nothing to refuse — and a refusal left standing would move this build's own file onto the kept one.
+    /// </summary>
+    [Fact]
+    public void TryArchive_KeepsTheFutureHistoryOnce_SoALaterSaveLeavesItAlone()
+    {
+        WriteFutureHistory();
+
+        // One store, the way the app holds one: the save that kept the file has to end the refusal, or the next
+        // save moves this build's own history onto the preserved copy.
+        var store = Store;
+        Assert.NotNull(store.TryArchive(FinishedState(homeWins: true), CompletedAt));
+        Assert.NotNull(store.TryArchive(FinishedState(homeWins: false), CompletedAt.AddMinutes(5)));
+
+        Assert.Equal(MatchArchive.Version + 1, Read(NewerHistoryPath).FileVersion);
+        Assert.Equal(2, store.Load().Matches.Count);
+    }
+
+    /// <summary>
+    /// A refused history that cannot be moved aside is not written over either: the match is not filed, and the file
+    /// stays exactly where the newer build left it. A folder where the preserved copy would go is what makes the move
+    /// fail here — a file held open would fail the write as well, which would pass without the guard.
+    /// </summary>
+    [Fact]
+    public void TryArchive_WritesNothingWhenTheRefusedHistoryCannotBeKept()
+    {
+        WriteFutureHistory();
+        Directory.CreateDirectory(NewerHistoryPath);
+
+        Assert.Null(Store.TryArchive(FinishedState(), CompletedAt));
+
+        // Still the newer history, whole, and still the two matches it held.
+        var still = Read(HistoryPath);
+        Assert.Equal(MatchArchive.Version + 1, still.FileVersion);
+        Assert.Equal(2, still.Matches.Count);
     }
 
     [Fact]
@@ -251,6 +312,19 @@ public sealed class MatchHistoryStoreTests : IDisposable
         Assert.Equal(0, archive.TimedMatches);
         Assert.Equal(TimeSpan.Zero, archive.TotalDuration);
     }
+
+    /// <summary>A history as the next build would write it: two matches this one must not read or overwrite.</summary>
+    private void WriteFutureHistory()
+    {
+        Directory.CreateDirectory(_root);
+        var future = new MatchArchive { FileVersion = MatchArchive.Version + 1 };
+        future.Matches.Add(new MatchRecord { HomeName = "Alice" });
+        future.Matches.Add(new MatchRecord { HomeName = "Bob" });
+        File.WriteAllText(HistoryPath, JsonSerializer.Serialize(future, PersistenceJson.Options));
+    }
+
+    private static MatchArchive Read(string path) =>
+        JsonSerializer.Deserialize<MatchArchive>(File.ReadAllText(path), PersistenceJson.Options)!;
 
     private static GameState FinishedState(bool homeWins = true)
     {

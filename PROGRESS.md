@@ -118,8 +118,11 @@ loses. What the earlier list finished is in the Change Log, not repeated here.
    `history.json` version bump the existing "another version is left in place" rule already handles.
    *Done 2026-12-08: `GameState.MatchStartedAt` stamped at the first break from the manager's clock, carried through
    `ResumableMatch` and into `MatchRecord.StartedAt`, read as a LENGTH column per row and a SESSIONS chip per day with
-   the archive total under them. The version bump was left out on purpose — the field is nullable, and that refusal
-   path ends by saving over the file it refused to read.*
+      the archive total under them. The version bump was left out on purpose — the field is nullable, and that refusal
+   path ends by saving over the file it refused to read.
+   *Done 2026-12-09, closing the trap it named: a history from another version is kept as `history.newer.json` by the
+   save that used to overwrite it (`0.53.67`), so the next version bump this list calls for is safe to spend.*
+*
 7. **Export and import for the profile and history.** Settings, roster, icons and results all live in one `%AppData%`
    folder on one machine; a rebuild loses the season, and there is no export, filter or bulk clear. JSON out and in is
    the cheapest defence against a loss no test can undo.
@@ -316,6 +319,31 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - Keyboard shortcut keys (Q/P/A/Space/N) are a first pass, not confirmed with the developer.
 
 ## Change Log
+
+### 2026-12-09 — A newer history is kept, not saved over
+
+- The trap 0.53.66's entry named and left alone: `MatchHistoryStore.Load` hands back an empty archive for a file it
+  refuses, and the next save writes that empty archive over the file. For a history written by a newer build, that
+  means the first match filed after a downgrade deleted a whole season the older build could not even read. The
+  refusal is now remembered by the read that made it, and `TrySave` keeps that file as `history.newer.json` before
+  it writes, so the save that used to destroy it is the change that saves it.
+- Moved only when a save is about to replace it, so until this build has a match to file the newer history sits
+  exactly where the newer build left it — History and Records only read, and a read never moves it. The preserved
+  copy replaces an older one the way `history.corrupt.json` does, so the folder holds at most one of each. A file
+  that cannot be moved is not written over at all: the save reports failure, because a season this build cannot
+  read is worth more than the match that would have taken its place.
+- Two faults, two names: a file that cannot be parsed is still moved at read time to `history.corrupt.json`, and one
+  from another version is kept at write time as `history.newer.json`.
+- Proved: `TryArchive_KeepsAFutureHistoryBeforeItSavesOverIt` writes a version-2 history holding two matches, saves
+  one, and finds the kept copy with its own version and both names while `history.json` holds only the new match;
+  `TryArchive_KeepsTheFutureHistoryOnce_SoALaterSaveLeavesItAlone` saves twice through one store and finds the kept
+  copy untouched and both matches in the history, which is the refusal not left standing; and
+  `TryArchive_WritesNothingWhenTheRefusedHistoryCannotBeKept` puts a folder where the preserved copy would go, so
+  the move fails, and finds the newer file still whole with both matches — a file held open would fail the write
+  too, and that version of the fact passed without the guard. The read-only fact now also asserts no `.newer.json`
+  appears. Deleting `_refusedNewerHistory = true` fails the first two facts, deleting the clear at the top of `Load`
+  fails the second, and letting the save ignore an unkeepable file fails the third — each reverted and
+  `cmp`-checked. Full suite: 630 tests, 0 failures, 0 warnings. 0.53.67.
 
 ### 2026-12-08 — The history says how long a match, and an evening, took
 

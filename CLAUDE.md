@@ -523,9 +523,13 @@ on the port the overlay was really served on rather than the default or a value 
   resumed from a file that had none. Above the list, a SESSIONS chip per day of play, newest first and five of them,
   with the archive's own total under them (`MatchArchive.Sessions`, `TotalDuration`, `TimedMatches`); a session is a
   day because nothing in the file records when the app was running, so an evening past midnight is two chips.
-  `StartedAt` is additive rather than a `history.json` version bump: it is nullable, an older build reads the file and
-  only drops the starts, and a bumped version would be refused by this build and then overwritten by the next save —
-  which is what that refusal path does. The window is separate on
+  `StartedAt` is additive rather than a `history.json` version bump: it is nullable and an older build reads the file
+  and only drops the starts. A bumped version would have been refused by this build, and the refusal path is where
+  that would have gone wrong: `Load` hands back an empty archive for a file it will not read and the next save writes
+  over it, so the first match filed after a downgrade deleted the season. A file written by another version is now
+  kept as `history.newer.json` before that save writes — moved only when a save is about to replace it, so History
+  and Records, which only read, leave it where the newer build left it, and a file that cannot be moved is not
+  written over at all. The window is separate on
   purpose — the live view and the setup screen gained nothing but the save control. `HistoryWindowShots` is the one place
   it is looked at: the real window over a seeded throwaway archive at the width it opens and at its own `MinWidth`,
   read back before each PNG (the seeded home name in the first row and a name column at least
@@ -1049,8 +1053,9 @@ live. `MatchArchiveTests` pins the archive call: a finished match is
   setup records nothing; the newest is first; and the list drops its oldest at the cap instead of growing.
   `MatchHistoryStoreTests` pins the file the way `MatchStateStoreTests` pins `match.json` — a fresh read gets every
   byte, no `.tmp` is left, earlier matches survive, a match in progress writes nothing, an unreadable file is kept
-  aside as `history.corrupt.json`, a file from another version is left in place and ignored, and the cap survives
-  the round trip — and that deleting one match keeps the rest and reaches the file. `GameViewModelTests` covers the
+  aside as `history.corrupt.json`, a file from another version is left in place and ignored until a save keeps it as
+  `history.newer.json` first (a save that cannot keep it writes nothing), and the cap survives the round trip — and
+  that deleting one match keeps the rest and reaches the file. `GameViewModelTests` covers the
   explicit save: a win on its own writes nothing; the button is offered only with a winner; pressing it files the
   match once and a second press files nothing; a match already in the file reads as saved when the view model is
   rebuilt from a resumed state; and starting the next match clears the saved mark. `HistoryWindowTests` reads the
