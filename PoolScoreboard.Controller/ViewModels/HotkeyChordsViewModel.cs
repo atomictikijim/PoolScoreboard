@@ -34,9 +34,9 @@ internal sealed partial class HotkeyChordsViewModel : ObservableObject
         foreach (var action in Enum.GetValues<GlobalHotkeyAction>())
             Rows.Add(new HotkeyChordRow(settings.ChordOf(action), Apply));
 
-        Status = "Each chord is Ctrl+Shift and a key, and works while a match is running, whatever has the focus. "
-            + "Ctrl on its own is not offered: it is undo, copy and paste in nearly every program. Changes are saved as "
-            + "you make them.";
+        // One line, because the window's own paragraph above the rows already says what the chords are and why Ctrl on
+        // its own is missing: a footer that repeated it would be four lines of the same thing under the table.
+        Status = "Changes are saved as you make them.";
     }
 
     public IReadOnlyList<HotkeyKey> KeyChoices => HotkeyChordText.KeyChoices;

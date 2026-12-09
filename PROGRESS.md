@@ -331,6 +331,20 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-12-09 — The chords window, in pictures
+
+- `HotkeysWindowShots` draws the real CHORDS window bound to a real view model, at the size it opens at and at its
+  narrowest, into `%TEMP%\PoolScoreboard\chord-shots` (or `CHORD_SHOT_DIR`), the way `LookWindowShots` does for LOOK.
+  The pictures are for the wording and the rows, which no measurement reads: each is taken only after its eight chord
+  lines have been read back as the view model's own, and the two are held to different widths, so a render that ignored
+  the width cannot describe one size twice.
+- Looking at the first pair changed two things. The window opened 560 tall, which cut the eighth row — Pause shot clock —
+  below the fold, so it opens at 620 and all eight rows are on screen at once. And the footer repeated the rule the
+  paragraph above the rows already states, in four lines under the table; the status line now says only that changes are
+  saved as they are made, and becomes the refusal or the confirmation when there is one.
+- Proved: the shots fact passes, and both pictures were read back — eight rows, `Ctrl+Shift+Q` through `Ctrl+Shift+H`,
+  the rule paragraph, and the one-line status at both widths. Full suite: 715 tests, 0 failures, 0 warnings. 0.53.75.
+
 ### 2026-12-09 — A chord that would take copy and paste is not offered
 
 - 0.53.73 gave the chords screen a modifier picker — `Ctrl+Shift` or `Ctrl` — on the argument that an operator whose
