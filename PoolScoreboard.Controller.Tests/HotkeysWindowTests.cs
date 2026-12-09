@@ -104,6 +104,50 @@ public sealed class HotkeysWindowTests
                 row.ChordText));
     }
 
+    /// <summary>
+    /// What the screen offers, and what it says about what it does not: one picker per row and no modifier to pick, since
+    /// every chord is Ctrl+Shift — and the sentence naming Ctrl alone as undo, copy and paste, because an operator who
+    /// does not know why it is missing will look for it. The screen is the only place that answer can be given.
+    /// </summary>
+    [Fact]
+    public void TheScreenOffersOnlyTheKeyAndSaysWhatCtrlAloneWouldTake()
+    {
+        var chords = new HotkeyChordSettings();
+        var viewModel = new HotkeyChordsViewModel(chords);
+
+        var problems = WindowSurface.InWindow<HotkeysWindow, string[]>(
+            () => new HotkeysWindow { DataContext = viewModel },
+            window =>
+            {
+                var content = (FrameworkElement)window.Content;
+                var pickers = WindowSurface.Descendants(content).OfType<ComboBox>().Count();
+
+                // The rule's own paragraph, not whatever text the screen happens to carry: the status line repeats the
+                // sentence until the first change and would hide its absence here.
+                var rule = WindowSurface.TextBlocks(content)
+                    .FirstOrDefault(block => AutomationProperties.GetAutomationId(block) == "ChordRule");
+
+                var found = new List<string>();
+
+                if (pickers != viewModel.Rows.Count)
+                    found.Add($"the screen has {pickers} pickers for {viewModel.Rows.Count} chords, so something other than the key can be picked");
+
+                if (rule is null)
+                    found.Add("the screen has no paragraph stating the chord rule");
+                else if (!rule.Text.Contains("Ctrl on its own is not offered"))
+                    found.Add("the screen does not say why Ctrl on its own is missing");
+                else if (!rule.Text.Contains("copy"))
+                    found.Add("the screen does not say what a Ctrl-only chord would take");
+
+                return found.ToArray();
+            });
+
+        Assert.True(problems.Length == 0, string.Join("; ", problems));
+        Assert.All(
+            viewModel.Rows,
+            row => Assert.StartsWith("Ctrl+Shift+", row.ChordText, StringComparison.Ordinal));
+    }
+
     private static string[] ChordTexts(Window window) =>
         WindowSurface.TextBlocks((FrameworkElement)window.Content)
             .Where(block => AutomationProperties.GetAutomationId(block) == "ChordText")

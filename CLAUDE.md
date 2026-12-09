@@ -468,11 +468,16 @@ running the app. `OverlayHostRunner.Start` returns null when the host cannot bin
   `GlobalHotkeyTests` holds a drift guard that reads `case Key.X:` out of `MainWindow.xaml.cs`, so a window shortcut
   added without its global twin fails the build.
   The chords are the operator's, which is the answer to that recorded price: **CHORDS** beside **LOOK** on Match Setup
-  opens `HotkeysWindow`, one row per action with the chord it is on, a modifier picker (`Ctrl+Shift` or `Ctrl`) and a key
-  picker (A-Z, Space). A change reaches the session and `settings.json` as it is made, so a chord another program owns
-  can be moved in the middle of a match rather than between two of them. The rules that made `Ctrl+Shift` safe belong to
-  the parser, not the screen (`Hotkeys/HotkeyChordText`): no Alt, no Windows key, Ctrl in every chord, and a letter or
-  Space at the end — so the screen cannot undo the AltGr reason the chords exist in the form they do. Two actions on one
+  opens `HotkeysWindow`, one row per action with the chord it is on and a key picker (A-Z, Space); the modifiers are
+  fixed at `Ctrl+Shift`, because the other candidate is the fault — a `Ctrl`-only chord would take `Ctrl+Z`, `Ctrl+C` and
+  `Ctrl+V`, undo, copy and paste in nearly every program, from OBS and everything else for as long as a match ran, which
+  is worse than the collision moving the key is for. The window says that in its own words above the rows, and
+  `HotkeysWindowTests` holds that sentence by its automation id rather than by any text on the screen, because the status
+  line repeats it until the first change. A change reaches the session and `settings.json` as it is made, so a chord
+  another program owns can be moved in the middle of a match rather than between two of them. The rules that made
+  `Ctrl+Shift` safe belong to the parser, not the screen (`Hotkeys/HotkeyChordText`): no Alt, no Windows key, Ctrl and
+  Shift in every chord, and a letter or Space at the end — so the screen cannot undo the AltGr reason the chords exist in
+  the form they do. Two actions on one
   chord are refused by name, because Windows would hold only the first registration and the second action would answer
   nothing. `HotkeyChordSettings` is the one object holding the chords in force: `App` builds it from the profile it reads
   once at startup, `MainWindow` registers from it and re-registers on a change (the old chord goes back before the new

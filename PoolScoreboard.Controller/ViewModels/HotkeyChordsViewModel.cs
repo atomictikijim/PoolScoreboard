@@ -6,8 +6,13 @@ using PoolScoreboard.Controller.Hotkeys;
 namespace PoolScoreboard.Controller.ViewModels;
 
 /// <summary>
-/// The global chords screen: one row per action, each its own modifiers and key, and a status line that says what
-/// happened — including the refusal when two rows land on one chord.
+/// The global chords screen: one row per action, each its own key, and a status line that says what happened — including
+/// the refusal when two rows land on one chord.
+/// <para>
+/// Only the key moves. Every chord is Ctrl+Shift and that key, because the alternatives are the problem: Ctrl on its own
+/// is undo, copy and paste in nearly every program, so a Ctrl-only chord would take those from OBS and everything else
+/// for the length of a match — worse than the Ctrl+Shift collision the key picker is here to fix.
+/// </para>
 /// <para>
 /// A change reaches the session and the profile as it is made, like the look window's colours: there is no draft to
 /// accept, so there is nothing to lose by closing it, and nothing for a Save button to do. A refused change leaves the
@@ -29,10 +34,10 @@ internal sealed partial class HotkeyChordsViewModel : ObservableObject
         foreach (var action in Enum.GetValues<GlobalHotkeyAction>())
             Rows.Add(new HotkeyChordRow(settings.ChordOf(action), Apply));
 
-        Status = "Each chord works while a match is running, whatever has the focus. Changes are saved as you make them.";
+        Status = "Each chord is Ctrl+Shift and a key, and works while a match is running, whatever has the focus. "
+            + "Ctrl on its own is not offered: it is undo, copy and paste in nearly every program. Changes are saved as "
+            + "you make them.";
     }
-
-    public IReadOnlyList<HotkeyModifier> ModifierChoices => HotkeyChordText.ModifierChoices;
 
     public IReadOnlyList<HotkeyKey> KeyChoices => HotkeyChordText.KeyChoices;
 
@@ -69,8 +74,8 @@ internal sealed partial class HotkeyChordsViewModel : ObservableObject
 }
 
 /// <summary>
-/// One action's row: what it does, the chord it is on, and the two pickers that set it. The chord line is the row's own
-/// text rather than something the operator works out from the pickers, and it follows them as they change.
+/// One action's row: what it does, the chord it is on, and the key picker that sets it. The chord line is the row's own
+/// text rather than something the operator works out from the picker, and it follows the picker as it changes.
 /// </summary>
 internal sealed partial class HotkeyChordRow : ObservableObject
 {
@@ -83,9 +88,8 @@ internal sealed partial class HotkeyChordRow : ObservableObject
         Label = HotkeyChordSettings.Label(hotkey.Action);
         _changed = changed;
 
-        // The fields rather than the properties: building a row is not a change the operator made, and a write through
-        // the setters would save the profile once per action every time the screen opens.
-        selectedModifier = HotkeyChordText.ModifierChoices.First(choice => choice.Value == hotkey.Modifiers);
+        // The field rather than the property: building a row is not a change the operator made, and a write through
+        // the setter would save the profile once per action every time the screen opens.
         selectedKey = HotkeyChordText.KeyChoices.First(choice => choice.Value == hotkey.Key);
 
         // From here every row is a row an operator is looking at, so a change through a picker is theirs to save.
@@ -97,31 +101,23 @@ internal sealed partial class HotkeyChordRow : ObservableObject
     public string Label { get; }
 
     [ObservableProperty]
-    private HotkeyModifier selectedModifier;
-
-    [ObservableProperty]
     private HotkeyKey selectedKey;
 
-    /// <summary>The chord this row is on, as the profile writes it.</summary>
-    public string ChordText => HotkeyChordText.Format(SelectedModifier.Value, SelectedKey.Value);
-
-    partial void OnSelectedModifierChanged(HotkeyModifier value) => Rechord();
+    /// <summary>The chord this row is on, as the profile writes it: Ctrl+Shift and the key picked here.</summary>
+    public string ChordText => HotkeyChordText.Format(GlobalHotkeys.ChordModifiers, SelectedKey.Value);
 
     partial void OnSelectedKeyChanged(HotkeyKey value) => Rechord();
 
     internal GlobalHotkey ToHotkey() =>
-        new(GlobalHotkeys.DefaultFor(Action).Id, SelectedKey.Value, SelectedModifier.Value, Action);
+        new(GlobalHotkeys.DefaultFor(Action).Id, SelectedKey.Value, GlobalHotkeys.ChordModifiers, Action);
 
-    /// <summary>Back to the chord it shipped with, without telling the screen — RESET reports once, for all eight.</summary>
+    /// <summary>Back to the key it shipped with, without telling the screen — RESET reports once, for all eight.</summary>
     internal void ResetToDefault()
     {
-        var fallback = GlobalHotkeys.DefaultFor(Action);
-
         _ready = false;
         try
         {
-            SelectedModifier = HotkeyChordText.ModifierChoices.First(choice => choice.Value == fallback.Modifiers);
-            SelectedKey = HotkeyChordText.KeyChoices.First(choice => choice.Value == fallback.Key);
+            SelectedKey = HotkeyChordText.KeyChoices.First(choice => choice.Value == GlobalHotkeys.DefaultFor(Action).Key);
         }
         finally
         {

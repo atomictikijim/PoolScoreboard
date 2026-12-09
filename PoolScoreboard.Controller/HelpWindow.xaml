@@ -252,10 +252,12 @@
                         </TextBlock>
                         <TextBlock Style="{StaticResource HelpBodyStyle}" Margin="0,4,0,0">
                             <Bold>CHORDS</Bold> on Match Setup moves any of them, which is the way out when a program
-                            of yours already uses one: pick <Bold>Ctrl+Shift</Bold> or <Bold>Ctrl</Bold> and a key, and
-                            the new chord is in use at once and saved. Alt and the Windows key are never offered — Alt
-                            is what AltGr types the extra characters with on a non-US keyboard, so a chord must not take
-                            those from other programs. RESET TO DEFAULTS puts every chord back.
+                            of yours already uses one: pick a different key, and the new chord is in use at once and
+                            saved. Every chord is <Bold>Ctrl+Shift</Bold> and a key. Alt, the Windows key and Ctrl on its
+                            own are never offered: Alt is what AltGr types the extra characters with on a non-US
+                            keyboard, the Windows key belongs to the system, and Ctrl+Z, Ctrl+C and Ctrl+V are undo, copy
+                            and paste in nearly every program — a match would take those keys from OBS and everything
+                            else. RESET TO DEFAULTS puts every chord back.
                         </TextBlock>
                     </StackPanel>
 

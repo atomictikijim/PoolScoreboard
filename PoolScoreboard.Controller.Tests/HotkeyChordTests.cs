@@ -29,7 +29,7 @@ public sealed class HotkeyChordTests : IDisposable
     [InlineData("Ctrl+Shift+Q", "Ctrl+Shift+Q")]
     [InlineData("ctrl + shift + a", "Ctrl+Shift+A")]
     [InlineData("Shift+Ctrl+Space", "Ctrl+Shift+Space")]
-    [InlineData("Ctrl+Z", "Ctrl+Z")]
+    [InlineData("CTRL+SHIFT+N", "Ctrl+Shift+N")]
     public void AChordTextReadsBackAsTheOneChordItNames(string text, string expected)
     {
         Assert.True(HotkeyChordText.TryParse(text, out var modifiers, out var key, out var problem), problem);
@@ -48,6 +48,10 @@ public sealed class HotkeyChordTests : IDisposable
     [InlineData("Windows+Q")]
     [InlineData("Q")]
     [InlineData("Shift+Q")]
+    [InlineData("Ctrl+Z")]
+    [InlineData("Ctrl+C")]
+    [InlineData("Ctrl+V")]
+    [InlineData("Ctrl+Space")]
     [InlineData("Ctrl+F1")]
     [InlineData("Ctrl+Q+P")]
     [InlineData("Ctrl+")]
@@ -66,6 +70,35 @@ public sealed class HotkeyChordTests : IDisposable
         // The reason, not just the word no: an operator who does not know why Alt is refused has no way to know the
         // rule is not arbitrary.
         Assert.Contains("AltGr", problem!);
+    }
+
+    /// <summary>
+    /// The reason the screen offers no Ctrl-only chord, said where a test can hold it: Ctrl+Z, Ctrl+C and Ctrl+V are undo,
+    /// copy and paste in nearly every program, so a match holding them would take those from OBS and from everything else
+    /// on the machine — worse than the Ctrl+Shift collision the key picker exists to fix.
+    /// </summary>
+    [Fact]
+    public void CtrlOnItsOwnIsRefusedBecauseItIsUndoCopyAndPaste()
+    {
+        Assert.False(HotkeyChordText.TryParse("Ctrl+Z", out _, out _, out var problem));
+        Assert.Contains("copy", problem!);
+        Assert.Contains("Ctrl+Shift", problem!);
+    }
+
+    /// <summary>
+    /// And a profile from the build that did offer it does not take those keys either: the chord is unused and that action
+    /// is back on its own, so the rule holds for the file as well as for the screen.
+    /// </summary>
+    [Fact]
+    public void ACtrlOnlyChordInASavedProfileLeavesThatActionOnItsDefault()
+    {
+        var chart = GlobalHotkeys.Chart(new[]
+        {
+            new HotkeyChord { Action = "Undo", Chord = "Ctrl+Z" },
+            new HotkeyChord { Action = "NewRack", Chord = "Ctrl+V" }
+        });
+
+        Assert.All(chart, hotkey => Assert.Equal(GlobalHotkeys.DefaultFor(hotkey.Action), hotkey));
     }
 
     [Fact]
@@ -144,13 +177,13 @@ public sealed class HotkeyChordTests : IDisposable
     {
         var settings = HotkeyChordSettings.FromProfile(new OperatorProfile
         {
-            Hotkeys = new List<HotkeyChord> { new() { Action = "Undo", Chord = "Ctrl+Z" } }
+            Hotkeys = new List<HotkeyChord> { new() { Action = "Undo", Chord = "Ctrl+Shift+Z" } }
         });
 
         var saved = settings.ToProfile();
 
         Assert.Equal(Enum.GetValues<GlobalHotkeyAction>().Length, saved.Count);
-        Assert.Contains(saved, entry => entry.Action == "Undo" && entry.Chord == "Ctrl+Z");
+        Assert.Contains(saved, entry => entry.Action == "Undo" && entry.Chord == "Ctrl+Shift+Z");
         Assert.Contains(saved, entry => entry.Action == "HomePoint" && entry.Chord == "Ctrl+Shift+Q");
     }
 
@@ -165,7 +198,7 @@ public sealed class HotkeyChordTests : IDisposable
         var profile = OperatorProfile.Capture(new GameState());
         profile.Hotkeys = HotkeyChordSettings.FromProfile(new OperatorProfile
         {
-            Hotkeys = new List<HotkeyChord> { new() { Action = "ExtendShotClock", Chord = "Ctrl+Y" } }
+            Hotkeys = new List<HotkeyChord> { new() { Action = "ExtendShotClock", Chord = "Ctrl+Shift+Y" } }
         }).ToProfile();
 
         Assert.True(store.TrySave(profile, homeIconDataUri: null, awayIconDataUri: null));
@@ -175,7 +208,7 @@ public sealed class HotkeyChordTests : IDisposable
 
         var chords = HotkeyChordSettings.FromProfile(loaded.Profile);
         Assert.Equal(
-            new GlobalHotkey(7, Key.Y, ModifierKeys.Control, GlobalHotkeyAction.ExtendShotClock),
+            new GlobalHotkey(7, Key.Y, GlobalHotkeys.ChordModifiers, GlobalHotkeyAction.ExtendShotClock),
             chords.ChordOf(GlobalHotkeyAction.ExtendShotClock));
     }
 

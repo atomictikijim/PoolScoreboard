@@ -7,8 +7,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="PoolScoreboard Chords"
         Height="560"
-        Width="720"
-        MinWidth="620"
+        Width="640"
+        MinWidth="560"
         MinHeight="320"
         Background="{StaticResource BackgroundBrush}"
         WindowStartupLocation="CenterOwner">
@@ -21,9 +21,13 @@
 
         <StackPanel Grid.Row="0">
             <TextBlock Text="CHORDS" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
-            <!-- Said because it is the whole feature: the chords exist to be pressed while OBS has the focus, and the
-                 one they were on is also a shortcut in other programs. -->
-            <TextBlock Text="The shortcuts that work while OBS has the focus. Move one when another program already uses it — the key it is moved to is taken from nothing else."
+            <!-- Said because it is the whole feature and it is what is not offered: the chords exist to be pressed while
+                 OBS has the focus, and the one they were on is also a shortcut in other programs. Ctrl alone is the
+                 obvious next thing to try, and it is the one thing that would be worse than the collision. -->
+            <!-- AutomationId on the rule itself: the status line says the same thing until the first change, and a test
+                 that read any text on the screen would pass with this paragraph gone. -->
+            <TextBlock Text="The shortcuts that work while OBS has the focus. Every chord is Ctrl+Shift and a key — move the key when another program already uses that one. Ctrl on its own is not offered, because it is undo, copy and paste in nearly every program: a match would take those keys from OBS and everything else."
+                       AutomationProperties.AutomationId="ChordRule"
                        Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,4,0,0"
                        TextWrapping="Wrap" />
         </StackPanel>
@@ -37,10 +41,8 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="190" />
                                 <ColumnDefinition Width="8" />
-                                <ColumnDefinition Width="140" />
+                                <ColumnDefinition Width="150" />
                                 <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="130" />
-                                <ColumnDefinition Width="8" />
                                 <ColumnDefinition Width="110" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="{Binding Label}" VerticalAlignment="Center"
@@ -51,17 +53,11 @@
                                        AutomationProperties.AutomationId="ChordText"
                                        Style="{StaticResource ValueTextBlockStyle}" />
                             <ComboBox Grid.Column="4"
-                                      ItemsSource="{Binding DataContext.ModifierChoices, RelativeSource={RelativeSource AncestorType=Window}}"
-                                      DisplayMemberPath="Label"
-                                      SelectedItem="{Binding SelectedModifier, Mode=TwoWay}"
-                                      Style="{StaticResource StandardComboBoxStyle}" Margin="0"
-                                      ToolTip="Ctrl alone, or Ctrl+Shift. Alt and the Windows key are never used: Alt is what AltGr types the extra characters with, and the Windows key belongs to the system." />
-                            <ComboBox Grid.Column="6"
                                       ItemsSource="{Binding DataContext.KeyChoices, RelativeSource={RelativeSource AncestorType=Window}}"
                                       DisplayMemberPath="Label"
                                       SelectedItem="{Binding SelectedKey, Mode=TwoWay}"
                                       Style="{StaticResource StandardComboBoxStyle}" Margin="0"
-                                      ToolTip="The key the chord ends with. A to Z, or Space." />
+                                      ToolTip="The key the chord ends with: Ctrl+Shift, then this key. A to Z, or Space." />
                         </Grid>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>

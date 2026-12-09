@@ -139,9 +139,10 @@ loses. What the earlier list finished is in the Change Log, not repeated here.
 9. **Configurable global chords.** `Ctrl+Shift` was chosen so AltGr keeps typing `@` and `€`, and the recorded price is
    that another program's own `Ctrl+Shift+letter` shortcut scores a point mid-match. A per-action chord, saved in the
    profile, removes that without touching the AltGr rule; the chord table is already one file.
-   *Done 2026-12-09: **CHORDS** beside LOOK on Match Setup — one row per action with the chord it is on and two pickers
-   (Ctrl+Shift or Ctrl, then A-Z or Space), saved in the profile as text and registered the moment it changes. The rules
-   stay the parser's, not the screen's: no Alt, no Windows key, Ctrl in every chord, and no two actions on one chord.*
+   *Done 2026-12-09: **CHORDS** beside LOOK on Match Setup — one row per action with the chord it is on and a key picker
+   (A-Z or Space); every chord is Ctrl+Shift, and the key is what moves. Saved in the profile as text and registered the
+   moment it changes. The rules stay the parser's, not the screen's: no Alt, no Windows key, Ctrl and Shift in every
+   chord, and no two actions on one chord.*
 10. **The cue-ball page's stale cue.** The scoreboard dims and says `SIGNAL LOST`; the cue-ball page keeps its last frame
     and says nothing, because its payload carries no look settings. Pure parity.
 11. **Surface the build version, and generate release notes.** Nothing in the app says which build it is — no version in
@@ -329,6 +330,29 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - Keyboard shortcut keys (Q/P/A/Space/N) are a first pass, not confirmed with the developer.
 
 ## Change Log
+
+### 2026-12-09 — A chord that would take copy and paste is not offered
+
+- 0.53.73 gave the chords screen a modifier picker — `Ctrl+Shift` or `Ctrl` — on the argument that an operator whose
+  program owns a `Ctrl+Shift+letter` shortcut needs a different chord. The second half of that was wrong: `Ctrl+Z`,
+  `Ctrl+C` and `Ctrl+V` are undo, copy and paste in nearly every program, so a match holding them would take those from
+  OBS and from everything else on the machine for as long as it ran — worse than the collision the picker was there to
+  fix. The picker is gone. Every chord is `Ctrl+Shift` and a key, and the key is what moves.
+- The parser is where the rule is, so the screen cannot offer what the parser would refuse: a saved `Ctrl+Z` is not a
+  chord, and `GlobalHotkeys.Chart` leaves that action on its own default — which also retires a profile written by
+  0.53.73 with a Ctrl-only chord, rather than letting it hold copy and paste. The screen says the reason in its own words
+  above the rows, because an operator who does not know why Ctrl on its own is missing will look for it and find
+  something worse.
+- Proved: `HotkeyChordTests` gains the refusal itself — `Ctrl+Z`, `Ctrl+C` and `Ctrl+V` in the refused forms, and the
+  message naming copy and Ctrl+Shift — and a saved profile from the build that offered them, which leaves those actions
+  on their defaults; the two chord-theory cases that spelled Ctrl-only chords now spell Ctrl+Shift ones.
+  `HotkeysWindowTests` gains one fact over the screen: one picker per chord and no modifier to pick, the rule's paragraph
+  present and saying `Ctrl on its own is not offered` and what it would take, and every row's chord reading
+  `Ctrl+Shift+…`. Four lines broken in turn, each reverted and byte-checked: the parser letting Ctrl alone through (the
+  Ctrl-only fact and the refused forms), the rule's paragraph removed (the screen fact — pinned to that paragraph's own
+  id after the first run of that mutation stayed green, because the status line repeats the sentence and hid the loss),
+  a row writing its chord without Shift (the screen fact), and a second picker put back on every row (the screen fact).
+  Full suite: 714 tests, 0 failures, 0 warnings. 0.53.74.
 
 ### 2026-12-09 — The global chords are the operator's to move
 

@@ -293,12 +293,12 @@ Ctrl+Shift+letter is taken, never a bare letter, the spacebar, or anything AltGr
 *Precondition:* a match running, OBS in front, and a program on the machine whose own `Ctrl+Shift+Q` shortcut does
 something visible — a browser's reopened tab, for instance.
 
-1. At Match Setup, click **CHORDS**, and pick **Ctrl** and then **Z** for **Home point**.
-2. With the Controller in front, press `Ctrl+Z`, then press `Ctrl+Shift+Q`.
-3. Close the app and reopen it, start a match, and press `Ctrl+Z` with OBS focused.
+1. At Match Setup, click **CHORDS**, and pick **Z** for **Home point**.
+2. With the Controller in front, press `Ctrl+Shift+Z`, then press `Ctrl+Shift+Q`.
+3. Close the app and reopen it, start a match, and press `Ctrl+Shift+Z` with OBS focused.
 4. Back on **CHORDS**, put **Away point** on the chord **Home point** holds.
 
-*Expected:* step 1 saves as it is made — the row reads `Ctrl+Z` and the status line says so. Step 2 gives Home one
+*Expected:* step 1 saves as it is made — the row reads `Ctrl+Shift+Z` and the status line says so. Step 2 gives Home one
 point, and the chord it used to be on does nothing. Step 3 still answers on the new chord, because it was saved in the
 profile. Step 4 is refused in the status line, naming both rows and the chord, and neither chord changes.
 

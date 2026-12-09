@@ -2,9 +2,6 @@ using System.Windows.Input;
 
 namespace PoolScoreboard.Controller.Hotkeys;
 
-/// <summary>One choice in the chord screen's modifier picker: the modifiers the chord carries, and how they read.</summary>
-public sealed record HotkeyModifier(ModifierKeys Value, string Label);
-
 /// <summary>One choice in the chord screen's key picker.</summary>
 public sealed record HotkeyKey(Key Value, string Label);
 
@@ -14,23 +11,15 @@ public sealed record HotkeyKey(Key Value, string Label);
 /// <para>
 /// Alt never appears: on a non-US layout AltGr *is* Ctrl+Alt, so an Alt chord would type the characters AltGr makes —
 /// the <c>@</c> on a German keyboard — for every program on the machine. The Windows key never appears either: it
-/// belongs to the system. Every chord carries Ctrl, because a bare key registered system-wide is taken from every other
-/// program for the length of a match, and Shift+letter types a capital. What is left is Ctrl+letter, Ctrl+Space and
-/// Ctrl+Shift+letter: no character is taken from anyone, which is what makes a chord safe to hold.
+/// belongs to the system. Every chord carries Ctrl *and* Shift: a bare key is taken from every other program for the
+/// length of a match, Shift+letter only types a capital, and Ctrl on its own is undo, copy and paste in nearly every
+/// program — so a Ctrl-only chord would take Ctrl+Z, Ctrl+C and Ctrl+V from OBS and everything else, which is worse than
+/// the Ctrl+Shift collision it was meant to fix. What is left is Ctrl+Shift and a key: no character is taken from anyone,
+/// and the only thing it can collide with is a program's own Ctrl+Shift shortcut, which is what moving the key is for.
 /// </para>
 /// </summary>
 internal static class HotkeyChordText
 {
-    /// <summary>
-    /// The modifiers an operator may put on a chord, in the order the picker shows them: Ctrl alone, which is what an
-    /// operator moves to when some program already owns the Ctrl+Shift form, and Ctrl+Shift, which is the default.
-    /// </summary>
-    public static IReadOnlyList<HotkeyModifier> ModifierChoices { get; } = new[]
-    {
-        new HotkeyModifier(ModifierKeys.Control, "Ctrl"),
-        new HotkeyModifier(ModifierKeys.Control | ModifierKeys.Shift, "Ctrl+Shift")
-    };
-
     /// <summary>The keys a chord may end with: the letters the window's own keys already use, and the spacebar.</summary>
     public static IReadOnlyList<HotkeyKey> KeyChoices { get; } =
         Enumerable.Range(0, 26)
@@ -74,7 +63,7 @@ internal static class HotkeyChordText
             .Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (parts.Length == 0)
         {
-            problem = "A chord is a key in front of Ctrl, such as Ctrl+Shift+Q.";
+            problem = "A chord is Ctrl+Shift and a key, such as Ctrl+Shift+Q.";
             return false;
         }
 
@@ -116,10 +105,10 @@ internal static class HotkeyChordText
             return false;
         }
 
-        if (!modifiers.HasFlag(ModifierKeys.Control))
+        if (!modifiers.HasFlag(ModifierKeys.Control) || !modifiers.HasFlag(ModifierKeys.Shift))
         {
-            problem = "A chord needs Ctrl. A bare key is taken from every other program while a match runs, and "
-                + "Shift with a letter only types a capital.";
+            problem = "A chord is Ctrl+Shift and a key. Ctrl on its own is undo, copy and paste in nearly every program, "
+                + "so a match would take those from every other window, and Shift with a letter only types a capital.";
             return false;
         }
 
