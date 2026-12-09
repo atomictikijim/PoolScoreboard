@@ -516,7 +516,16 @@ on the port the overlay was really served on rather than the default or a value 
   The reading side is `HistoryWindow`, opened from the History button beside Help: given the store rather than a
   copy of the archive, listing the matches newest first with `MatchArchive.Standings()` as a chip per name, and
   letting one row be deleted behind a confirmation — the row goes, the chips are recounted from what is left, and
-  `MatchHistoryStore.TryDelete` rewrites the file. Nothing there creates a record. The window is separate on
+  `MatchHistoryStore.TryDelete` rewrites the file. Nothing there creates a record. Each row also carries how long
+  its match took: `GameManager.InitializeGame` stamps `GameState.MatchStartedAt` from the clock it was given, the
+  profile round trip carries it into `MatchRecord.StartedAt`, and `MatchRecord.Duration` is the distance to the
+  winning point — a dash where no start is known, which is a record written before the field existed or a match
+  resumed from a file that had none. Above the list, a SESSIONS chip per day of play, newest first and five of them,
+  with the archive's own total under them (`MatchArchive.Sessions`, `TotalDuration`, `TimedMatches`); a session is a
+  day because nothing in the file records when the app was running, so an evening past midnight is two chips.
+  `StartedAt` is additive rather than a `history.json` version bump: it is nullable, an older build reads the file and
+  only drops the starts, and a bumped version would be refused by this build and then overwritten by the next save —
+  which is what that refusal path does. The window is separate on
   purpose — the live view and the setup screen gained nothing but the save control. `HistoryWindowShots` is the one place
   it is looked at: the real window over a seeded throwaway archive at the width it opens and at its own `MinWidth`,
   read back before each PNG (the seeded home name in the first row and a name column at least

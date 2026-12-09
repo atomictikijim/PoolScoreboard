@@ -55,6 +55,48 @@ public class MatchArchive
         return record;
     }
 
+    /// <summary>How many recorded matches have a known length — the ones a total is made of.</summary>
+    public int TimedMatches => Matches.Count(match => match.HasLength);
+
+    /// <summary>
+    /// Time recorded on the table across every match whose length is known. Matches written before a start was
+    /// saved contribute nothing rather than a guess, which is why <see cref="TimedMatches"/> is carried beside it: a
+    /// total over four of six matches should not read as the whole history.
+    /// </summary>
+    public TimeSpan TotalDuration => Matches.Aggregate(TimeSpan.Zero, (sum, match) => sum + (match.Duration ?? TimeSpan.Zero));
+
+    /// <summary>
+    /// The archive as days of play, newest first: how many matches were recorded on each and how long they took.
+    /// Grouped by the match's own local date, because a session is what an operator calls an evening and nothing in
+    /// the file records when the app was running — a long session past midnight is two rows, the same way an
+    /// evening's play either side of midnight reads on the list.
+    /// </summary>
+    public IReadOnlyList<MatchSession> Sessions()
+    {
+        var sessions = new Dictionary<DateOnly, MatchSession>();
+
+        foreach (var match in Matches)
+        {
+            var day = DateOnly.FromDateTime(match.CompletedAt.LocalDateTime);
+            if (!sessions.TryGetValue(day, out var session))
+            {
+                session = new MatchSession { Day = day };
+                sessions[day] = session;
+            }
+
+            session.Matches++;
+            if (match.Duration is { } duration)
+            {
+                session.TimedMatches++;
+                session.Duration += duration;
+            }
+        }
+
+        return sessions.Values
+            .OrderByDescending(session => session.Day)
+            .ToList();
+    }
+
     /// <summary>Whether this archive holds the match — what tells a match already saved from one that is not.</summary>
     public bool Contains(string? matchId) =>
         !string.IsNullOrEmpty(matchId) &&
@@ -227,6 +269,23 @@ public class MatchArchive
     }
 
     private static string NameOf(string? name) => (name ?? string.Empty).Trim();
+}
+
+/// <summary>
+/// One day of play: the matches recorded on it and the time they took. Derived from the records rather than stored,
+/// so a hand-edited file cannot carry a total that disagrees with the matches it totals.
+/// </summary>
+public class MatchSession
+{
+    public DateOnly Day { get; set; }
+
+    public int Matches { get; set; }
+
+    /// <summary>How many of those matches have a known length.</summary>
+    public int TimedMatches { get; set; }
+
+    /// <summary>Their time on the table; zero when none of them has a length.</summary>
+    public TimeSpan Duration { get; set; }
 }
 
 /// <summary>One name's record across the archive: how many of the recorded matches they won.</summary>

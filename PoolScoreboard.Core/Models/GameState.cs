@@ -20,6 +20,13 @@ public class GameState
     /// </summary>
     public string MatchId { get; set; } = string.Empty;
 
+    /// <summary>
+    /// When this match started, from the clock <see cref="GameManager"/> was given. Null at setup, and on a state
+    /// resumed from a file written before this existed — a match's length is measured from here to the moment its
+    /// winning point landed, and a start nothing knows is a length the history shows as unknown rather than guesses.
+    /// </summary>
+    public DateTimeOffset? MatchStartedAt { get; set; }
+
     public bool IsGameActive { get; set; }
     public Player? Winner { get; set; }
     public ColorTheme ColorTheme { get; set; } = new();
@@ -125,6 +132,7 @@ public class GameState
             Player2Score = Player2Score,
             CurrentShooter = CurrentShooter == Player1 ? player1 : CurrentShooter == Player2 ? player2 : null,
             MatchId = MatchId,
+            MatchStartedAt = MatchStartedAt,
             IsGameActive = IsGameActive,
             Winner = Winner == Player1 ? player1 : Winner == Player2 ? player2 : null,
             ColorTheme = ColorTheme.Copy(),

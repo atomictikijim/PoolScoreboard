@@ -1,14 +1,14 @@
-﻿<!-- The list takes the star row; the header, the WINS chips and the footer are the fixed parts, so the list's own
-     view is the window's height less 223. Below about 318 not one 35px match row fits, and the window then reads as an
-     empty history with no bar to say otherwise. MinHeight 360 gives the view 77 — two whole rows — and keeps Close in
-     its footer. -->
+﻿<!-- The list takes the star row; the header, the WINS and SESSIONS chips and the footer are the fixed parts, so the
+     list's own view is the window's height less 361. Below about 431 not one 35px match row fits, and the window then
+     reads as an empty history with no bar to say otherwise. MinHeight 470 gives the view 109 — two whole rows — and
+     keeps Close in its footer. -->
 <!--
     Narrow: a row keeps its fixed columns and splits the rest between three stars, so a narrow window takes the two name
-    columns first. A name is a third of what the row's own columns leave — WHEN's 130, the 8-point spacer, SCORE's 82 and
-    Delete's measured column — which is 110 at the 660 floor, sixteen characters: the 8 points before the score are a
-    spacer column paid for by the score's own, so nothing is taken from the name. The away name has no spare width beside
-    it — WON BY is the next star — so its 8 comes out of its own cell instead.
-    The WON BY heading starts where the columns ahead of it end, 477 at that floor, and Delete's column — the row's last —
+    columns first. A name is a third of what the row's own columns leave — WHEN's 130, the 8-point spacer, SCORE's 82,
+    LENGTH's 64 and Delete's measured column — which is 115 at the 740 floor, seventeen characters: the 8 points before
+    the score are a spacer column paid for by the score's own, so nothing is taken from the name. The away name has no
+    spare width beside it — WON BY is the next star — so its 8 comes out of its own cell instead.
+    The WON BY heading starts where the columns ahead of it end, 552 at that floor, and Delete's column — the row's last —
     ends on the content's edge. Both follow from the declarations: a machine whose window border leaves two points less
     content moves the three stars together rather than any one of them.
 -->
@@ -17,9 +17,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="PoolScoreboard Match History"
         Height="560"
-        Width="780"
-        MinHeight="360"
-        MinWidth="660"
+        Width="820"
+        MinHeight="470"
+        MinWidth="740"
         Background="{StaticResource BackgroundBrush}"
         WindowStartupLocation="CenterOwner">
     <Window.Resources>
@@ -84,6 +84,35 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <!-- The sessions: the same idea by day of play, and the whole archive's time under them. A session is a day
+                 because that is what an operator calls an evening, and it is the only grouping the file can support:
+                 nothing records when the app was running. -->
+            <TextBlock Text="SESSIONS" Style="{StaticResource LabelTextBlockStyle}" Margin="0,4,0,0" />
+            <ItemsControl x:Name="SessionsList" ItemsSource="{Binding Sessions}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="{StaticResource InputBackgroundBrush}" BorderBrush="{StaticResource PanelBorderBrush}"
+                                BorderThickness="1" CornerRadius="4" Padding="10,6" Margin="0,0,8,8">
+                            <TextBlock>
+                                <Run Text="{Binding Day, Mode=OneWay}" FontWeight="Bold"
+                                     Foreground="{StaticResource TextPrimaryBrush}" />
+                                <Run Text="{Binding Matches, Mode=OneWay}" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <Run Text="{Binding Duration, Mode=OneWay}" FontWeight="Bold"
+                                     Foreground="{StaticResource AccentBrush}" />
+                            </TextBlock>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock x:Name="TotalsText" Text="{Binding Totals}" Margin="0,0,0,4"
+                       Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
         </StackPanel>
 
         <!-- The matches: fixed columns, newest first, read down the list. -->
@@ -100,6 +129,8 @@
                      still fits with room to spare, so the names keep every point of theirs. -->
                 <ColumnDefinition Width="8" />
                 <ColumnDefinition Width="82" />
+                <!-- The match's own length, fixed: "1 h 12 m" is the longest reading and the column holds it whole. -->
+                <ColumnDefinition Width="64" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -108,10 +139,11 @@
             <TextBlock Grid.Row="0" Grid.Column="0" Text="WHEN" Style="{StaticResource HistoryHeaderStyle}" />
             <TextBlock Grid.Row="0" Grid.Column="1" Text="HOME" Style="{StaticResource HistoryHeaderStyle}" />
             <TextBlock Grid.Row="0" Grid.Column="3" Text="SCORE" Style="{StaticResource HistoryHeaderStyle}" />
-            <TextBlock Grid.Row="0" Grid.Column="4" Text="AWAY" Style="{StaticResource HistoryHeaderStyle}" />
-            <TextBlock Grid.Row="0" Grid.Column="5" Text="WON BY" Style="{StaticResource HistoryHeaderStyle}" />
+            <TextBlock Grid.Row="0" Grid.Column="4" Text="LENGTH" Style="{StaticResource HistoryHeaderStyle}" />
+            <TextBlock Grid.Row="0" Grid.Column="5" Text="AWAY" Style="{StaticResource HistoryHeaderStyle}" />
+            <TextBlock Grid.Row="0" Grid.Column="6" Text="WON BY" Style="{StaticResource HistoryHeaderStyle}" />
 
-            <ScrollViewer Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="7"
+            <ScrollViewer Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="8"
                           VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <ItemsControl x:Name="MatchesList" ItemsSource="{Binding Matches}">
                     <ItemsControl.ItemTemplate>
@@ -123,6 +155,7 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="8" />
                                         <ColumnDefinition Width="82" />
+                                        <ColumnDefinition Width="64" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
@@ -136,12 +169,15 @@
                                     <TextBlock Grid.Column="1" Text="{Binding Home}"
                                                Style="{StaticResource HistoryCellStyle}" ToolTip="{Binding Home}" />
                                     <TextBlock Grid.Column="3" Text="{Binding Score}" Style="{StaticResource HistoryCellStyle}" />
-                                    <TextBlock Grid.Column="4" Text="{Binding Away}"
+                                    <TextBlock Grid.Column="4" Text="{Binding Length}" Style="{StaticResource HistoryCellStyle}"
+                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               ToolTip="{Binding LengthTip}" />
+                                    <TextBlock Grid.Column="5" Text="{Binding Away}"
                                                Style="{StaticResource HistoryCellStyle}" Margin="0,3,8,3"
                                                ToolTip="{Binding Away}" />
-                                    <TextBlock Grid.Column="5" Text="{Binding Winner}" Style="{StaticResource HistoryCellStyle}"
+                                    <TextBlock Grid.Column="6" Text="{Binding Winner}" Style="{StaticResource HistoryCellStyle}"
                                                Foreground="{StaticResource AccentBrush}" ToolTip="{Binding Winner}" />
-                                    <Button Grid.Column="6" Content="Delete" Tag="{Binding}" Click="DeleteMatch_Click"
+                                    <Button Grid.Column="7" Content="Delete" Tag="{Binding}" Click="DeleteMatch_Click"
                                             Style="{StaticResource InactiveButtonStyle}" Padding="10,4"
                                             VerticalAlignment="Center"
                                             ToolTip="Remove this match from the history." />

@@ -39,6 +39,19 @@ public partial class HistoryWindow : Window, INotifyPropertyChanged
     /// <summary>Most wins first, as <see cref="MatchArchive.Standings"/> orders them.</summary>
     public ObservableCollection<MatchStanding> Standings { get; } = new();
 
+    /// <summary>
+    /// The archive as days of play, newest first — the session totals. The five most recent only: an archive can hold
+    /// a season of days, and a wall of chips is not what anyone came to read. <see cref="Totals"/> underneath carries
+    /// the whole of it.
+    /// </summary>
+    public ObservableCollection<HistorySession> Sessions { get; } = new();
+
+    /// <summary>Time recorded across the whole archive, for the line under the session chips.</summary>
+    public string Totals { get; private set; } = string.Empty;
+
+    /// <summary>How many days of play the chip row shows before <see cref="Totals"/> speaks for the rest.</summary>
+    private const int ShownSessions = 5;
+
     /// <summary>What the placeholder text binds to, so an empty history says so instead of looking broken.</summary>
     public bool HasNoMatches => Matches.Count == 0;
 
@@ -80,7 +93,14 @@ public partial class HistoryWindow : Window, INotifyPropertyChanged
         foreach (var standing in archive.Standings())
             Standings.Add(standing);
 
+        Sessions.Clear();
+        foreach (var session in archive.Sessions().Take(ShownSessions))
+            Sessions.Add(HistorySession.From(session));
+
+        Totals = HistoryTime.Total(archive);
+
         OnPropertyChanged(nameof(HasNoMatches));
+        OnPropertyChanged(nameof(Totals));
     }
 
     private bool ConfirmWithDialog(HistoryMatch match) =>
@@ -103,10 +123,65 @@ public partial class HistoryWindow : Window, INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 }
 
+/// <summary>
+/// How long a span reads on a chip or in a row: hours and minutes once there is an hour to show, minutes under
+/// that, and "&lt;1 m" for a span too short to call a minute. Never a seconds figure — a match's length to the second
+/// is noise in a list, and the tooltip carries the exact reading where someone wants it.
+/// </summary>
+internal static class HistoryTime
+{
+    public static string Format(TimeSpan span) => span.TotalMinutes switch
+    {
+        < 1 => "<1 m",
+        < 60 => $"{(int)span.TotalMinutes} m",
+        _ => $"{(int)span.TotalHours} h {span.Minutes} m"
+    };
+
+    /// <summary>
+    /// The archive's total, and how many of its matches it is made of when some have no start. A total over four of
+    /// six matches must not read as the whole history, so the ones it does not cover are named rather than dropped.
+    /// </summary>
+    public static string Total(MatchArchive archive)
+    {
+        if (archive.Matches.Count == 0)
+            return string.Empty;
+
+        var line = $"All recorded · {archive.Matches.Count} matches · {Format(archive.TotalDuration)} on the table";
+        return archive.TimedMatches == archive.Matches.Count
+            ? line
+            : $"{line} (timed for {archive.TimedMatches} of them)";
+    }
+}
+
+/// <summary>One day of play as a chip: when, how many matches, and how long they took.</summary>
+public sealed class HistorySession
+{
+    private HistorySession(string day, string matches, string duration)
+    {
+        Day = day;
+        Matches = matches;
+        Duration = duration;
+    }
+
+    /// <summary>The day, as an operator reads a date rather than as it is stored.</summary>
+    public string Day { get; }
+
+    /// <summary>How many matches were recorded on it.</summary>
+    public string Matches { get; }
+
+    /// <summary>Their time on the table.</summary>
+    public string Duration { get; }
+
+    public static HistorySession From(MatchSession session) => new(
+        session.Day.ToString("yyyy-MM-dd"),
+        session.Matches == 1 ? "· 1 match · " : $"· {session.Matches} matches · ",
+        HistoryTime.Format(session.Duration));
+}
+
 /// <summary>One row of the match list, formatted the way it reads on screen rather than the way it is stored.</summary>
 public sealed class HistoryMatch
 {
-    private HistoryMatch(string matchId, string when, string home, string score, string away, string winner)
+    private HistoryMatch(string matchId, string when, string home, string score, string away, string winner, string length, string lengthTip)
     {
         MatchId = matchId;
         When = when;
@@ -114,6 +189,8 @@ public sealed class HistoryMatch
         Score = score;
         Away = away;
         Winner = winner;
+        Length = length;
+        LengthTip = lengthTip;
         Summary = $"{home} {score} {away} ({when})";
     }
 
@@ -131,6 +208,15 @@ public sealed class HistoryMatch
 
     public string Winner { get; }
 
+    /// <summary>
+    /// How long the match took, or a dash when its start is not known — a record written before a start was saved, or
+    /// one resumed from a file that had none. A dash says so; a made-up length would not.
+    /// </summary>
+    public string Length { get; }
+
+    /// <summary>The same reading in full, for the cell's tip: a span to the second, or why there is none.</summary>
+    public string LengthTip { get; }
+
     /// <summary>The row as one sentence, for the delete confirmation.</summary>
     public string Summary { get; }
 
@@ -145,7 +231,11 @@ public sealed class HistoryMatch
             home,
             $"{record.HomeScore} – {record.AwayScore}",
             away,
-            record.HomeWon ? home : away);
+            record.HomeWon ? home : away,
+            record.Duration is { } duration ? HistoryTime.Format(duration) : "—",
+            record.Duration is { } exact
+                ? $"{HistoryTime.Format(exact)} — {(int)exact.TotalHours}:{exact.Minutes:00}:{exact.Seconds:00} on the table"
+                : "This match's start was not recorded, so its length is not known.");
     }
 
     /// <summary>A side the operator never named still occupies a row, so it gets a dash rather than a blank cell.</summary>

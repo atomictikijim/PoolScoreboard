@@ -116,6 +116,10 @@ loses. What the earlier list finished is in the Change Log, not repeated here.
 6. **Match duration and session totals in history.** Nothing records when a match started; `MatchRecord` has
    `CompletedAt` and nothing else. A length per match and a session total follow from the clock work, at the cost of a
    `history.json` version bump the existing "another version is left in place" rule already handles.
+   *Done 2026-12-08: `GameState.MatchStartedAt` stamped at the first break from the manager's clock, carried through
+   `ResumableMatch` and into `MatchRecord.StartedAt`, read as a LENGTH column per row and a SESSIONS chip per day with
+   the archive total under them. The version bump was left out on purpose — the field is nullable, and that refusal
+   path ends by saving over the file it refused to read.*
 7. **Export and import for the profile and history.** Settings, roster, icons and results all live in one `%AppData%`
    folder on one machine; a rebuild loses the season, and there is no export, filter or bulk clear. JSON out and in is
    the cheapest defence against a loss no test can undo.
@@ -312,6 +316,34 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - Keyboard shortcut keys (Q/P/A/Space/N) are a first pass, not confirmed with the developer.
 
 ## Change Log
+
+### 2026-12-08 — The history says how long a match, and an evening, took
+
+- Item 6. A finished match recorded when its winning point landed and nothing else, so the history could say who won
+  and never how long it took. `GameState.MatchStartedAt` is now stamped by `GameManager.InitializeGame` from the clock
+  it was given — the same injected clock the shot clock uses — kept across `ResumableMatch`, and captured as
+  `MatchRecord.StartedAt`; `MatchRecord.Duration` is the distance to `CompletedAt`.
+- The History window shows it twice: a **LENGTH** column on each row (`1 h 12 m`, or a dash where no start is known)
+  and a **SESSIONS** chip per day of play, newest first and five of them, with the archive's own total under them
+  (`All recorded · 24 matches · 9 h 5 m on the table`). A session is a day because that is the only grouping the file
+  can support — nothing in it records when the app was running — so an evening past midnight is two chips. The row's
+  width grew by a fixed 64 for the column, which moved the window's floor from 660 to 740 and raised `MinHeight` from
+  360 to 470 for the session chips; the width comment and its facts were brought along, the floor facts now read 115
+  for the home name and 552 for the WON BY heading at the 740 floor.
+- **No `history.json` version bump**, which the item had expected to cost. The field is nullable and additive, so a
+  history written before it still reads, and its matches show no length rather than a zero-minute game. Bumping the
+  version would have been the more dangerous change: `MatchHistoryStore.Load` hands back an empty archive for a file it
+  cannot read and `TryArchive` then saves over it, so the document's "left where it is rather than moved aside" would
+  have been false for every history already on a machine — the first match archived after the upgrade would have
+  deleted the rest. That mismatch path is left as it is; it is not this change's to redesign, and nothing here needs it.
+- Proved: `MatchArchiveTests` pins the length a state is captured with, the start stamped at the first break and kept
+  by a resume (and absent when the file had none), a match with no start contributing nothing to a total, and the
+  session grouping newest first; the mutation that drops `StartedAt` from the capture fails the length fact.
+  `MatchHistoryStoreTests` reads a history written without the field and finds no length and no total, and round-trips
+  a saved one. `HistoryWindowTests` seeds two days and reads the rows' `1 h 12 m`, `40 m`, `35 m` and dash, the two
+  session chips (`1 h 52 m` and `35 m`), and the totals line with its `timed for 3 of them`; the window's floor, column
+  and comment facts pass at the new numbers, and `HistoryWindowShots` now renders the column and the chips. Full suite:
+  627 tests, 0 failures, 0 warnings. 0.53.66.
 
 ### 2026-12-08 — The release starts the portable download too
 

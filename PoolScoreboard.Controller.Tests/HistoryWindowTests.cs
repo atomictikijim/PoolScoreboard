@@ -289,7 +289,7 @@ public sealed class HistoryWindowTests
                 // the 8-point spacer, SCORE's 82 and Delete's measured column. Derived rather than written down, so the
                 // width follows from the markup at whatever content the window really has at its floor.
                 var rowGrid = (Grid)name.Parent;
-                var (declared, rowMismatch) = WindowSurface.DeclaredColumns(rowGrid, "row", HistoryColumns, "the 130, 8 and 82");
+                var (declared, rowMismatch) = WindowSurface.DeclaredColumns(rowGrid, "row", HistoryColumns, "the 130, 8, 82 and 64");
                 if (rowMismatch is not null)
                     problems.Add(rowMismatch);
 
@@ -348,8 +348,8 @@ public sealed class HistoryWindowTests
                 // Room after both names: column 2 is the score and column 4 the winner, and both are read as boxes, so the
                 // gap is the layout's whatever the row happens to be called.
                 var score = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 3);
-                var away = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 4);
-                var winner = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 5);
+                var away = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 5);
+                var winner = WindowSurface.TextBlocks(row).First(block => Grid.GetColumn(block) == 6);
 
                 var nameToScore = WindowSurface.Bounds(score, content).Left - WindowSurface.Bounds(name, content).Right;
                 if (nameToScore < WindowSurface.MinimumGutter)
@@ -375,7 +375,7 @@ public sealed class HistoryWindowTests
                 // The header declares its columns a second time, so its own grid is pinned too: a spacer or a score width
                 // changed here alone would move the heading with the derivation and never fail on the comparison. Both
                 // grids are handed the one list the table declares.
-                var (headerDeclared, headerMismatch) = WindowSurface.DeclaredColumns(header, "header", HistoryColumns, "the 130, 8 and 82");
+                var (headerDeclared, headerMismatch) = WindowSurface.DeclaredColumns(header, "header", HistoryColumns, "the 130, 8, 82 and 64");
                 if (headerMismatch is not null)
                     problems.Add(headerMismatch);
 
@@ -467,7 +467,7 @@ public sealed class HistoryWindowTests
     /// History's table declares its columns twice — across the header and in the row template — so both pins are handed
     /// this one list, and a fact reading the header cannot pin a different table from one reading a row.
     /// </summary>
-    private static readonly double[] HistoryColumns = [130, 8, 82];
+    private static readonly double[] HistoryColumns = [130, 8, 82, 64];
 
     /// <summary>
     /// The numbers <c>HistoryWindow.xaml</c>'s comment quotes at the 660 floor, per scaling. 110 and 477 are the 125%
@@ -475,9 +475,9 @@ public sealed class HistoryWindowTests
     /// content two points narrower. Both are pinned, so the comment's numbers are checked on whichever machine runs the
     /// suite rather than only on the one they were taken on.
     /// </summary>
-    private static readonly Dictionary<double, double> HomeNameAtTheFloor = new() { [1.0] = 109, [1.25] = 110 };
+    private static readonly Dictionary<double, double> HomeNameAtTheFloor = new() { [1.0] = 115, [1.25] = 115 };
 
-    private static readonly Dictionary<double, double> WonByAtTheFloor = new() { [1.0] = 476, [1.25] = 477 };
+    private static readonly Dictionary<double, double> WonByAtTheFloor = new() { [1.0] = 551, [1.25] = 552 };
 
     /// <summary>Two matches: Bob wins the newer one, Alice the older.</summary>
     private static void SeedFolder(MatchHistoryStore store)
@@ -488,10 +488,77 @@ public sealed class HistoryWindowTests
         Assert.True(store.TrySave(archive));
     }
 
-    private static MatchRecord Record(string home, string away, bool homeWon, DateTimeOffset when) => new()
+    /// <summary>
+    /// The reason a start is carried at all: a row says how long its match took, and the sessions above the list say
+    /// what each evening and the whole archive came to. Two days are seeded, so a session chip is a sum of more than
+    /// one match and the totals line is not the same number as a chip.
+    /// </summary>
+    [Fact]
+    public void TheRowsAndSessionsShowHowLongTheMatchesTook()
+    {
+        using var folder = new TempFolder();
+
+        var archive = new MatchArchive();
+        archive.Matches.Add(Record("Bob", "Alice", homeWon: true, At.AddMinutes(20), TimeSpan.FromMinutes(72)));
+        archive.Matches.Add(Record("Alice", "Bob", homeWon: true, At, TimeSpan.FromMinutes(40)));
+        archive.Matches.Add(Record("Alice", "Bob", homeWon: false, At.AddDays(-1), TimeSpan.FromMinutes(35)));
+        archive.Matches.Add(Record("Bob", "Alice", homeWon: true, At.AddDays(-1), length: null));
+        Assert.True(folder.Store.TrySave(archive));
+
+        var (rows, sessions, totals) = WpfTestThread.WithWindowBudget(() =>
+        {
+            var window = CreateWindow(folder.Store);
+
+            try
+            {
+                window.Show();
+                window.UpdateLayout();
+
+                var list = (ItemsControl)window.FindName("MatchesList");
+                var chips = (ItemsControl)window.FindName("SessionsList");
+                var totalsText = (TextBlock)window.FindName("TotalsText");
+
+                return (
+                    list.Items.Cast<HistoryMatch>().ToArray(),
+                    chips.Items.Cast<HistorySession>().ToArray(),
+                    totalsText.Text);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+        // A length per match, and a dash rather than a zero for the one whose start nobody recorded.
+        Assert.Equal("1 h 12 m", rows[0].Length);
+        Assert.Equal("40 m", rows[1].Length);
+        Assert.Equal("35 m", rows[2].Length);
+        Assert.Equal("—", rows[3].Length);
+        Assert.Contains("1:12:00", rows[0].LengthTip, StringComparison.Ordinal);
+        Assert.Contains("not recorded", rows[3].LengthTip, StringComparison.Ordinal);
+
+        // Two days of play, newest first: 72 and 40 minutes on the newer one, and 35 on the older, whose second match
+        // has no length to add.
+        Assert.Equal(2, sessions.Length);
+        Assert.Equal(At.LocalDateTime.ToString("yyyy-MM-dd"), sessions[0].Day);
+        Assert.Contains("2 matches", sessions[0].Matches, StringComparison.Ordinal);
+        Assert.Equal("1 h 52 m", sessions[0].Duration);
+
+        Assert.Equal(At.AddDays(-1).LocalDateTime.ToString("yyyy-MM-dd"), sessions[1].Day);
+        Assert.Contains("2 matches", sessions[1].Matches, StringComparison.Ordinal);
+        Assert.Equal("35 m", sessions[1].Duration);
+
+        // The whole archive, and that one of its four matches is not in the total.
+        Assert.Contains("4 matches", totals, StringComparison.Ordinal);
+        Assert.Contains("2 h 27 m", totals, StringComparison.Ordinal);
+        Assert.Contains("timed for 3 of them", totals, StringComparison.Ordinal);
+    }
+
+    private static MatchRecord Record(string home, string away, bool homeWon, DateTimeOffset when, TimeSpan? length = null) => new()
     {
         MatchId = Guid.NewGuid().ToString("n"),
         CompletedAt = when,
+        StartedAt = length is { } span ? when - span : null,
         GameType = GameType.EightBall,
         RaceToMode = RaceToMode.Split,
         HomeName = home,

@@ -23,6 +23,24 @@ public class MatchRecord
     public DateTimeOffset CompletedAt { get; set; }
 
     /// <summary>
+    /// When the match started, from the state it was captured off — null for a record written before the field
+    /// existed, and for a match resumed from a file that had no start. Additive rather than a version bump: a file
+    /// from before this reads here as a match of unknown length, and bumping would refuse to read every history
+    /// written so far and then let the next save overwrite it.
+    /// </summary>
+    public DateTimeOffset? StartedAt { get; set; }
+
+    /// <summary>
+    /// How long the match took, or null when its start is not known or the two ends disagree. A negative span is
+    /// not a length — a hand-edited file or a clock moved back would produce one — so it reads as unknown.
+    /// </summary>
+    public TimeSpan? Duration =>
+        StartedAt is { } started && CompletedAt > started ? CompletedAt - started : null;
+
+    /// <summary>Whether this match's length is known, which is what a total counts.</summary>
+    public bool HasLength => Duration is not null;
+
+    /// <summary>
     /// The match this record is: what an archive checks to tell a repeated event for one match from a rematch
     /// that happens to end with the same names and score.
     /// </summary>
@@ -66,6 +84,7 @@ public class MatchRecord
         return new MatchRecord
         {
             CompletedAt = completedAt,
+            StartedAt = state.MatchStartedAt,
             MatchId = state.MatchId,
             GameType = state.GameType,
             RaceToMode = state.RaceToMode,

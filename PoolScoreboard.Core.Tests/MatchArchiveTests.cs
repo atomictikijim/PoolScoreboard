@@ -373,10 +373,98 @@ public sealed class MatchArchiveTests
         Assert.Null(headToHead.LastMeeting);
     }
 
-    private static MatchRecord Record(string home, string away, bool homeWon, DateTimeOffset when) => new()
+    /// <summary>
+    /// A match's length is the reason the start is recorded at all: a winning point knows when it landed and nothing
+    /// knows when the first break was taken, so the two ends have to be carried to the history.
+    /// </summary>
+    [Fact]
+    public void Archive_RecordsHowLongTheMatchTook()
+    {
+        var state = FinishedMatch(homeTarget: 2, awayTarget: 2, homeWins: true).GetStateSnapshot();
+        state.MatchStartedAt = CompletedAt.AddMinutes(-72);
+
+        var record = new MatchArchive().Archive(state, CompletedAt);
+
+        Assert.NotNull(record);
+        Assert.Equal(CompletedAt.AddMinutes(-72), record.StartedAt);
+        Assert.Equal(TimeSpan.FromMinutes(72), record.Duration);
+        Assert.True(record.HasLength);
+    }
+
+    /// <summary>
+    /// The start is stamped by the manager at the moment the match begins, from the clock it was given, and a resumed
+    /// match keeps the one it had rather than being handed a new one — a relaunch is not a new first break.
+    /// </summary>
+    [Fact]
+    public void StartingAMatchRecordsWhenItStarted_AndAResumeKeepsIt()
+    {
+        var started = CompletedAt.AddHours(-1);
+        var manager = new GameManager(() => started);
+        manager.InitializeGame(GameType.EightBall, RaceToMode.Single);
+
+        Assert.Equal(started, manager.GetStateSnapshot().MatchStartedAt);
+
+        var resumable = ResumableMatch.Capture(manager.GetStateSnapshot());
+        Assert.NotNull(resumable);
+        Assert.Equal(started, resumable.StartedAt);
+
+        var relaunched = new GameManager(() => CompletedAt);
+        relaunched.RestoreMatch(resumable);
+        Assert.Equal(started, relaunched.GetStateSnapshot().MatchStartedAt);
+
+        // And a file from before the start was saved resumes with none, rather than with the moment it was read.
+        resumable.StartedAt = null;
+        var older = new GameManager(() => CompletedAt);
+        older.RestoreMatch(resumable);
+        Assert.Null(older.GetStateSnapshot().MatchStartedAt);
+    }
+
+    /// <summary>
+    /// A match recorded before its start was known has no length, and a total over the ones that do must not count it
+    /// as a zero-minute game.
+    /// </summary>
+    [Fact]
+    public void AMatchWithNoRecordedStart_HasNoLengthAndIsNotCounted()
+    {
+        var archive = new MatchArchive();
+        archive.Matches.Add(Record("Alice", "Bob", homeWon: true, CompletedAt, TimeSpan.FromMinutes(40)));
+        archive.Matches.Add(Record("Bob", "Alice", homeWon: false, CompletedAt.AddDays(-1)));
+
+        Assert.Equal(TimeSpan.FromMinutes(40), archive.TotalDuration);
+        Assert.Equal(1, archive.TimedMatches);
+        Assert.Null(archive.Matches[1].Duration);
+    }
+
+    /// <summary>
+    /// Sessions are days of play, newest first, because that is the only grouping the file can support: nothing in it
+    /// records when the app was running. Each carries its matches and the time those took.
+    /// </summary>
+    [Fact]
+    public void Sessions_AreDaysOfPlay_NewestFirst_WithTheirTime()
+    {
+        var archive = new MatchArchive();
+        archive.Matches.Add(Record("Alice", "Bob", homeWon: true, CompletedAt, TimeSpan.FromMinutes(40)));
+        archive.Matches.Add(Record("Bob", "Alice", homeWon: true, CompletedAt.AddDays(-1), TimeSpan.FromMinutes(30)));
+        archive.Matches.Add(Record("Alice", "Bob", homeWon: false, CompletedAt.AddDays(-1), TimeSpan.FromMinutes(20)));
+
+        var sessions = archive.Sessions();
+
+        Assert.Equal(2, sessions.Count);
+        Assert.Equal(DateOnly.FromDateTime(CompletedAt.LocalDateTime), sessions[0].Day);
+        Assert.Equal(1, sessions[0].Matches);
+        Assert.Equal(TimeSpan.FromMinutes(40), sessions[0].Duration);
+
+        Assert.Equal(DateOnly.FromDateTime(CompletedAt.AddDays(-1).LocalDateTime), sessions[1].Day);
+        Assert.Equal(2, sessions[1].Matches);
+        Assert.Equal(2, sessions[1].TimedMatches);
+        Assert.Equal(TimeSpan.FromMinutes(50), sessions[1].Duration);
+    }
+
+    private static MatchRecord Record(string home, string away, bool homeWon, DateTimeOffset when, TimeSpan? length = null) => new()
     {
         MatchId = Guid.NewGuid().ToString("n"),
         CompletedAt = when,
+        StartedAt = length is { } span ? when - span : null,
         GameType = GameType.EightBall,
         RaceToMode = RaceToMode.Split,
         HomeName = home,
@@ -389,6 +477,7 @@ public sealed class MatchArchiveTests
         AwayScore = homeWon ? 1 : 2,
         HomeWon = homeWon
     };
+
     private static GameManager FinishedMatch(
         int homeTarget,
         int awayTarget,

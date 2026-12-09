@@ -26,6 +26,14 @@ public class ResumableMatch
     /// </summary>
     public string MatchId { get; set; } = string.Empty;
 
+    /// <summary>
+    /// When the match started, so a match resumed after a crash still has a length in the history. Null in a file
+    /// written before this existed, which reads as a match whose length is not known — deliberately not a version
+    /// bump: the field is additive, an older build on this file resumes it and only drops the start, and a bumped
+    /// file would refuse to resume a match in progress for the sake of a number.
+    /// </summary>
+    public DateTimeOffset? StartedAt { get; set; }
+
     public GameType GameType { get; set; }
 
     public RaceToMode RaceToMode { get; set; }
@@ -54,6 +62,7 @@ public class ResumableMatch
         return new ResumableMatch
         {
             MatchId = state.MatchId,
+            StartedAt = state.MatchStartedAt,
             GameType = state.GameType,
             RaceToMode = state.RaceToMode,
             HomeScore = state.Player1Score,

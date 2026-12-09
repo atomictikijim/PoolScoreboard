@@ -106,8 +106,10 @@ public sealed class HistoryWindowShots
                 System.IO.Path.GetTempPath(), "poolscoreboard-history-shots", Guid.NewGuid().ToString("n"));
 
             var archive = new MatchArchive();
-            archive.Matches.Add(Record("Alexandra Longname", "Bartholomew Longer", homeWon: true, At.AddMinutes(60)));
-            archive.Matches.Add(Record("Crystal Middlesworth", "Alexandra Longname", homeWon: false, At.AddMinutes(40)));
+            // With lengths and without: the LENGTH column and the session chips are in the picture, and one row shows
+            // the dash a match with no recorded start gets.
+            archive.Matches.Add(Record("Alexandra Longname", "Bartholomew Longer", homeWon: true, At.AddMinutes(60), TimeSpan.FromMinutes(78)));
+            archive.Matches.Add(Record("Crystal Middlesworth", "Alexandra Longname", homeWon: false, At.AddMinutes(40), TimeSpan.FromMinutes(46)));
             archive.Matches.Add(Record("Bartholomew Longer", "Crystal Middlesworth", homeWon: true, At.AddMinutes(20)));
 
             Assert.True(Store.TrySave(archive));
@@ -130,10 +132,11 @@ public sealed class HistoryWindowShots
             }
         }
 
-        private static MatchRecord Record(string home, string away, bool homeWon, DateTimeOffset when) => new()
+        private static MatchRecord Record(string home, string away, bool homeWon, DateTimeOffset when, TimeSpan? length = null) => new()
         {
             MatchId = Guid.NewGuid().ToString("n"),
             CompletedAt = when,
+            StartedAt = length is { } span ? when - span : null,
             GameType = GameType.EightBall,
             RaceToMode = RaceToMode.Split,
             HomeName = home,

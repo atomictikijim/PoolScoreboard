@@ -79,6 +79,10 @@ public class GameManager
                 ShotClockSeconds = _currentGame.ShotClockSeconds,
                 ShotClockExtensionSeconds = _currentGame.ShotClockExtensionSeconds,
                 MatchId = Guid.NewGuid().ToString("n"),
+
+                // Stamped here rather than when the match ends, because a length needs both ends: the winning point
+                // only knows when it landed.
+                MatchStartedAt = _clock(),
                 IsGameActive = true
             };
             CarryOperatorStyling(_currentGame, next);
@@ -716,6 +720,10 @@ public class GameManager
                 // record on the next launch. A file from before the id existed gets a fresh one: nothing can
                 // know better, and a duplicate is likelier than a missed record.
                 MatchId = string.IsNullOrEmpty(match.MatchId) ? Guid.NewGuid().ToString("n") : match.MatchId,
+
+                // The start the match already had. A file from before it was saved has none, and stamping a new one
+                // here would report a length for a match whose beginning nobody recorded.
+                MatchStartedAt = match.StartedAt,
                 IsGameActive = true
             };
 

@@ -201,6 +201,57 @@ public sealed class MatchHistoryStoreTests : IDisposable
     }
 
     /// <summary>A real 8-ball match played to its target, so the state carries a winner the way the app's does.</summary>
+    /// <summary>
+    /// The start is written with the rest of the record, so a length read back after a restart is the length the match
+    /// was played at — not a number that only existed in the process that saved it.
+    /// </summary>
+    [Fact]
+    public void TryArchive_KeepsTheMatchesLength()
+    {
+        var state = FinishedState();
+        state.MatchStartedAt = CompletedAt.AddMinutes(-47);
+
+        Assert.NotNull(Store.TryArchive(state, CompletedAt));
+
+        var saved = Assert.Single(Store.Load().Matches);
+        Assert.Equal(CompletedAt.AddMinutes(-47), saved.StartedAt);
+        Assert.Equal(TimeSpan.FromMinutes(47), saved.Duration);
+    }
+
+    /// <summary>
+    /// A history written before matches carried a start still loads, and its matches read as unknown length rather
+    /// than as zero-minute games. This is why the field is additive instead of a version bump: a bumped file would be
+    /// refused here, and the next save would overwrite the matches it could not read.
+    /// </summary>
+    [Fact]
+    public void AHistoryWrittenBeforeMatchesHadALength_StillLoads()
+    {
+        Directory.CreateDirectory(_root);
+        File.WriteAllText(HistoryPath, """
+            {
+              "fileVersion": 1,
+              "matches": [
+                {
+                  "matchId": "old-one",
+                  "completedAt": "2026-11-27T21:30:00+01:00",
+                  "homeName": "Alice",
+                  "awayName": "Bob",
+                  "homeWon": true
+                }
+              ]
+            }
+            """);
+
+        var archive = Store.Load();
+
+        var saved = Assert.Single(archive.Matches);
+        Assert.Equal("Alice", saved.HomeName);
+        Assert.Null(saved.StartedAt);
+        Assert.Null(saved.Duration);
+        Assert.Equal(0, archive.TimedMatches);
+        Assert.Equal(TimeSpan.Zero, archive.TotalDuration);
+    }
+
     private static GameState FinishedState(bool homeWins = true)
     {
         var manager = new GameManager();
