@@ -5,6 +5,9 @@ the top of each section.
 
 ## Current Status
 
+**Latest beta: `v0.53.78-beta` (2026-12-09).** The Change Log below is the record of each change, newest first; the
+ranked follow-ups say what is next. Item 12 waits on a code-signing certificate, so item 13 is the next to take.
+
 **Scope reset (2026-08-13):** This project is being redirected away from its original
 league-based design (APA/USAPL/BCA/TAP with skill-level/Fargo-rating-driven auto Race-To) to
 a general-purpose scoreboard: operator-set Race-To (single or split), operator-assigned 8-ball
@@ -154,7 +157,9 @@ loses. What the earlier list finished is in the Change Log, not repeated here.
     *Done 2026-12-09: the Help window's footer says `Version 0.53.77` on every page, read from the assembly's own stamp
     rather than written down, so the number a report names is the number `Directory.Build.props` stamps and the next tag
     must equal. The release job asks GitHub for its generated notes as well: the API prepends the body it is given, so
-    the page is the download paragraph, the report address, the Change Log entry, and then the commit list.*
+    the page is the download paragraph, the report address, the Change Log entry, and then the commit list. The line is
+    drawn as well as read since `0.53.78` — `HelpWindowShots` puts it on screen at the size the window opens and at its
+    floor.*
 12. **Release trust: pin the workflow's actions, and sign the exe.** The release job now runs on a tag with
     `contents: write`, and `actions/checkout@v4` is a moving tag; pinning by SHA closes that. Code signing removes the
     SmartScreen "unknown publisher" wall, but needs a certificate the developer has to buy — blocked, not unstarted.
@@ -351,13 +356,24 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   shown off the desktop is not something a visibility flag should be trusted for. The two must also differ in width and
   in height, because a render that ignored the size asked for would describe one size twice and look right.
 - The footer was handed to the test's own thread to assert on at first, which throws — a `TextBlock` belongs to the
-  thread that made it. The text and the visibility are now read inside the render, on the window's thread, and the fact
-  gets strings. It builds clean and reads the same two pictures either way; the fault was in the guard, not the window.
+  thread that made it. Its text and its box are now read inside the render, on the window's thread, and the fact gets
+  strings and a rectangle. It builds clean and reads the same two pictures either way; the fault was in the guard, not
+  the window. `IsVisible` was the first thing asked of it and was dropped: a window shown off the visible desktop is not
+  something a visibility flag should be trusted for, and a line with no height or one ending past the window is the
+  fault worth naming.
 - Proved: the floor picture is the narrower and the shorter of the two, and both show `Version 0.53.78` beside Close at
   the bottom. Two lines broken in turn, each restored and checked: the footer collapsed in the markup fails with
   "help-opening.png gives the footer line no height, so it is not on the page", and the height left unapplied in the
   render fails with "the floor picture is 853 tall and the opening one 853, so the height it was asked for was not
-  applied". Full suite: 720 tests, 0 failures, 0 warnings. 0.53.78.
+  applied". Full suite: 720 tests, 0 failures, 0 warnings.
+- Both pictures were read: the version line sits at the bottom left on Close's row, whole and not shortened, and at the
+  660×320 floor the four nav buttons and that row still show while the page beside them takes the scroll bar. A markup
+  edit is not seen by the suite until its markup is recompiled — the first mutant run left a collapsed footer in the
+  window's compiled copy, so two later runs reported a fault the source did not have until the markup's timestamp moved.
+- Released as `v0.53.78-beta` on `d263ae8`: master CI 48369317576 green, tag CI 48369589318 green, Release 48369589533
+  green with every step, including "Check the published downloads". `check-release-assets.ps1` passed — setup 153771217
+  bytes, zip 81905611 bytes, Controller stamped `0.53.78.0` — and the page carries the download paragraph, the report
+  line, this entry and then GitHub's Full Changelog link. 0.53.78.
 
 ### 2026-12-09 — The app says which build it is, and the page says what changed
 
