@@ -5,7 +5,7 @@ the top of each section.
 
 ## Current Status
 
-**Latest beta: `v0.53.79-beta` (2026-12-09).** The Change Log below is the record of each change, newest first; the
+**Latest beta: `v0.53.80-beta` (2026-12-10).** The Change Log below is the record of each change, newest first; the
 ranked follow-ups say what is next. Item 12 waits on a code-signing certificate, so item 13 is the next to take.
 
 **Scope reset (2026-08-13):** This project is being redirected away from its original
@@ -369,7 +369,11 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   `Assert.False() Failure / Expected: False / Actual: True`, and with the single `.old` name put back the pair fails as
   "Expected: 2 / Actual: 1" and "Expected: \"controller.2026-12-03-191412.log\" / Actual: \"controller.old.log\"".
 - `CLAUDE.md`'s two paragraphs and `README.md`'s diagnostics paragraph say the week and the name now. Full suite: 723
-  tests, 0 failures, 0 warnings. 0.53.80.
+  tests, 0 failures, 0 warnings.
+- Released as `v0.53.80-beta` on `fb49e76`: master CI 48451065188 green, tag CI 48451304164 green, Release 48451303921
+  green with every step, including "Check the published downloads". `check-release-assets.ps1` passed — setup 153771215
+  bytes, zip 81905870 bytes, Controller stamped `0.53.80.0` — and the page marks the release as a prerelease and shows
+  the download paragraph, the report line, this entry and then GitHub's Full Changelog link. 0.53.80.
 
 ### 2026-12-09 — The Help window's floor keeps its last nav button, and the guard reads the row
 
