@@ -44,4 +44,8 @@ public sealed class TimingDefaultTests
     [Fact]
     public void TheLogRotatesAtAMegabyte() =>
         Assert.Equal(1L << 20, TraceLogFile.DefaultRotateBeyondBytes);
+
+    [Fact]
+    public void ARotatedLogIsKeptForAWeek() =>
+        Assert.Equal(TimeSpan.FromDays(7), TraceLogFile.DefaultRetentionAge);
 }

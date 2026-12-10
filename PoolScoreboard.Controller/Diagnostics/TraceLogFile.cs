@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Text;
 
@@ -18,9 +19,17 @@ public sealed class TraceLogFile : TraceListener
     /// </summary>
     public const long DefaultRotateBeyondBytes = 1 << 20;
 
+    /// <summary>
+    /// How long a rotated log is kept. A week's worth, because a fault is often noticed a few sessions after
+    /// it happened and one previous run was not enough to find it in; an install that runs daily then holds
+    /// about seven small files rather than growing a collection for ever.
+    /// </summary>
+    public static readonly TimeSpan DefaultRetentionAge = TimeSpan.FromDays(7);
+
     private readonly object _gate = new();
     private readonly string _logPath;
     private readonly long _rotateBeyondBytes;
+    private readonly TimeSpan _retentionAge;
     private bool _disposed;
 
     /// <summary>
@@ -34,19 +43,24 @@ public sealed class TraceLogFile : TraceListener
 
     private string _pending = string.Empty;
 
-    public TraceLogFile(string logPath, long rotateBeyondBytes = DefaultRotateBeyondBytes)
+    public TraceLogFile(
+        string logPath,
+        long rotateBeyondBytes = DefaultRotateBeyondBytes,
+        TimeSpan? retentionAge = null)
     {
         _logPath = logPath;
         _rotateBeyondBytes = rotateBeyondBytes;
+        _retentionAge = retentionAge ?? DefaultRetentionAge;
     }
 
     /// <summary>
-    /// Rotates an oversized log out of the way, then starts listening. A log that cannot be opened never
-    /// stops the app from starting: diagnostics must not be the reason startup fails, so the listener just
-    /// goes quiet.
+    /// Forgets the runs past their age, rotates an oversized log out of the way, then starts listening. A log
+    /// that cannot be opened never stops the app from starting: diagnostics must not be the reason startup
+    /// fails, so the listener just goes quiet.
     /// </summary>
     public void Attach()
     {
+        ForgetOlderRuns();
         RotateIfTooLarge();
 
         try
@@ -119,9 +133,10 @@ public sealed class TraceLogFile : TraceListener
     }
 
     /// <summary>
-    /// Moves an oversized log to <c>controller.old.log</c>, replacing whatever previous run was there, so
-    /// exactly one earlier session is kept. If the move fails the current log is appended to and simply
-    /// stays large — the alternative is losing it.
+    /// Moves an oversized log aside under a name that says when it was last written
+    /// (<c>controller.2026-12-09-191412.log</c>), so it joins the earlier runs instead of replacing the only
+    /// one kept. If the move fails the current log is appended to and simply stays large — the alternative is
+    /// losing it.
     /// </summary>
     private void RotateIfTooLarge()
     {
@@ -131,11 +146,7 @@ public sealed class TraceLogFile : TraceListener
             if (!file.Exists || file.Length <= _rotateBeyondBytes)
                 return;
 
-            var previous = PreviousLogPath;
-            if (File.Exists(previous))
-                File.Delete(previous);
-
-            File.Move(_logPath, previous);
+            File.Move(_logPath, RotatedPathFor(file.LastWriteTime));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -143,9 +154,54 @@ public sealed class TraceLogFile : TraceListener
         }
     }
 
-    private string PreviousLogPath => Path.Combine(
-        Path.GetDirectoryName(_logPath) ?? string.Empty,
-        Path.GetFileNameWithoutExtension(_logPath) + ".old" + Path.GetExtension(_logPath));
+    /// <summary>
+    /// The name a log rotated out now would take: its own last write, to the second, with a counter only if a
+    /// run that ended in that same second is already filed. Two sessions inside one second is what a test
+    /// does, not what an operator does, but a name that overwrote its neighbour would lose a run silently.
+    /// </summary>
+    private string RotatedPathFor(DateTime lastWritten)
+    {
+        var folder = Path.GetDirectoryName(_logPath) ?? string.Empty;
+        var stem = Path.GetFileNameWithoutExtension(_logPath);
+        var extension = Path.GetExtension(_logPath);
+        var stamp = lastWritten.ToString("yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture);
+
+        var path = Path.Combine(folder, $"{stem}.{stamp}{extension}");
+        for (var copy = 2; File.Exists(path); copy++)
+            path = Path.Combine(folder, $"{stem}.{stamp}-{copy}{extension}");
+
+        return path;
+    }
+
+    /// <summary>
+    /// Deletes rotated logs whose last write is older than the retention age, so an install that has run for
+    /// months holds a week of sessions rather than all of them. The files are matched by name rather than
+    /// listed in a manifest, which is also what retires the single <c>controller.old.log</c> that earlier
+    /// builds left behind. A delete that fails leaves the file in place: the folder growing is the lesser
+    /// fault, and startup must not fail over it.
+    /// </summary>
+    private void ForgetOlderRuns()
+    {
+        try
+        {
+            var folder = Path.GetDirectoryName(_logPath);
+            if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
+                return;
+
+            var pattern = $"{Path.GetFileNameWithoutExtension(_logPath)}.*{Path.GetExtension(_logPath)}";
+            var oldestKept = DateTime.UtcNow - _retentionAge;
+
+            foreach (var path in Directory.GetFiles(folder, pattern))
+            {
+                if (File.GetLastWriteTimeUtc(path) < oldestKept)
+                    File.Delete(path);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // The logs the operator already has are worth more than a tidy folder.
+        }
+    }
 
     protected override void Dispose(bool disposing)
     {

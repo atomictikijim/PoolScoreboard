@@ -604,7 +604,9 @@ on the port the overlay was really served on rather than the default or a value 
   `RECORDS_SHOT_DIR` when set.
 - `Diagnostics/TraceLogFile` appends every `Trace` line to `%AppData%\PoolScoreboard\controller.log`
   (attached first in `OnStartup`, disposed last in `OnExit`), so shutdown warnings can be read after the
-  fact. At startup a log over 1 MiB is moved to `controller.old.log`, replacing the previous run's. Each
+  fact. At startup a log over 1 MiB is moved aside under its own last write (`controller.2026-12-09-191412.log`),
+  and rotated logs older than a week are deleted, so a fault noticed a few sessions later is still on disk while an
+  install that runs for months cannot collect them for ever. Each
   line is opened, appended and closed — no handle is held — so the log stays readable while the app runs.
   It never throws: an unopenable log just silences the file.
 - An exception that reaches the top of the app — `DispatcherUnhandledException`, `AppDomain.UnhandledException`,
@@ -880,8 +882,10 @@ alignment, not a pixel match).
 - The overlay's dead-stream cue is off until the operator turns `Stale Cue` on, and both pages have it: the flag rides
   in each payload (`GameState.StaleCueEnabled`), so one button turns one fault into one mark on the score bar and one on
   the cue ball.
-- `controller.log` is capped by size only, never by age: at startup a log over 1 MiB becomes
-  `controller.old.log`, so exactly one previous session survives and older ones are discarded.
+- `controller.log` is capped by size: at startup a log over 1 MiB becomes `controller.<its last write>.log` and a
+  fresh one starts. The rotated logs are then held by age rather than by count — `TraceLogFile.DefaultRetentionAge`,
+  a week — so several sessions survive a fault noticed later, and the single `controller.old.log` earlier builds
+  left behind is retired by the same sweep.
 - The roster only holds players who have actually been on screen for a started match (or present
   when the window closed). A "Delete" button beside each side's picker drops an entry (and its icon);
   renaming means reusing the name, which updates that entry rather than adding one. The list is capped

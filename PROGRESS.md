@@ -165,6 +165,10 @@ loses. What the earlier list finished is in the Change Log, not repeated here.
     SmartScreen "unknown publisher" wall, but needs a certificate the developer has to buy — blocked, not unstarted.
 13. **Log rotation by age.** `controller.log` keeps exactly one previous run, which is too little for a problem noticed
     three sessions later. Tiny change.
+    *Done 2026-12-10: a rotation files the log under its own last write (`controller.2026-12-09-191412.log`) instead of
+    replacing `controller.old.log`, and startup deletes rotated logs older than a week, so several sessions survive a
+    fault noticed later while the folder still cannot grow for ever. `TraceLogFile.DefaultRetentionAge` is the week, and
+    `TimingDefaultTests` holds it. Proved by removing the sweep and by putting the single `.old` name back.*
 
 Considered and deliberately not queued: tournament brackets and race-to-set sessions (a different product); a
 phone/tablet control page (the loopback-only rule forbids it); an exported `.streamDeckProfile` (absent by design); a
@@ -342,6 +346,30 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - Keyboard shortcut keys (Q/P/A/Space/N) are a first pass, not confirmed with the developer.
 
 ## Change Log
+
+### 2026-12-10 — Rotated logs are kept by age, so a fault noticed later can still be read
+
+- `TraceLogFile` kept exactly one previous run: at startup a log over 1 MiB replaced `controller.old.log`, so the
+  second rotation deleted the first, and a fault noticed three sessions later had nothing left to read. A rotation now
+  files the log under its own last write, to the second — `controller.2026-12-09-191412.log` — so each rotation adds a
+  file rather than replacing the one before it. Two runs ending inside the same second get `-2`, `-3` after the stamp,
+  because a name that overwrote its neighbour would lose a run silently.
+- Startup then deletes rotated logs whose last write is older than a week (`TraceLogFile.DefaultRetentionAge`,
+  `TimeSpan.FromDays(7)`): an install that runs daily holds about seven small files, and one that ran months ago keeps
+  none of its own. Files are matched by name (`controller.*.log`), which is also what retires the single
+  `controller.old.log` that earlier builds left behind.
+- The sweep runs before the rotation, and both it and the move stay silent on failure: an unopenable folder, a refused
+  handle or a file another tool is reading leaves the log where it is. Diagnostics that cannot be filed must not stop
+  the app from starting.
+- Tests: a rotation's name is asserted exactly (`controller.2026-12-03-191412.log`, from a last write set to that
+  instant); a second rotation leaves two rotated files with both tails readable; a sweep at the default age keeps the
+  6-day and 1-day files and deletes the 30-day one and a 30-day `controller.old.log`; and the under-the-cap case now
+  asserts that there is no rotated file at all. `TimingDefaultTests` holds the week beside the megabyte.
+- Proved two ways, each restored and cmp-checked: without the `ForgetOlderRuns()` call the age test fails with
+  `Assert.False() Failure / Expected: False / Actual: True`, and with the single `.old` name put back the pair fails as
+  "Expected: 2 / Actual: 1" and "Expected: \"controller.2026-12-03-191412.log\" / Actual: \"controller.old.log\"".
+- `CLAUDE.md`'s two paragraphs and `README.md`'s diagnostics paragraph say the week and the name now. Full suite: 723
+  tests, 0 failures, 0 warnings. 0.53.80.
 
 ### 2026-12-09 — The Help window's floor keeps its last nav button, and the guard reads the row
 

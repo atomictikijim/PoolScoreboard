@@ -15,7 +15,10 @@ public sealed class TraceLogFileTests : IDisposable
 
     private string LogPath => Path.Combine(_root, "controller.log");
 
-    private string PreviousLogPath => Path.Combine(_root, "controller.old.log");
+    /// <summary>The logs a rotation filed beside the current one: the dated names this build writes.</summary>
+    private string[] RotatedLogs() => Directory.Exists(_root)
+        ? Directory.GetFiles(_root, "controller.*.log")
+        : Array.Empty<string>();
 
     [Fact]
     public void Attach_WritesTraceOutputToTheLogFile()
@@ -125,7 +128,7 @@ public sealed class TraceLogFileTests : IDisposable
     }
 
     [Fact]
-    public void Attach_RotatesAnOversizedLogToThePreviousRunFile()
+    public void Attach_RotatesAnOversizedLogToADatedFile()
     {
         Directory.CreateDirectory(_root);
         File.WriteAllText(LogPath, new string('x', 200) + "old session tail");
@@ -136,25 +139,82 @@ public sealed class TraceLogFileTests : IDisposable
             Trace.TraceWarning("new session warning");
         }
 
-        Assert.Contains("old session tail", File.ReadAllText(PreviousLogPath));
+        var rotated = Assert.Single(RotatedLogs());
+        Assert.Contains("old session tail", File.ReadAllText(rotated));
         var current = File.ReadAllText(LogPath);
         Assert.Contains("new session warning", current);
         Assert.DoesNotContain("old session tail", current);
     }
 
     [Fact]
-    public void Attach_KeepsOnlyTheImmediatelyPreviousRun()
+    public void Attach_NamesARotatedLogAfterTheRunThatWroteIt()
     {
+        // The name is what tells an operator which session a file is when the folder holds a week of them.
         Directory.CreateDirectory(_root);
-        File.WriteAllText(PreviousLogPath, "two sessions back");
-        File.WriteAllText(LogPath, new string('y', 200) + "last session tail");
+        File.WriteAllText(LogPath, new string('x', 200) + "old session tail");
+        File.SetLastWriteTime(LogPath, new DateTime(2026, 12, 3, 19, 14, 12, DateTimeKind.Local));
 
         using (var log = new TraceLogFile(LogPath, rotateBeyondBytes: 64))
             log.Attach();
 
-        var previous = File.ReadAllText(PreviousLogPath);
-        Assert.Contains("last session tail", previous);
-        Assert.DoesNotContain("two sessions back", previous);
+        var rotated = Assert.Single(RotatedLogs());
+        Assert.Equal("controller.2026-12-03-191412.log", Path.GetFileName(rotated));
+    }
+
+    [Fact]
+    public void Attach_KeepsAnEarlierRotationRatherThanReplacingIt()
+    {
+        // The whole point of the change: a fault noticed three sessions later can still be read.
+        Directory.CreateDirectory(_root);
+        File.WriteAllText(LogPath, new string('x', 200) + "first session tail");
+
+        using (var first = new TraceLogFile(LogPath, rotateBeyondBytes: 32))
+        {
+            first.Attach();
+            Trace.TraceWarning("second session warning");
+        }
+
+        // The second session's log is over the cap too, so the next start rotates that one as well.
+        using (var second = new TraceLogFile(LogPath, rotateBeyondBytes: 32))
+        {
+            second.Attach();
+            Trace.TraceWarning("third session warning");
+        }
+
+        var rotated = RotatedLogs();
+        Assert.Equal(2, rotated.Length);
+        var kept = string.Concat(rotated.Select(File.ReadAllText));
+        Assert.Contains("first session tail", kept);
+        Assert.Contains("second session warning", kept);
+        Assert.DoesNotContain("third session warning", kept);
+    }
+
+    [Fact]
+    public void Attach_DropsRotatedLogsPastTheRetentionAgeAndKeepsTheYoungerOnes()
+    {
+        // The default age is used on purpose: a week is the number the docs quote.
+        Directory.CreateDirectory(_root);
+        var now = DateTime.UtcNow;
+        var sixDaysOld = Path.Combine(_root, "controller.2026-12-04-101010.log");
+        var yesterday = Path.Combine(_root, "controller.2026-12-09-181818.log");
+        var lastMonth = Path.Combine(_root, "controller.2026-11-01-090909.log");
+        var earlierBuild = Path.Combine(_root, "controller.old.log");
+
+        foreach (var path in new[] { sixDaysOld, yesterday, lastMonth, earlierBuild })
+            File.WriteAllText(path, Path.GetFileName(path));
+
+        File.SetLastWriteTimeUtc(sixDaysOld, now.AddDays(-6));
+        File.SetLastWriteTimeUtc(yesterday, now.AddDays(-1));
+        File.SetLastWriteTimeUtc(lastMonth, now.AddDays(-30));
+        File.SetLastWriteTimeUtc(earlierBuild, now.AddDays(-30));
+
+        using (var log = new TraceLogFile(LogPath))
+            log.Attach();
+
+        Assert.True(File.Exists(sixDaysOld));
+        Assert.True(File.Exists(yesterday));
+        Assert.False(File.Exists(lastMonth));
+        Assert.False(File.Exists(earlierBuild));
     }
 
     [Fact]
@@ -167,7 +227,7 @@ public sealed class TraceLogFileTests : IDisposable
             log.Attach();
 
         Assert.Contains("small session tail", File.ReadAllText(LogPath));
-        Assert.False(File.Exists(PreviousLogPath));
+        Assert.Empty(RotatedLogs());
     }
 
     /// <summary><see cref="TraceListenerCollection"/> is not generic, so the assertions need this.</summary>

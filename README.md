@@ -164,7 +164,8 @@ page in this repo's `streamdeck/` folder both use the new one.
   `settings.corrupt.json` or `roster.corrupt.json`, so the next save cannot destroy the operator's setup; a
   rejected roster's artwork moves with it into `roster.corrupt.icons\`. Lines are appended
   one at a time and nothing holds the file open, so it can be read while the Controller runs. A log that
-  grows past 1 MiB is rotated at the next startup to `controller.old.log`, keeping one previous run.
+  grows past 1 MiB is rotated at the next startup to a file named after the run it holds
+  (`controller.2026-12-09-191412.log`), and the rotated logs are kept for a week before they are deleted.
 - Pushing runs the same checks as CI: the Change Log entry for the version in `Directory.Build.props`,
   then the Release build and the full test suite. Enable the committed hook once per clone with
   `git config core.hooksPath .githooks`; bypass it deliberately with
