@@ -162,6 +162,34 @@ public sealed class TraceLogFileTests : IDisposable
     }
 
     [Fact]
+    public void Attach_KeepsASecondRunThatEndedInTheSameSecond()
+    {
+        // Two sessions can end inside one second, and a name that overwrote its neighbour would lose a run
+        // without saying so: the second rotation has to take the next free name.
+        Directory.CreateDirectory(_root);
+        var lastWritten = new DateTime(2026, 12, 3, 19, 14, 12, DateTimeKind.Local);
+
+        File.WriteAllText(LogPath, new string('x', 200) + "first session tail");
+        File.SetLastWriteTime(LogPath, lastWritten);
+        using (var first = new TraceLogFile(LogPath, rotateBeyondBytes: 64))
+            first.Attach();
+
+        File.WriteAllText(LogPath, new string('y', 200) + "second session tail");
+        File.SetLastWriteTime(LogPath, lastWritten);
+        using (var second = new TraceLogFile(LogPath, rotateBeyondBytes: 64))
+            second.Attach();
+
+        Assert.Equal(2, RotatedLogs().Length);
+
+        var firstFiling = File.ReadAllText(Path.Combine(_root, "controller.2026-12-03-191412.log"));
+        Assert.Contains("first session tail", firstFiling);
+        Assert.DoesNotContain("second session tail", firstFiling);
+
+        var secondFiling = File.ReadAllText(Path.Combine(_root, "controller.2026-12-03-191412-2.log"));
+        Assert.Contains("second session tail", secondFiling);
+    }
+
+    [Fact]
     public void Attach_KeepsAnEarlierRotationRatherThanReplacingIt()
     {
         // The whole point of the change: a fault noticed three sessions later can still be read.

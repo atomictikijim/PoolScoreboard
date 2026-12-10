@@ -347,6 +347,18 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Change Log
 
+### 2026-12-10 — The second run that ends in the same second gets its own log
+
+- The counter behind a rotation's name — `controller.2026-12-03-191412-2.log` — was written with the feature and never
+  run: the one test that produced two rotations let each land in its own second, so the name was free and the counter
+  never moved. `Attach_KeepsASecondRunThatEndedInTheSameSecond` pins both logs' last write at one instant, so the
+  second rotation meets a name already taken.
+- It asserts both names exactly, and that each file holds its own run's tail and not the other's — the reuse it guards
+  against is a run lost without a word, not a cosmetic slip.
+- Proved by deleting the counter loop: the test fails with "Expected: 2 / Actual: 1", because the move onto a taken
+  name is refused and the caught failure leaves the log unrotated. Restored, it passes, and `TraceLogFile.cs` is
+  byte-identical to the commit before the proof. Full suite: 724 tests, 0 failures, 0 warnings. 0.53.81.
+
 ### 2026-12-10 — Rotated logs are kept by age, so a fault noticed later can still be read
 
 - `TraceLogFile` kept exactly one previous run: at startup a log over 1 MiB replaced `controller.old.log`, so the
