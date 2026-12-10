@@ -363,7 +363,10 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   green with every step, including "Check the published downloads". `check-release-assets.ps1` passed — setup 153771219
   bytes, zip 81905715 bytes, Controller stamped `0.53.81.0` — the page marks the release as a prerelease, and it shows
   the download paragraph, the report line, this entry's headline and first paragraph, then GitHub's Full Changelog link.
-  0.53.81.
+- Seen live on 2026-12-10, after all of that: the Release exe started twice on a temp `%APPDATA%`, with a 1.1 MB log put
+  back between the two starts under the same last write. The first start filed `controller.2026-12-10-032007.log` and the
+  second `controller.2026-12-10-032007-2.log` — the counter, run for the first time — each holding its own run's last
+  line, and a fresh 48-byte `controller.log` carrying the `--- Controller started ---` line. 0.53.81.
 
 ### 2026-12-10 — Rotated logs are kept by age, so a fault noticed later can still be read
 
