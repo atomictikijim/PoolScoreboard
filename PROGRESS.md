@@ -5,8 +5,9 @@ the top of each section.
 
 ## Current Status
 
-**Latest beta: `v0.53.80-beta` (2026-12-10).** The Change Log below is the record of each change, newest first; the
-ranked follow-ups say what is next. Item 12 waits on a code-signing certificate, so item 13 is the next to take.
+**Latest beta: `v0.53.81-beta` (2026-12-10).** The Change Log below is the record of each change, newest first; the
+ranked follow-ups say what is next. Item 12 waits on a code-signing certificate, and every other item in that list is
+now done, so a new list is the next thing owed.
 
 **Scope reset (2026-08-13):** This project is being redirected away from its original
 league-based design (APA/USAPL/BCA/TAP with skill-level/Fargo-rating-driven auto Race-To) to
@@ -357,7 +358,12 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   against is a run lost without a word, not a cosmetic slip.
 - Proved by deleting the counter loop: the test fails with "Expected: 2 / Actual: 1", because the move onto a taken
   name is refused and the caught failure leaves the log unrotated. Restored, it passes, and `TraceLogFile.cs` is
-  byte-identical to the commit before the proof. Full suite: 724 tests, 0 failures, 0 warnings. 0.53.81.
+  byte-identical to the commit before the proof. Full suite: 724 tests, 0 failures, 0 warnings.
+- Released as `v0.53.81-beta` on `e47619a`: master CI 48456280184 green, tag CI 48456463873 green, Release 48456463847
+  green with every step, including "Check the published downloads". `check-release-assets.ps1` passed — setup 153771219
+  bytes, zip 81905715 bytes, Controller stamped `0.53.81.0` — the page marks the release as a prerelease, and it shows
+  the download paragraph, the report line, this entry's headline and first paragraph, then GitHub's Full Changelog link.
+  0.53.81.
 
 ### 2026-12-10 — Rotated logs are kept by age, so a fault noticed later can still be read
 
