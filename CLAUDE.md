@@ -1180,7 +1180,7 @@ live. `MatchArchiveTests` pins the archive call: a finished match is
   red run with a named test rather than a story about somebody's machine. It is a workflow of its own because only that
   keeps the per-push path at one build and one run; it stops at the first failure, since the artifact and the log already
   name that attempt and the rest would only delay the evidence.
-- `tools/verify-live.ps1` is what used to be hand-run in `%TEMP%` and vanished with it, so the six things a unit
+- `tools/verify-live.ps1` is what used to be hand-run in `%TEMP%` and vanished with it, so the seven things a unit
   test cannot reach are now repeatable: `port-change` (the OVERLAY PORT field moves the overlay to 51241, the choice
   is saved and a relaunch comes back on it, the modal Help window opens and lists the overlay on 51241 and no longer
   on 51234 — `HelpWindowTests` pins the same text in CI without the dialog — and a foreign listener on the
@@ -1217,7 +1217,15 @@ live. `MatchArchiveTests` pins the archive call: a finished match is
   browser — it drives a headless Edge over the DevTools protocol on a throwaway profile and waits on the page's own
   `--ui-scale` and `--skew` before capturing, because a capture taken at load draws the *default* style: the CLI's
   `--screenshot` fires exactly then, and `--virtual-time-budget` never expires while the page's event stream is open,
-  so a stale capture is caught by the bar's width rather than trusted. Run `dotnet build` first, then
+  so a stale capture is caught by the bar's width rather than trusted. `auto-file` is the seventh, and the only one
+  that does not use the operator's own data folder: it launches the Controller with `APPDATA` set to a temp folder,
+  seeds `settings.json` there with Alice and Bob at Race-To 2 — the setup screen's name boxes carry no
+  `AutomationId`, so seeding the profile is the only way to put names on it — and scores Home to 2 over the control
+  API. It then holds the live view to "Saved to history" with no **SAVE TO HISTORY** button in the tree, the temp
+  folder's `history.json` to one 2-0 record for Alice, the History window to that row, and **RESET MATCH** to a file
+  byte for byte unchanged with the row still listed; the operator's own `history.json` is hashed before and after
+  and the real `settings.json` is still absent, so a child that ignored the variable fails here instead of quietly
+  writing into a real season. Run `dotnet build` first, then
   `powershell -NoProfile -ExecutionPolicy Bypass -File tools\verify-live.ps1 [-Scenario <name>]`. It backs up and
   restores `%APPDATA%\PoolScoreboard`, stops only the processes it started, needs the port free to begin (`-Port`,
   51234, and `-SecondPort`, 7 above it, for `port-change`), removes its git worktree, and exits non-zero naming the
@@ -1225,7 +1233,8 @@ live. `MatchArchiveTests` pins the archive call: a finished match is
   instead (`Parse the live-check script`), naming the file, line and message when it no longer parses; the pre-push
   hook does the same when PowerShell is on PATH and skips it with a note otherwise. Every scenario starts from no saved `settings.json` (the operator's own file is the backup
   restored on exit), so `port-change` has the default to move away from and the others find the app on the port they
-  test — without that, `port-change` leaves 51241 saved and the next three all launch a Controller already moved.
+  test — without that, `port-change` leaves 51241 saved and the next three all launch a Controller already moved. `auto-file` takes a folder of its own instead, which is
+  why it also asserts the real `settings.json` is still absent when it ends.
   Opening the modal Help window from a script needs two things worth knowing: UIA's `Invoke` on the button that opens
   it does not run the command reliably, so the script raises the window the way the operator does — minimize and
   restore to take the foreground, focus the button, press space — and the dialog is a child of the Controller in the

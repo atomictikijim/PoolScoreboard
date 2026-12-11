@@ -35,11 +35,17 @@
                      each 200 with the ball pocketed; reads still answered; the cue-ball POSTs; and a
                      cross-site shot-clock start that leaves no clock counting.
 
-    The operator's %APPDATA%\PoolScoreboard is backed up first and restored afterwards, every process
+      auto-file      win a match on a throwaway %APPDATA% and check the live view files it without a
+                     button being pressed: "Saved to history" beside the winner banner, no SAVE TO
+                     HISTORY, history.json holding the match, and RESET MATCH leaving that row in the
+                     History window.
+
+    The operator's %APPDATA%\PoolScoreboard is backed up first and restored afterwards - auto-file launches
+    the Controller on a temp one of its own, so the history it writes is not the operator's - every process
     this script started is stopped, and the pre-guard worktree is removed.
 
 .PARAMETER Scenario
-    all (default), or one of the six names above.
+    all (default), or one of the seven names above.
 
 .PARAMETER SecondPort
     Port the port-change scenario moves to. Defaults to 7 above -Port, so the two can never be confused.
@@ -60,7 +66,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('all', 'port-change', 'crash-resume', 'banner-retry', 'leftover', 'rim-look', 'cross-site')]
+    [ValidateSet('all', 'port-change', 'crash-resume', 'banner-retry', 'leftover', 'rim-look', 'cross-site', 'auto-file')]
     [string]$Scenario = 'all',
 
     [string]$Exe,
@@ -355,6 +361,35 @@ function Close-AppWindow($AppWindow, [string]$Title, [int]$TimeoutSeconds = 10) 
     return $false
 }
 
+# A window opened by a top-bar button, opened the way its own command opens it. The keyboard route - give the
+# Controller the foreground, focus the button, press space - was tried first and never opened the History window,
+# so it is not kept: the command is the route that works, and it needs no foreground. The window is looked for the
+# two ways a dialog can appear, through Get-AppWindow.
+function Open-ButtonWindow([int]$TargetPid, [string]$ButtonLabel, [string]$Title, [int]$TimeoutSeconds = 20) {
+    if (-not (Get-ControllerWindow $TargetPid)) { throw "no Controller window for pid $TargetPid" }
+    if (-not (Invoke-WindowButton $TargetPid $ButtonLabel 5)) { throw "the $ButtonLabel button is not in the top bar" }
+
+    $opened = Wait-AppWindow $TargetPid $Title $TimeoutSeconds
+    if ($opened) { return $opened }
+
+    # Worth keeping: a window Win32 can see but UIA cannot means the lookup is wrong; a window neither sees means the
+    # command never reached the button.
+    $visible = [VerifyWin32]::HasWindow($TargetPid, $Title)
+    Write-Host "  ..  $Title did not open (window seen by Win32: $visible)"
+    return $null
+}
+
+# Waits up to the timeout for a window of this app by its title, and returns it when it appears.
+function Wait-AppWindow([int]$TargetPid, [string]$Title, [int]$TimeoutSeconds) {
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    while ((Get-Date) -lt $deadline) {
+        $opened = Get-AppWindow $TargetPid $Title
+        if ($opened) { return $opened }
+        Start-Sleep -Milliseconds 250
+    }
+    return $null
+}
+
 function Invoke-NamedElement($Root, [string]$Label) {
     $byName = [System.Windows.Automation.PropertyCondition]::new(
         [System.Windows.Automation.AutomationElement]::NameProperty, $Label)
@@ -374,32 +409,38 @@ function Wait-WindowText([int]$TargetPid, [string]$Pattern, [int]$TimeoutSeconds
     return $null
 }
 
-function Test-RetryButton([int]$TargetPid) {
+# The one button lookup: the button in the Controller whose caption is this, or $null when the window or the button
+# is not there. Pressing a button and asking whether it is there both go through it, so the two cannot disagree
+# about what a button is.
+function Find-WindowButton([int]$TargetPid, [string]$Label) {
     $window = Get-ControllerWindow $TargetPid
-    if (-not $window) { return $false }
-    $byName = [System.Windows.Automation.PropertyCondition]::new(
-        [System.Windows.Automation.AutomationElement]::NameProperty, 'Retry')
-    return $null -ne $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $byName)
+    if (-not $window) { return $null }
+    $byType = [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+        [System.Windows.Automation.ControlType]::Button)
+    foreach ($button in $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $byType)) {
+        if ($button.Current.Name -eq $Label) { return $button }
+    }
+    return $null
 }
 
 function Invoke-WindowButton([int]$TargetPid, [string]$Label, [int]$TimeoutSeconds = 20) {
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     while ((Get-Date) -lt $deadline) {
-        $window = Get-ControllerWindow $TargetPid
-        if ($window) {
-            $byType = [System.Windows.Automation.PropertyCondition]::new(
-                [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
-                [System.Windows.Automation.ControlType]::Button)
-            foreach ($button in $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $byType)) {
-                if ($button.Current.Name -eq $Label) {
-                    $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-                    return $true
-                }
-            }
+        $button = Find-WindowButton $TargetPid $Label
+        if ($button) {
+            $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            return $true
         }
         Start-Sleep -Milliseconds 300
     }
     return $false
+}
+
+# Whether the Controller is showing a button with this caption. A button bound to a collapsed Visibility is not in
+# the tree at all, so this is how "the win offers no save button" is asked rather than by reading the window text.
+function Test-WindowButton([int]$TargetPid, [string]$Label) {
+    return $null -ne (Find-WindowButton $TargetPid $Label)
 }
 
 function Hide-ProcessWindow([System.Diagnostics.Process]$Process) {
@@ -459,6 +500,19 @@ try { Start-Sleep -Seconds 300 } finally { `$listener.Stop() }
 
 function Start-Controller([string]$Path) {
     $process = Start-Process -FilePath $Path -PassThru
+    $script:Started.Add($process) | Out-Null
+    return $process
+}
+
+# A Controller whose data folder is the one named rather than the operator's. AppDataFolder honours the APPDATA
+# variable, and Start-Process passes the parent's environment only, so the folder is set on the child's own start
+# information. That is what keeps a scenario's history out of the operator's, which is the point of it.
+function Start-ControllerOn([string]$Path, [string]$AppDataRoot) {
+    $info = [System.Diagnostics.ProcessStartInfo]::new()
+    $info.FileName = $Path
+    $info.UseShellExecute = $false
+    $info.EnvironmentVariables['APPDATA'] = $AppDataRoot
+    $process = [System.Diagnostics.Process]::Start($info)
     $script:Started.Add($process) | Out-Null
     return $process
 }
@@ -553,7 +607,12 @@ function Invoke-Native {
 
 function Stop-ProcessQuietly([System.Diagnostics.Process]$Process) {
     try {
-        if (-not $Process.HasExited) { Stop-Process -Id $Process.Id -Force -ErrorAction SilentlyContinue }
+        if (-not $Process.HasExited) {
+            Stop-Process -Id $Process.Id -Force -ErrorAction SilentlyContinue
+            # Waited for, because the files it held - controller.log, a history being written - are unreadable to
+            # the temp cleanup for a moment after the kill, and a folder it could not delete would outlive the run.
+            $Process.WaitForExit(10000) | Out-Null
+        }
     } catch {
         # Already gone; nothing to stop.
     }
@@ -992,7 +1051,7 @@ function Invoke-BannerRetry {
     $banner = Wait-WindowText $controller.Id 'overlay is off|could not start'
     Assert-That ($null -ne $banner) 'the window says the overlay is off'
     Assert-That ($banner -match "$Port") 'the banner names the port'
-    Assert-That (Test-RetryButton $controller.Id) 'the banner offers Retry'
+    Assert-That (Test-WindowButton $controller.Id 'Retry') 'the banner offers Retry'
     Assert-That ($banner -notmatch 'Close that Controller window') 'it does not tell the operator to close a window that is not ours'
     Assert-That (Wait-OverlayDown) 'nothing is serving the overlay while the port is taken'
 
@@ -1004,8 +1063,8 @@ function Invoke-BannerRetry {
     Assert-That ($null -ne $state) 'the overlay serves after Retry'
 
     $deadline = (Get-Date).AddSeconds(15)
-    while ((Get-Date) -lt $deadline -and (Test-RetryButton $controller.Id)) { Start-Sleep -Milliseconds 300 }
-    Assert-That (-not (Test-RetryButton $controller.Id)) 'the banner and its Retry are gone'
+    while ((Get-Date) -lt $deadline -and (Test-WindowButton $controller.Id 'Retry')) { Start-Sleep -Milliseconds 300 }
+    Assert-That (-not (Test-WindowButton $controller.Id 'Retry')) 'the banner and its Retry are gone'
 }
 
 function Invoke-PortChange {
@@ -1164,6 +1223,86 @@ function Invoke-CrossSite {
     Assert-That ($null -eq $state.shotClockEndsAt) 'and no clock is counting behind the refusal'
 }
 
+# The auto-file win end to end, which no unit test reaches: the state change that brings the winner writes
+# history.json from the window's own screen, the live view then owes the operator a line rather than a button, and
+# RESET MATCH has to leave the file alone. It runs on a throwaway %APPDATA% for two reasons - a run must not add a
+# match to the operator's history, and a seeded settings.json is the only way to put names and Race-To 2 on a setup
+# screen whose name boxes carry no AutomationId to type into.
+function Invoke-AutoFile {
+    Write-Step 'auto-file'
+
+    $sandbox = Join-Path ([IO.Path]::GetTempPath()) ("pool-appdata-$([guid]::NewGuid().ToString('n'))")
+    $pool = Join-Path $sandbox 'PoolScoreboard'
+    New-Item -ItemType Directory -Force -Path $pool | Out-Null
+    $script:TempScripts.Add($sandbox) | Out-Null
+
+    $sandboxHistory = Join-Path $pool 'history.json'
+    $seed = @{
+        version = 1
+        profile = @{
+            homePlayer = @{ name = 'Alice'; teamName = ''; raceToTarget = 2 }
+            awayPlayer = @{ name = 'Bob'; teamName = ''; raceToTarget = 2 }
+            overlayPort = $Port
+        }
+    } | ConvertTo-Json -Depth 6
+    [IO.File]::WriteAllText((Join-Path $pool 'settings.json'), $seed)
+
+    # The operator's own files are the control. The runner has already removed settings.json here, so a child that
+    # ignored APPDATA would put it back; history.json is never removed, so its hash says the same thing.
+    $realHistory = Join-Path $AppData 'history.json'
+    $realHistoryBefore = if (Test-Path $realHistory) { (Get-FileHash $realHistory -Algorithm MD5).Hash } else { 'absent' }
+
+    $controller = Start-ControllerOn $Exe $sandbox
+    Wait-ControllerWindow $controller.Id | Out-Null
+    Assert-That ($null -ne (Wait-State)) 'the overlay serves'
+
+    # The setup screen's name boxes are TextBoxes, and UI Automation reports a TextBox's value through its value
+    # pattern rather than its name, so the seeded names are read where they are drawn as text: the live view.
+    Assert-That (Invoke-WindowButton $controller.Id 'START MATCH') 'START MATCH is on the setup screen'
+    $live = Wait-WindowText $controller.Id 'Alice'
+    Assert-That ($null -ne $live -and $live -match 'Bob') 'the seeded profile put Alice and Bob on the live view'
+    Assert-That (-not (Test-WindowButton $controller.Id 'SAVE TO HISTORY')) 'no save button is offered mid-match'
+    Start-Sleep -Milliseconds 700
+
+    Invoke-Control 'score/home/add'
+    Invoke-Control 'score/home/add'
+    Assert-That ($null -ne (Wait-WindowText $controller.Id 'Saved to history')) 'the win says "Saved to history" with no button pressed'
+    Assert-That (-not (Test-WindowButton $controller.Id 'SAVE TO HISTORY')) 'no SAVE TO HISTORY is offered, because the win filed itself'
+
+    Assert-That (Test-Path $sandboxHistory) 'history.json exists in the temp folder'
+    $archive = Get-Content $sandboxHistory -Raw | ConvertFrom-Json
+    Assert-That ($archive.fileVersion -eq 1 -and @($archive.matches).Count -eq 1) "the archive holds one match (version $($archive.fileVersion), $(@($archive.matches).Count) records)"
+    $record = @($archive.matches)[0]
+    Assert-That ($record.homeName -eq 'Alice' -and $record.awayName -eq 'Bob') "the record names Alice and Bob (got '$($record.homeName)' and '$($record.awayName)')"
+    Assert-That ($record.homeScore -eq 2 -and $record.awayScore -eq 0 -and $record.homeWon) "and it is Alice's 2-0 win (got $($record.homeScore)-$($record.awayScore), homeWon $($record.homeWon))"
+
+    $savedHash = (Get-FileHash $sandboxHistory -Algorithm MD5).Hash
+    $history = Open-ButtonWindow $controller.Id 'History' 'PoolScoreboard Match History'
+    Assert-That ($null -ne $history) 'the History window opens'
+    $rows = Get-ElementText $history
+    # The score's dash is read as a character rather than written here: this script is plain ASCII, and the window
+    # draws an en dash between the two numbers.
+    $dash = [char]0x2013
+    Assert-That ($rows -match 'Alice' -and $rows -match 'Bob') 'the list shows the match'
+    Assert-That ($rows -match "2\s+$dash\s+0") 'the row reads 2 - 0'
+    Assert-That ([regex]::Matches($rows, 'Alice').Count -ge 2) 'the row and its wins chip both name Alice'
+    Assert-That (Close-AppWindow $history 'PoolScoreboard Match History') 'the History window closes'
+
+    Assert-That (Invoke-WindowButton $controller.Id 'RESET MATCH') 'RESET MATCH was pressed'
+    Start-Sleep -Milliseconds 1500
+    Assert-That ((Get-FileHash $sandboxHistory -Algorithm MD5).Hash -eq $savedHash) 'RESET MATCH leaves history.json byte for byte as it was'
+    Assert-That ((Get-WindowText $controller.Id) -notmatch 'Saved to history') 'the line goes with the banner'
+
+    $history = Open-ButtonWindow $controller.Id 'History' 'PoolScoreboard Match History'
+    Assert-That ($null -ne $history) 'History opens again after the reset'
+    Assert-That ((Get-ElementText $history) -match 'Alice') 'and the row is still there'
+    Assert-That (Close-AppWindow $history 'PoolScoreboard Match History') 'it closes again'
+
+    $realHistoryAfter = if (Test-Path $realHistory) { (Get-FileHash $realHistory -Algorithm MD5).Hash } else { 'absent' }
+    Assert-That ($realHistoryAfter -eq $realHistoryBefore) "the operator's own history.json is untouched ($realHistoryBefore)"
+    Assert-That (-not (Test-Path $SettingsPath)) "nothing was written into $AppData"
+}
+
 function Invoke-Leftover {
     Write-Step 'leftover'
     Assert-That ((Get-PortOwnerPid) -eq 0) "port $Port is free before the scenario starts"
@@ -1229,7 +1368,7 @@ if (Test-Path $AppData) {
     Write-Host "  backed up %AppData%\PoolScoreboard"
 }
 
-$scenarios = if ($Scenario -eq 'all') { @('port-change', 'crash-resume', 'banner-retry', 'leftover', 'rim-look', 'cross-site') } else { @($Scenario) }
+$scenarios = if ($Scenario -eq 'all') { @('port-change', 'crash-resume', 'banner-retry', 'leftover', 'rim-look', 'cross-site', 'auto-file') } else { @($Scenario) }
 
 try {
     foreach ($name in $scenarios) {
@@ -1246,6 +1385,7 @@ try {
                 'leftover' { Invoke-Leftover }
                 'rim-look' { Invoke-RimLook }
                 'cross-site' { Invoke-CrossSite }
+                'auto-file' { Invoke-AutoFile }
             }
         } catch {
             Write-Host "  FAIL  ${name}: $($_.Exception.Message)" -ForegroundColor Red
@@ -1268,7 +1408,14 @@ try {
         if ($removed.ExitCode -ne 0) { Invoke-Native 'git' @('-C', $root, 'worktree', 'prune') | Out-Null }
     }
 
-    foreach ($path in $script:TempScripts) { Remove-Item -Recurse -Force $path -ErrorAction SilentlyContinue }
+    # Retried rather than tried once: a handle can outlive the process by a moment on Windows, and a run that left
+    # its temp folders behind would leave the next one reading a seed or a history nobody wrote.
+    foreach ($path in $script:TempScripts) {
+        for ($attempt = 0; $attempt -lt 20 -and (Test-Path $path); $attempt++) {
+            Remove-Item -Recurse -Force $path -ErrorAction SilentlyContinue
+            if (Test-Path $path) { Start-Sleep -Milliseconds 250 }
+        }
+    }
 
     if ($script:AppDataBackup) {
         if (Test-Path $AppData) { Remove-Item -Recurse -Force $AppData }

@@ -314,6 +314,39 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   screen, and `history.json` held one match at 2-0. RESET MATCH returned to setup, took the line with it, and left
   the file byte for byte as it was; History still showed the row (2026-12-11, Alice, 2-0, Bob, Won by Alice, one win
   chip) and the operator's own `%APPDATA%` was unchanged.
+- The auto-file win had been proven once, on a throwaway `%APPDATA%` with a script that was then deleted, so the one
+  path no unit test reaches end to end — the win writing `history.json` from the window's own state change, the live
+  view offering a line rather than a button, and RESET MATCH leaving the record in place — could not be run again.
+  `tools/verify-live.ps1` has it as a seventh scenario, `auto-file`, so a change to any of those three is one command
+  away: `-Scenario auto-file`.
+- It launches the Controller with `APPDATA` set to a folder of its own (`Start-ControllerOn`, which is
+  `Start-Controller` plus the child's own environment, since `Start-Process` passes only the parent's), seeds that
+  folder's `settings.json` with Alice and Bob at Race-To 2 — the setup screen's name boxes carry no `AutomationId`, so
+  a seeded profile is the only way to put names on it without typing — and scores Home to 2 through the control API.
+  It then asserts "Saved to history" is on the live view and **SAVE TO HISTORY** is not, read through a new
+  `Test-WindowButton` because a collapsed button is absent from the UI Automation tree rather than merely disabled;
+  that `history.json` in that folder holds one readable record, Alice 2-0 Bob, `fileVersion` 1; that the History
+  window lists it (2-0 and the wins chip naming Alice); and that RESET MATCH leaves the file byte for byte as it was
+  with the row still in the window afterwards.
+- The History window is opened through a new `Open-ButtonWindow`, which presses the button's own command. The
+  operator's route - foreground, focus, space - was tried first and never opened the window, so it is gone rather
+  than left in as a second way that never runs. Help and LOOK still use the key.
+- The caption lookups are one helper, `Find-WindowButton`: `Invoke-WindowButton`, `Test-WindowButton` and the banner's
+  Retry all ask it, so "press it" and "is it there" cannot come to disagree about what a button is.
+- The isolation is asserted, not assumed: the operator's own `history.json` is hashed before and after, and the real
+  `settings.json` — which the runner has just removed — must still be absent, so a child that ignored the variable
+  fails here instead of quietly writing into a real season. The temp folder is removed with the rest of the run's
+  temp files; the scenario leaves no settings behind, unlike `port-change`, so the others still open on their port.
+- The first green run left its throwaway folder behind: `controller.log` stays locked for a moment after the app is
+  killed, and the cleanup tried once and ignored the failure. `Stop-ProcessQuietly` now waits for the process it
+  stopped, and the temp removal retries for up to five seconds, so a run leaves nothing of its own in `%TEMP%`.
+- Ran green on 2026-12-11 against the Debug build: 23 assertions, exit 0 - the win, the missing button, the one
+  record, the row before and after RESET MATCH, and both isolation checks - with no temp folder left afterwards; run
+  again green after the two lookups were merged and the key route removed, same 23 assertions and exit 0.
+- `CLAUDE.md`'s live-check paragraph names the new scenario and how it differs from the six that restore the
+  operator's folder. `LiveCheckParametersTests` and `LiveCheckUiTextTests` still pass: every name, id and phrase the
+  script uses is in the markup, and the scenario list it runs is the list it accepts.
+- Developer tooling only, so no version bump.
   0.53.82.
 
 ### 2026-12-10 — The second run that ends in the same second gets its own log
