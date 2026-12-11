@@ -309,6 +309,11 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   green with every step, including "Check the published downloads". `check-release-assets.ps1` passed — setup 153771211
   bytes, zip 81905799 bytes, Controller stamped `0.53.82.0` — the page marks the release as a prerelease, and it shows
   the download paragraph, the report line, this entry's headline and first paragraph, then GitHub's Full Changelog link.
+- Checked live on the Release build, on a throwaway `%APPDATA%` (the app honours the variable), with Alice and Bob at
+  Race-To 2: the winning point put "Saved to history" beside "Alice wins!" with no SAVE TO HISTORY button on the
+  screen, and `history.json` held one match at 2-0. RESET MATCH returned to setup, took the line with it, and left
+  the file byte for byte as it was; History still showed the row (2026-12-11, Alice, 2-0, Bob, Won by Alice, one win
+  chip) and the operator's own `%APPDATA%` was unchanged.
   0.53.82.
 
 ### 2026-12-10 — The second run that ends in the same second gets its own log
