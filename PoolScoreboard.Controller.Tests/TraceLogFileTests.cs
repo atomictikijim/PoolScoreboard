@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using PoolScoreboard.Controller.Diagnostics;
 
@@ -166,8 +167,13 @@ public sealed class TraceLogFileTests : IDisposable
     {
         // Two sessions can end inside one second, and a name that overwrote its neighbour would lose a run
         // without saying so: the second rotation has to take the next free name.
+        //
+        // Recent, not a fixed date: the sweep that runs before the second rotation deletes rotated logs older than a
+        // week, so a pinned instant goes stale and takes the first filing with it once the calendar moves on.
         Directory.CreateDirectory(_root);
-        var lastWritten = new DateTime(2026, 12, 3, 19, 14, 12, DateTimeKind.Local);
+        var lastWritten = DateTime.Now.AddMinutes(-5);
+        lastWritten = lastWritten.AddTicks(-(lastWritten.Ticks % TimeSpan.TicksPerSecond));
+        var stamp = lastWritten.ToString("yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture);
 
         File.WriteAllText(LogPath, new string('x', 200) + "first session tail");
         File.SetLastWriteTime(LogPath, lastWritten);
@@ -181,11 +187,11 @@ public sealed class TraceLogFileTests : IDisposable
 
         Assert.Equal(2, RotatedLogs().Length);
 
-        var firstFiling = File.ReadAllText(Path.Combine(_root, "controller.2026-12-03-191412.log"));
+        var firstFiling = File.ReadAllText(Path.Combine(_root, $"controller.{stamp}.log"));
         Assert.Contains("first session tail", firstFiling);
         Assert.DoesNotContain("second session tail", firstFiling);
 
-        var secondFiling = File.ReadAllText(Path.Combine(_root, "controller.2026-12-03-191412-2.log"));
+        var secondFiling = File.ReadAllText(Path.Combine(_root, $"controller.{stamp}-2.log"));
         Assert.Contains("second session tail", secondFiling);
     }
 

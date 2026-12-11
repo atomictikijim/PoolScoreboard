@@ -553,14 +553,17 @@ on the port the overlay was really served on rather than the default or a value 
   the reset at setup clears the file, so both keep it as `match.newer.json` first (and write nothing when it cannot
   be kept). That store saves without reading first, so the keeping is what ends the refusal there rather than a
   later read.
-- `Persistence/MatchHistoryStore` owns `history.json`, and nothing files into it automatically: a finished match
-  is recorded when the operator presses **SAVE TO HISTORY**, which appears on the live view with the winner banner
-  and goes again on RESET MATCH, so what belongs in the history is a decision rather than a side effect. The record
-  is keyed on `GameState.MatchId`, which is what stops a second press — and a relaunch of the same won match, whose
+- `Persistence/MatchHistoryStore` owns `history.json`, and a finished match files itself: the state change that
+  brings the winner writes the record, so RESET MATCH or the next match cannot lose a result nobody remembered to
+  save. The live view says "Saved to history" with the winner banner, and **SAVE TO HISTORY** is offered only when
+  that write failed, as the retry — a full or locked disk is the one case with something left to do. The record
+  is keyed on `GameState.MatchId`, which is what stops a second write — and a relaunch of the same won match, whose
   banner is still up — from filing a duplicate; the rule lives in `MatchArchive` against the file, so it holds
   across a restart. A rematch with the same names and score is a new match and is filed separately.
-  `GameViewModel` looks the file up once per match, when its winner appears, which is how a match saved before the
-  relaunch shows as saved instead of offering the button again.
+  `GameViewModel` files and looks the file up once per match, when its winner appears, which is how a match filed
+  before the relaunch shows as saved instead of offering the button again — and how a win whose write failed before
+  a crash is filed at the next launch. The reread when the History window closes only reads, so a record deleted
+  there stays deleted rather than being written back by the banner behind it.
   The reading side is `HistoryWindow`, opened from the History button beside Help: given the store rather than a
   copy of the archive, listing the matches newest first with `MatchArchive.Standings()` as a chip per name, and
   letting one row be deleted behind a confirmation — the row goes, the chips are recounted from what is left, and
@@ -594,7 +597,7 @@ on the port the overlay was really served on rather than the default or a value 
   `MatchArchive.HeadToHead`, whose own rules refuse a blank name and the same name twice. It opens with the two
   who have won the most already picked, reads `history.json` through `MatchHistoryStore` when it is constructed,
   and keeps nothing: the counts are derived from the matches on every open, so no total can disagree with the
-  records beside it. It changes nothing either — filing is still SAVE TO HISTORY, deleting is still the History
+  records beside it. It changes nothing either — filing happens at the win, deleting is still the History
   window's. `RecordsWindowShots` is the one place it is looked at rather than measured: the real window over a seeded
   throwaway archive, drawn at the width it opens and at its own `MinWidth`, and the window read back before each PNG is
   saved — the seeded name in the first row and a name column at least `WindowSurface.ReadableNameWidth`, the table's
@@ -861,9 +864,9 @@ alignment, not a pixel match).
 - Persistence covers the operator profile (`settings.json`: colour theme, scoreboard style, element visibility,
   the shot clock's drawing, both players' setup fields) and the match in progress (`match.json`: scores, game type and Race-To mode, ball
   groups, pocketed balls, shooter), which is restored automatically on the next launch — there is no prompt, so
-  RESET MATCH is how an operator discards a resumed match. A finished match is filed to `history.json` only when
-  SAVE TO HISTORY is pressed, and the History window lists those newest first with each name's wins and deletes one
-  at a time; there is no export, no filter and no bulk clear, and the history is capped at 200 matches. A record is
+  RESET MATCH is how an operator discards a resumed match. A finished match files itself into `history.json` when
+  it is won, and the History window lists those newest first with each name's wins and deletes one at a time; there
+  is no filter and no bulk clear, and the history is capped at 200 matches. A record is
   per match rather than per player: the Records window's per-player totals and head-to-head are derived from those
   records when it opens rather than stored beside them.
 - The shot clock's length and its extension are set on Match Setup (40 and 30 seconds by default) and are not part

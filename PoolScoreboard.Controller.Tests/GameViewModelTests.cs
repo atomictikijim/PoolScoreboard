@@ -528,7 +528,7 @@ public sealed class GameViewModelTests : IDisposable
     }
 
     [Fact]
-    public void AWinnerAloneWritesNothing_AndSavingFilesTheMatchOnce()
+    public void AWinnerFilesTheMatchItself_AndPressingAgainFilesNothing()
     {
         var manager = new GameManager();
         var history = new MatchHistoryStore(_root);
@@ -538,13 +538,8 @@ public sealed class GameViewModelTests : IDisposable
         while (manager.GetStateSnapshot().Winner is null)
             manager.AddPoint(isPlayer1: true);
 
-        // A win is not a record: the operator decides what belongs in the history.
+        // The win is the record: nothing has to be pressed for the result to survive a reset.
         Assert.True(viewModel.MatchWon);
-        Assert.True(viewModel.CanSaveMatch);
-        Assert.Empty(history.Load().Matches);
-
-        viewModel.SaveMatchCommand.Execute(null);
-
         Assert.True(viewModel.MatchSaved);
         Assert.False(viewModel.CanSaveMatch);
         Assert.Single(history.Load().Matches);
@@ -552,6 +547,42 @@ public sealed class GameViewModelTests : IDisposable
         // Pressing it again files nothing: the archive refuses the id it already holds.
         viewModel.SaveMatchCommand.Execute(null);
         Assert.Single(history.Load().Matches);
+    }
+
+    [Fact]
+    public void ResettingAWonMatch_KeepsItsRecord()
+    {
+        var manager = new GameManager();
+        var history = new MatchHistoryStore(_root);
+        var viewModel = BuildViewModel(manager, history);
+        StartMatch(manager, homeTarget: 1, awayTarget: 1);
+        manager.AddPoint(isPlayer1: true);
+
+        // The press that used to be the only way to keep a result: RESET MATCH is now safe.
+        manager.ResetGame();
+
+        Assert.False(viewModel.MatchWon);
+        var record = Assert.Single(history.Load().Matches);
+        Assert.Equal("Home", record.HomeName);
+        Assert.Equal(1, record.HomeScore);
+    }
+
+    [Fact]
+    public void AHistoryThatCannotBeWritten_LeavesTheMatchOfferedForARetry()
+    {
+        var manager = new GameManager();
+        var history = new MatchHistoryStore(_root);
+
+        // A folder where the file belongs: every write to it fails, the way a full or locked disk does.
+        Directory.CreateDirectory(history.HistoryPath);
+
+        var viewModel = BuildViewModel(manager, history);
+        StartMatch(manager, homeTarget: 1, awayTarget: 1);
+        manager.AddPoint(isPlayer1: true);
+
+        Assert.True(viewModel.MatchWon);
+        Assert.False(viewModel.MatchSaved);
+        Assert.True(viewModel.CanSaveMatch);
     }
 
     [Fact]
@@ -603,7 +634,6 @@ public sealed class GameViewModelTests : IDisposable
         var viewModel = BuildViewModel(manager, history);
         StartMatch(manager, homeTarget: 1, awayTarget: 1);
         manager.AddPoint(isPlayer1: true);
-        viewModel.SaveMatchCommand.Execute(null);
         Assert.True(viewModel.MatchSaved);
 
         manager.ResetGame();
@@ -622,19 +652,21 @@ public sealed class GameViewModelTests : IDisposable
         var viewModel = BuildViewModel(manager, history);
         StartMatch(manager, homeTarget: 1, awayTarget: 1);
         manager.AddPoint(isPlayer1: true);
-        viewModel.SaveMatchCommand.Execute(null);
         Assert.True(viewModel.MatchSaved);
 
         var record = Assert.Single(history.Load().Matches);
         Assert.True(history.TryDelete(record.MatchId));
 
-        // What the History window closing does: the banner is still up, but the save it advertised is gone, so the
+        // What the History window closing does: the banner is still up, but the record it advertised is gone, so the
         // live view has to offer the button again rather than claim a record that no longer exists.
         viewModel.RefreshSavedMatch(manager.GetStateSnapshot(), reread: true);
 
         Assert.True(viewModel.MatchWon);
         Assert.False(viewModel.MatchSaved);
         Assert.True(viewModel.CanSaveMatch);
+
+        // That reread only reads: the banner behind the dialog does not write the deleted record back.
+        Assert.Empty(history.Load().Matches);
     }
 
     [Fact]
@@ -645,7 +677,6 @@ public sealed class GameViewModelTests : IDisposable
         var viewModel = BuildViewModel(manager, history);
         StartMatch(manager, homeTarget: 1, awayTarget: 1);
         manager.AddPoint(isPlayer1: true);
-        viewModel.SaveMatchCommand.Execute(null);
 
         // Somebody else's match, deleted from the same file: the match on screen is untouched.
         var archive = history.Load();

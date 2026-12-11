@@ -415,7 +415,10 @@ public partial class GameViewModel : ObservableObject
     [ObservableProperty]
     private bool matchSaved;
 
-    /// <summary>What the save button enables on: a finished match that is not in the history yet.</summary>
+    /// <summary>
+    /// What the save button enables on: a finished match the history does not hold. The win files itself, so this is
+    /// true only after a write that failed — the one case where the operator has something left to do.
+    /// </summary>
     public bool CanSaveMatch => MatchWon && !MatchSaved;
 
     public bool IsEightBall => SelectedGameType == GameType.EightBall;
@@ -1237,9 +1240,10 @@ public partial class GameViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Files the finished match, by explicit request: the operator decides what belongs in the history, so a win
-    /// on its own does not write one. Pressing it again for the same match files nothing — the archive refuses an
-    /// id it already holds — which is also what covers a resumed match that was saved before the relaunch.
+    /// Files the finished match again, after the automatic filing could not write it. The win files itself, so this
+    /// is a retry rather than the way a match is recorded: the button is offered only while the history does not hold
+    /// the match, which is what a full or locked disk leaves behind. Pressing it for a match already filed writes
+    /// nothing — the archive refuses an id it already holds.
     /// </summary>
     [RelayCommand]
     private void SaveMatch()
@@ -1248,17 +1252,18 @@ public partial class GameViewModel : ObservableObject
         if (state.Winner is null)
             return;
 
-        if (_historyStore.TryArchive(state, DateTimeOffset.Now) is null &&
-            !_historyStore.Load().Contains(state.MatchId))
-        {
-            // Not archived and not present: the write failed and the store has logged why. The button stays
-            // enabled, which is the honest state — the operator can press it again.
-            return;
-        }
-
         _historyCheckedMatchId = state.MatchId;
-        MatchSaved = true;
+        MatchSaved = FileMatch(state);
     }
+
+    /// <summary>
+    /// Files the match if the history does not hold it yet, and says whether it holds it now. A null from
+    /// <see cref="MatchHistoryStore.TryArchive"/> means either that the archive already had this match or that the
+    /// write failed; the file is what tells the two apart, and the difference is the retry button.
+    /// </summary>
+    private bool FileMatch(GameState state) =>
+        _historyStore.TryArchive(state, DateTimeOffset.Now) is not null ||
+        _historyStore.Load().Contains(state.MatchId);
 
     partial void OnMatchWonChanged(bool value) => OnPropertyChanged(nameof(CanSaveMatch));
 
@@ -1359,12 +1364,14 @@ public partial class GameViewModel : ObservableObject
     }
 
     /// <summary>
-    /// What the save control says about the match in state: whether there is a winner to file, and whether the
-    /// history already holds it.
+    /// What the live view says about the match in state: whether there is a winner to file, and whether the history
+    /// holds it. The win files itself here, so RESET MATCH or the next match cannot lose a result nobody remembered
+    /// to save.
     /// <para>
-    /// Reading the file costs one look per match — at the moment it is won — because the rest of the time the answer
-    /// cannot have changed. <paramref name="reread"/> is for the one case where it can: the History window can delete
-    /// this match's record while its banner is up behind the dialog, so the answer is taken again once it closes.
+    /// One look at the file per match — at the moment it is won — because the rest of the time the answer cannot have
+    /// changed. <paramref name="reread"/> is for the one case where it can: the History window can delete this
+    /// match's record while its banner is up behind the dialog. That path only reads, so a record deleted there stays
+    /// deleted instead of being written back by the banner still on screen.
     /// </para>
     /// </summary>
     internal void RefreshSavedMatch(GameState state, bool reread = false)
@@ -1383,9 +1390,9 @@ public partial class GameViewModel : ObservableObject
             return;
 
         // A resumed match is the ordinary case this exists for: the record was written by a previous run, so
-        // nothing in this one remembers saving it. A deletion behind the dialog is the other.
+        // nothing in this one remembers saving it — and a win whose write failed before the crash is filed now.
         _historyCheckedMatchId = state.MatchId;
-        MatchSaved = _historyStore.Load().Contains(state.MatchId);
+        MatchSaved = reread ? _historyStore.Load().Contains(state.MatchId) : FileMatch(state);
     }
 
     private void ApplyGameState(GameState state)

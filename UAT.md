@@ -17,8 +17,8 @@ app closed) resets every scenario below to a blank history.
 
 ## Match history
 
-A finished match is recorded **only** when **SAVE TO HISTORY** is pressed — the button appears with the winner
-banner and is disabled, reading "Saved to history" beside it, once that match is in the file. The **History**
+A finished match records itself the moment it is won: "Saved to history" appears beside the winner banner, and
+**RESET MATCH** loses nothing. **SAVE TO HISTORY** appears only if that write failed, as a retry. The **History**
 button in the top bar, beside **Help**, lists what has been saved, newest first, with each name's wins, and lets a
 single match be deleted behind a confirmation.
 
@@ -31,39 +31,38 @@ single match be deleted behind a confirmation.
 *Expected:* the window opens at once with no win chips and the sentence "No matches recorded yet — finish a match
 and it appears here." No rows, no header over an empty table. Close returns to whichever screen was behind it.
 
-### MH-2 — A win is not a record until you save it
+### MH-2 — A win records itself
 
 *Precondition:* empty history; two different player names filled in; 8-Ball, Race-To 2.
 
 1. Press **START MATCH** and score Home to 2 so the winner banner appears.
-2. Before saving, click **History** and close it.
-3. Back on the live view, press **SAVE TO HISTORY**.
+2. Click **History** without pressing anything.
+3. Close it, then press **RESET MATCH**.
 
-*Expected:* at step 2 the history is still empty — the win alone wrote nothing. At step 3 "Saved to history"
-appears beside a now-disabled button, `history.json` exists and is readable JSON with a `matches` list and
-`"fileVersion": 1`, and **History** shows one row: today's local date and time, the Home name, `2 – 0`, the Away
-name, **Won by** the Home name, and one win chip reading the Home name with 1.
+*Expected:* at step 2 the history already holds the match, with no button pressed: "Saved to history" is beside
+the banner, `history.json` exists and is readable JSON with a `matches` list and `"fileVersion": 1`, and **History**
+shows one row: today's local date and time, the Home name, `2 – 0`, the Away name, **Won by** the Home name, and one
+win chip reading the Home name with 1. Step 3 leaves that row in place.
 
-### MH-3 — SAVE TO HISTORY is absent until there is a winner
+### MH-3 — The save button is absent unless a write failed
 
 *Precondition:* any.
 
-1. Look at the live view at match setup and again mid-match at 1–0.
-2. Finish the match.
+1. Look at the live view at match setup, again mid-match at 1–0, and again once the winner banner is up.
+2. Press **RESET MATCH**.
 
-*Expected:* no save button at setup or mid-match, and no "Saved to history" text; both appear with the winner
-banner, and both disappear again after **RESET MATCH**.
+*Expected:* no save button at any of the three, because the win files itself; "Saved to history" appears with the
+winner banner and goes again after **RESET MATCH**.
 
-### MH-4 — One record per match, however often you press save
+### MH-4 — One record per match
 
 *Precondition:* MH-2 done, with the winner banner still showing.
 
-1. Press **SAVE TO HISTORY** again if it will take a press.
-2. Toggle the shooter, pocket two balls, press **NEW RACK**.
-3. Click **History**, close it, and click it again.
+1. Toggle the shooter, pocket two balls, press **NEW RACK**.
+2. Click **History**, close it, and click it again.
 
-*Expected:* the button reads "Saved to history" and is disabled after the first save; steps 2 and 3 leave exactly
-one row for that match — same time, same score, every time.
+*Expected:* "Saved to history" stays up and there is no save button; steps 1 and 2 leave exactly one row for that
+match — same time, same score, every time.
 
 ### MH-5 — A saved match stays saved across a relaunch
 
@@ -72,17 +71,17 @@ one row for that match — same time, same score, every time.
 1. Close the window, relaunch the app.
 2. Look at the live view, then click **History**.
 
-*Expected:* the banner and "Saved to history" are both there, the button is disabled, and History shows the same
-single row — the app read the file rather than offering to save the match a second time.
+*Expected:* the banner and "Saved to history" are both there, no save button is offered, and History shows the same
+single row — the app read the file rather than filing the match a second time.
 
 ### MH-6 — A rematch is a new record
 
 *Precondition:* MH-2 done, same two players.
 
-1. **RESET MATCH**, start again, win 2–0 the same way, and press **SAVE TO HISTORY**.
+1. **RESET MATCH**, start again, and win 2–0 the same way.
 
-*Expected:* the button is offered again for the new match (it is not still marked saved), and History shows two
-rows with identical names and score but different times; the Home chip reads 2.
+*Expected:* the new match files itself — "Saved to history" is up with its banner and no button is offered — and
+History shows two rows with identical names and score but different times; the Home chip reads 2.
 
 ### MH-7 — Correcting the winning point does not need a second save
 
@@ -91,8 +90,8 @@ rows with identical names and score but different times; the Home chip reads 2.
 1. Press Home **−** (the banner clears), then Home **+** (the banner returns).
 2. Open **History**.
 
-*Expected:* the save button comes back with the cleared banner but reads "Saved to history" and is disabled once
-the banner returns, and History still has one row for that match — the correction did not make a new match.
+*Expected:* "Saved to history" goes with the cleared banner and comes back with it, no save button appears, and
+History still has one row for that match — the correction did not make a new match.
 
 ### MH-8 — One player across spellings
 
@@ -165,9 +164,9 @@ history.
 
 1. Compare the setup screen and the live view with how they looked before the history existed.
 
-*Expected:* unchanged, except that the live view gains **SAVE TO HISTORY** beside "Saved to history" when a match
-is won, and the top bar gains **History** next to **Help**. History still opens while the overlay is off (for
-example with another program holding the overlay port).
+*Expected:* unchanged, except that the live view says "Saved to history" when a match is won, and the top bar gains
+**History** next to **Help**. History still opens while the overlay is off (for example with another program
+holding the overlay port).
 
 ## Shot clock
 
@@ -507,8 +506,8 @@ Saving a preset afterwards starts a fresh list.
 ## Player records
 
 The **Records** button on the top bar opens a read-only view of `history.json`: one row per name that has played, and
-how any two picked names stand against each other. It deletes nothing and files nothing — SAVE TO HISTORY on the live
-view is still the only way a match enters the history, and the History window is still the only place one is removed.
+how any two picked names stand against each other. It deletes nothing and files nothing — a match enters the history
+when it is won, and the History window is still the only place one is removed.
 
 ### PR-1 — An empty history
 

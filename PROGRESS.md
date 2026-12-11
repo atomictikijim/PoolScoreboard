@@ -6,8 +6,8 @@ the top of each section.
 ## Current Status
 
 **Latest beta: `v0.53.81-beta` (2026-12-10).** The Change Log below is the record of each change, newest first; the
-ranked follow-ups say what is next. Item 12 waits on a code-signing certificate, and every other item in that list is
-now done, so a new list is the next thing owed.
+ranked follow-ups say what is next. The 2026-12-11 list is current: its first item is done and waiting on a release,
+and code signing still waits on a certificate.
 
 **Scope reset (2026-08-13):** This project is being redirected away from its original
 league-based design (APA/USAPL/BCA/TAP with skill-level/Fargo-rating-driven auto Race-To) to
@@ -72,104 +72,40 @@ live:
 
 ## Next Steps
 
-### Ranked follow-ups (2026-11-28) — new ground, most valuable first
+### Ranked follow-ups (2026-12-11) — new ground, most valuable first
 
-Rewritten 2026-11-28, when the 2026-11-27 list ran out. It keeps what was still open, folds the old #9 (named setup
-presets) into #1 now that a preset carries the match setup as well as the look, and adds what a streamed match still
-loses. What the earlier list finished is in the Change Log, not repeated here.
+Rewritten 2026-12-11, when the 2026-11-28 list ran out: items 1-13 are done, and item 12's signing half waits on a
+certificate. What the earlier list finished is in the Change Log, not repeated here.
 
-1. **Named setup presets that also carry the match setup.** Settings are one flat profile, and the game type, Race-To
-   mode and both shot-clock lengths were not persisted at all — an operator with two venues retyped colours and four
-   values at the start of every night. A named preset of the look *and* those choices, picked from one list.
-   *Done 2026-11-28: the `SETUP PRESET` row on Match Setup saves and applies a preset carrying the colour theme,
-   scoreboard style, show/hide flags, clock drawing, stale cue, game type, Race-To mode, both lengths and the overlay
-   port — one entry per name ignoring case, capped at 50, in `presets.json`. Player names are deliberately not in it,
-   and nothing applies a preset at launch.*
-2. **A per-player record and head-to-head view from the archive.** `history.json` and `MatchArchive.Standings()` already
-   count wins per name, but the only place that shows is a chip in the History window. "Alice 3-2 vs Bob", a session's
-   standings, the last meeting: the data and the identity rules are in place.
-   *Done 2026-11-28: a **Records** window beside History — a row per name that played (matches, won, lost, win %) and a
-   head-to-head between any two picks with the last meeting, all derived from the archive on open and unit-tested in
-   Core (`PlayerRecords`, `Players`, `HeadToHead`).*
-3. **A pause for the shot clock.** Start, extend, clear or restart, but no pause — so a ref call, a review or a cue
-   change either burns a dead clock or forces a clear-and-restart that lies about the time left. The armed state proves
-   a clock can be drawn without counting, so a frozen, clearly-marked pause is additive.
-   *Done 2026-11-28: **PAUSE / RESUME** beside the readout, `H` on the live view and `Ctrl+Shift+H` anywhere, holding
-   `GameState.ShotClockPausedRemaining` with no deadline while held — the overlay dims the clock and badges it
-   `PAUSED`, the header reads `0:27 · paused`, and a resume counts down from the held time. Two control routes
-   (`/api/control/shotclock/pause`, `/resume`), and every shot-ending path ends the pause with the shot.*
-4. **The overlay should show who still has an extension.** The operator's header has a chip per player; the stream has
-   nothing, because the payload carries no extension field. One DTO field and one page element make the once-per-rack
-   rule legible to the people the rule is for.
-   *Done 2026-11-28: an `EXT` tag under each player's name on the score bar, bright in that side's accent while that
-   player still has the rack's one extension and greyed in place once it is called — carried as
-   `shotClockExtensionUsed` on each player in the payload, and hidden outside a rack.*
-5. **A smoke check of the published build in the release job.** The job builds, tests and zips, but has never launched
-   the packaged single-file exe: a packaging-only failure would ship to whoever downloaded it. Start it with a temp
-   `%AppData%`, poll the state endpoint for a 200, kill it. Not the headless-UIA idea that was rejected — it drives no
-   window.
-   *Done 2026-11-29, in the packaging half: `tools/build-installer.ps1` quiet-installs the new setup into a temp folder,
-   checks the files and the version in its Settings entry, then runs that installed uninstaller and waits for the
-   folder and the entry to go. It proves the download installs and removes itself; it still does not start    the Controller, so the state endpoint half of this item stands.*
-   *Done 2026-12-08: that half is in — the installed exe is launched on a free port with a temp `%APPDATA%`, its state
-   endpoint is polled for a 200, and it is asked for a cross-site cue-ball write (403) and a headerless one (200, dot
-   moved), then killed.*
-   *Done 2026-12-08, closing the item: the portable zip is unpacked and the exe inside it is started through the same
-   `Assert-ControllerServes` the installed copy goes through — free port, temp `%APPDATA%`, state endpoint, the two
-   guard writes — so both downloads the release points people at have been seen serving before the release exists.*
-6. **Match duration and session totals in history.** Nothing records when a match started; `MatchRecord` has
-   `CompletedAt` and nothing else. A length per match and a session total follow from the clock work, at the cost of a
-   `history.json` version bump the existing "another version is left in place" rule already handles.
-   *Done 2026-12-08: `GameState.MatchStartedAt` stamped at the first break from the manager's clock, carried through
-   `ResumableMatch` and into `MatchRecord.StartedAt`, read as a LENGTH column per row and a SESSIONS chip per day with
-      the archive total under them. The version bump was left out on purpose — the field is nullable, and that refusal
-   path ends by saving over the file it refused to read.
-   *Done 2026-12-09, closing the trap it named: a history from another version is kept as `history.newer.json` by the
-   save that used to overwrite it (`0.53.67`), so the next version bump this list calls for is safe to spend.*
-*
-7. **Export and import for the profile and history.** Settings, roster, icons and results all live in one `%AppData%`
-   folder on one machine; a rebuild loses the season, and there is no export, filter or bulk clear. JSON out and in is
-   the cheapest defence against a loss no test can undo.
-   *Done 2026-12-09: **Backup** on the top bar — Export writes one file holding the look, the saved players with their
-   artwork and the whole archive; Import puts the look back and merges the players and matches the folder does not
-   already hold. Refused like the other files: not a backup, another version, nothing to restore.*
-8. **A resume banner instead of a silent resume.** A relaunch restores the match in progress with no prompt, which is
-   right after a crash and confusing eight hours later. A line on the live view ("Resumed a match from 21:14 — RESET to
-   start fresh") fixes it without a modal.
-   *Done 2026-12-09: one line at the top of the live view, `Resumed the match from 21:14 — RESET to start fresh.` (or
-   `from an earlier session` when the file records no start), raised once when a window is built over a match that was
-   already running and cleared by the state RESET leaves behind. A point does not clear it — it is a note, not a
-   prompt.*
-9. **Configurable global chords.** `Ctrl+Shift` was chosen so AltGr keeps typing `@` and `€`, and the recorded price is
-   that another program's own `Ctrl+Shift+letter` shortcut scores a point mid-match. A per-action chord, saved in the
-   profile, removes that without touching the AltGr rule; the chord table is already one file.
-   *Done 2026-12-09: **CHORDS** beside LOOK on Match Setup — one row per action with the chord it is on and a key picker
-   (A-Z or Space); every chord is Ctrl+Shift, and the key is what moves. Saved in the profile as text and registered the
-   moment it changes. The rules stay the parser's, not the screen's: no Alt, no Windows key, Ctrl and Shift in every
-   chord, and no two actions on one chord.*
-10. **The cue-ball page's stale cue.** The scoreboard dims and says `SIGNAL LOST`; the cue-ball page keeps its last frame
-    and says nothing, because its payload carries no look settings. Pure parity.
-    *Done 2026-12-09: the flag rides in the cue-ball payload now, and the page runs the scoreboard's rules on its own
-    stream — four seconds after an error the ball drains of colour and dims under the same `SIGNAL LOST` badge, and a
-    frame or a reconnect takes it away. Off unless the operator turned the cue on.*
-11. **Surface the build version, and generate release notes.** Nothing in the app says which build it is — no version in
-    Help, nothing reads the assembly version — so a bug report cannot name what is running. A Help line costs almost
-    nothing, and `--generate-notes` replaces the release's hand-written one-liner.
-    *Done 2026-12-09: the Help window's footer says `Version 0.53.77` on every page, read from the assembly's own stamp
-    rather than written down, so the number a report names is the number `Directory.Build.props` stamps and the next tag
-    must equal. The release job asks GitHub for its generated notes as well: the API prepends the body it is given, so
-    the page is the download paragraph, the report address, the Change Log entry, and then the commit list. The line is
-    drawn as well as read since `0.53.78` — `HelpWindowShots` puts it on screen at the size the window opens and at its
-    floor.*
-12. **Release trust: pin the workflow's actions, and sign the exe.** The release job now runs on a tag with
-    `contents: write`, and `actions/checkout@v4` is a moving tag; pinning by SHA closes that. Code signing removes the
-    SmartScreen "unknown publisher" wall, but needs a certificate the developer has to buy — blocked, not unstarted.
-13. **Log rotation by age.** `controller.log` keeps exactly one previous run, which is too little for a problem noticed
-    three sessions later. Tiny change.
-    *Done 2026-12-10: a rotation files the log under its own last write (`controller.2026-12-09-191412.log`) instead of
-    replacing `controller.old.log`, and startup deletes rotated logs older than a week, so several sessions survive a
-    fault noticed later while the folder still cannot grow for ever. `TraceLogFile.DefaultRetentionAge` is the week, and
-    `TimingDefaultTests` holds it. Proved by removing the sweep and by putting the single `.old` name back.*
+1. **A won match files itself.** The result reached `history.json` only when SAVE TO HISTORY was pressed, so RESET
+   MATCH, or starting the next match, before that press threw the result away.
+   *Done 2026-12-11: the state change that brings the winner writes the record, so a reset loses nothing. The live
+   view says "Saved to history" with the banner, and SAVE TO HISTORY is offered only when the write failed, as the
+   retry. A record deleted from the History window stays deleted — the reread when that window closes only reads.*
+2. **A cue-ball control in the Controller.** The spin is set by clicking inside the OBS Interact window, so
+   mid-stream the operator must leave the Controller to show it.
+3. **Pin the release workflow's actions by SHA.** The half of item 12 that needs no certificate: a moving tag such
+   as `actions/checkout@v4` sits in a job with `contents: write`.
+4. **Save the match setup with the profile.** The game type, Race-To mode and both clock lengths are not saved, so
+   each launch returns to single mode and 40/30 unless someone picks a preset.
+5. **Carry the shot clock into a relaunch.** `match.json` holds no clock, so a resumed match starts with none, and a
+   clear-and-start lies about the time left.
+6. **A sound in the last five seconds.** The clock only turns red, so nobody at the table hears it expire; an opt-in
+   beep, bundled for offline use, makes the deadline felt.
+7. **A log door in Help.** Help names `controller.log` but gives no way to open it, so a bug report arrives without
+   the log and its version line.
+8. **A backup that runs by itself.** Export works, but it needs a person to remember it; a rolling local copy, on
+   exit or once a day, stops a rebuild from taking the season.
+9. **History: filter by name, and a bulk clear.** The list holds up to 200 matches, so finding one night, or
+   clearing a practice session, is scrolling and deleting one row at a time.
+10. **Roster: rename in place.** A typo today makes a second entry under the corrected name, and the old one stays
+    in the picker.
+11. **A notice file in the installer.** The app ships 305 MIT and public-domain flag SVGs and the SharpVectors
+    library, and the repository has no licence or notice file.
+12. **A pass over `UAT.md`.** Several screens changed since the steps were written, and this file is the only record
+    of the manual checks.
+
+Item 12 of the old list — code signing — still waits on the certificate the developer has to buy.
 
 Considered and deliberately not queued: tournament brackets and race-to-set sessions (a different product); a
 phone/tablet control page (the loopback-only rule forbids it); an exported `.streamDeckProfile` (absent by design); a
@@ -347,6 +283,29 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - Keyboard shortcut keys (Q/P/A/Space/N) are a first pass, not confirmed with the developer.
 
 ## Change Log
+
+### 2026-12-11 — A won match files itself, so RESET MATCH loses nothing
+
+- A finished match reached `history.json` only when the operator pressed **SAVE TO HISTORY**, which appears with the
+  winner banner. RESET MATCH, or starting the next match, before that press threw the result away: the record was a
+  decision asked for at the busiest moment of the night, and one wrong click lost it.
+- The state change that brings the winner now writes the record itself, through the same `MatchHistoryStore.TryArchive`
+  the button used. The live view says "Saved to history" with the banner, and **SAVE TO HISTORY** is offered only when
+  that write failed — a full or locked disk — as the retry, so the one case with something left to do is still the
+  operator's to fix.
+- The reread when the History window closes only reads. Without that, deleting the match whose banner is still up
+  behind the dialog would have written it straight back.
+- Tests: a win files itself and pressing again files nothing; RESET MATCH after a win keeps the record; a history that
+  cannot be written leaves the match offered for a retry (a folder where `history.json` belongs); and the delete path
+  asserts the file stays empty after the reread. Proved by making the reread read-only: the first two fail with
+  "Expected: True / Actual: False" and "The collection was empty", then the file was restored and checked.
+- The full suite found a fault in the previous change's guard: `Attach_KeepsASecondRunThatEndedInTheSameSecond` pinned
+  both logs' last write at 2026-12-03 19:14:12, and by today that is eight days old, so the week's sweep deleted the
+  first filing before the second rotation and the test failed with "Expected: 2 / Actual: 1". It now stamps both logs
+  five minutes before the run, to the second, and builds both names from that stamp.
+- `CLAUDE.md`, `README.md` and `UAT.md` say the win files itself; MH-2 to MH-7 and MH-14 were rewritten for it.
+  Full suite: 726 tests, 0 failures, 0 warnings.
+- 0.53.82.
 
 ### 2026-12-10 — The second run that ends in the same second gets its own log
 

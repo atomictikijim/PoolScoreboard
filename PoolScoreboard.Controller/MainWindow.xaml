@@ -610,16 +610,16 @@
 
                 <!-- New rack / reset match controls -->
                 <StackPanel Grid.Row="8" Orientation="Horizontal" HorizontalAlignment="Right">
-                    <!-- Filing a match is the operator's decision: a win on its own writes nothing, so this button
-                         appears with the winner banner and goes again when the match is reset or a new one starts. -->
+                    <!-- A won match files itself, so RESET MATCH loses nothing. The button is the retry for the one
+                         case that leaves the history without the match: the write failed. -->
                     <TextBlock Text="Saved to history" Foreground="{StaticResource AccentBrush}" FontSize="12"
                                VerticalAlignment="Center" Margin="0,0,12,0"
                                Visibility="{Binding MatchSaved, Converter={StaticResource BoolToVisibilityConverter}}" />
                     <Button Content="SAVE TO HISTORY" Style="{StaticResource InactiveButtonStyle}"
                             Command="{Binding SaveMatchCommand}" IsEnabled="{Binding CanSaveMatch}"
-                            Visibility="{Binding MatchWon, Converter={StaticResource BoolToVisibilityConverter}}"
+                            Visibility="{Binding CanSaveMatch, Converter={StaticResource BoolToVisibilityConverter}}"
                             Padding="16,8" Margin="0,0,12,0"
-                            ToolTip="Record this finished match in the match history." />
+                            ToolTip="The match could not be written to the history. Press to try again." />
                     <Button Content="NEW RACK" Style="{StaticResource InactiveButtonStyle}" Command="{Binding NewRackCommand}" Padding="16,8" Margin="0,0,12,0" />
                     <Button Content="RESET MATCH" Style="{StaticResource InactiveButtonStyle}" Command="{Binding ResetMatchCommand}" Padding="16,8" />
                 </StackPanel>
