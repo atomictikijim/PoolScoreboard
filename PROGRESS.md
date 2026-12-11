@@ -5,9 +5,9 @@ the top of each section.
 
 ## Current Status
 
-**Latest beta: `v0.53.81-beta` (2026-12-10).** The Change Log below is the record of each change, newest first; the
-ranked follow-ups say what is next. The 2026-12-11 list is current: its first item is done and waiting on a release,
-and code signing still waits on a certificate.
+**Latest beta: `v0.53.82-beta` (2026-12-11).** The Change Log below is the record of each change, newest first; the
+ranked follow-ups say what is next. The 2026-12-11 list is current: its first item is done, and code signing still
+waits on a certificate.
 
 **Scope reset (2026-08-13):** This project is being redirected away from its original
 league-based design (APA/USAPL/BCA/TAP with skill-level/Fargo-rating-driven auto Race-To) to
@@ -305,7 +305,11 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   five minutes before the run, to the second, and builds both names from that stamp.
 - `CLAUDE.md`, `README.md` and `UAT.md` say the win files itself; MH-2 to MH-7 and MH-14 were rewritten for it.
   Full suite: 726 tests, 0 failures, 0 warnings.
-- 0.53.82.
+- Released as `v0.53.82-beta` on `7f47165`: master CI 48794294594 green, tag CI 48794640459 green, Release 48794640448
+  green with every step, including "Check the published downloads". `check-release-assets.ps1` passed — setup 153771211
+  bytes, zip 81905799 bytes, Controller stamped `0.53.82.0` — the page marks the release as a prerelease, and it shows
+  the download paragraph, the report line, this entry's headline and first paragraph, then GitHub's Full Changelog link.
+  0.53.82.
 
 ### 2026-12-10 — The second run that ends in the same second gets its own log
 
