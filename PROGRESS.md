@@ -5,9 +5,9 @@ the top of each section.
 
 ## Current Status
 
-**Latest beta: `v0.53.83-beta` (2026-12-18).** The Change Log below is the record of each change, newest first; the
-ranked follow-ups say what is next. The 2026-12-11 list is current: its first three items are done and waiting on a
-release, and code signing still waits on a certificate.
+**Latest beta: `v0.53.84-beta` (2026-12-18).** The Change Log below is the record of each change, newest first; the
+ranked follow-ups say what is next. The 2026-12-11 list is current: its first three items are done, and code signing
+still waits on a certificate.
 
 **Scope reset (2026-08-13):** This project is being redirected away from its original
 league-based design (APA/USAPL/BCA/TAP with skill-level/Fargo-rating-driven auto Race-To) to
@@ -310,6 +310,10 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   .github\workflows\release.yml line 31: actions/checkout@11d5960a326750d5838078e36cf38b85af677262".
 - `CLAUDE.md`'s version policy and `README.md`'s development notes say every action is pinned with its release beside
   it and that `ActionPinTests` holds it. Full suite: 733 tests, 0 failures, 0 warnings.
+- Released as `v0.53.84-beta` on `392dc4b`: master CI 50342880967 green, tag CI 50343118854 green, Release 50343118654
+  green with every step, including "Check the published downloads". `check-release-assets.ps1` passed — setup 153772758
+  bytes, zip 81907379 bytes, Controller stamped `0.53.84.0` — the page marks the release as a prerelease, and it shows
+  the download paragraph, the report line, this entry's headline and first paragraph, then GitHub's Full Changelog link.
   0.53.84.
 
 ### 2026-12-18 — The cue-ball dot is set from the Controller
