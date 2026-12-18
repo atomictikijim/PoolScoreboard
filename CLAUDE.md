@@ -1289,6 +1289,11 @@ that can drift, and the number a bug report can quote.
 `ci.yml` runs the same check on every push, taking the version from `VersionPrefix`, so a bump with no entry for it is
 a red push rather than a release that fails ten minutes in. `.githooks/pre-push` asks it before its build as well, so
 the bump is refused on the machine that made it rather than after the push has left.
+Every action the workflows run is pinned to a full commit SHA with the release it came from beside it
+(`actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0`), because a moving tag such as
+`actions/checkout@v4` lets the action's owner change what runs in a job with `contents: write` without a commit here.
+`ActionPinTests` reads every workflow under `.github/workflows` and fails on a `uses:` line that is not a full SHA or
+that does not name its release.
 
 Commits are **not** auto-pushed in this repo — confirm with the developer before pushing,
 same as any other repo, unless they explicitly grant standing authorization for this project.

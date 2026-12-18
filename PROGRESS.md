@@ -6,8 +6,8 @@ the top of each section.
 ## Current Status
 
 **Latest beta: `v0.53.83-beta` (2026-12-18).** The Change Log below is the record of each change, newest first; the
-ranked follow-ups say what is next. The 2026-12-11 list is current: its first two items are done, and code signing
-still waits on a certificate.
+ranked follow-ups say what is next. The 2026-12-11 list is current: its first three items are done and waiting on a
+release, and code signing still waits on a certificate.
 
 **Scope reset (2026-08-13):** This project is being redirected away from its original
 league-based design (APA/USAPL/BCA/TAP with skill-level/Fargo-rating-driven auto Race-To) to
@@ -89,6 +89,8 @@ certificate. What the earlier list finished is in the Change Log, not repeated h
    removes it early. A scored point clears both, and a dot set on the page shows on the pad.*
 3. **Pin the release workflow's actions by SHA.** The half of item 12 that needs no certificate: a moving tag such
    as `actions/checkout@v4` sits in a job with `contents: write`.
+   *Done 2026-12-18: every `uses:` line in `ci.yml`, `release.yml` and `stress.yml` names a full commit SHA with its
+   release beside it (`# v4.4.0`), and `ActionPinTests` reads every workflow under `.github/workflows` to hold both.*
 4. **Save the match setup with the profile.** The game type, Race-To mode and both clock lengths are not saved, so
    each launch returns to single mode and 40/30 unless someone picks a preset.
 5. **Carry the shot clock into a relaunch.** `match.json` holds no clock, so a resumed match starts with none, and a
@@ -286,6 +288,29 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - Keyboard shortcut keys (Q/P/A/Space/N) are a first pass, not confirmed with the developer.
 
 ## Change Log
+
+### 2026-12-18 — The workflows' actions are pinned by commit
+
+- The three workflows named their actions by moving major tag (`actions/checkout@v4`, `actions/setup-dotnet@v4`,
+  `actions/cache@v4`, `actions/upload-artifact@v4`), so whoever owns an action could change what runs in this
+  repository's jobs without a commit here — and `release.yml` runs with `contents: write`, so a changed action could
+  reach the release and its tag.
+- Every `uses:` line now names a full commit SHA with the release it came from beside it: checkout
+  `11d5960a326750d5838078e36cf38b85af677262` (`v4.4.0`), setup-dotnet `67a3573c9a986a3f9c594539f4ab511d57bb3ce9`
+  (`v4.3.1`), cache `0057852bfaa89a56745cba8c7296529d2fc39830` (`v4.3.0`) and upload-artifact
+  `ea165f8d65b6e75b540449e92b4886f43607fa02` (`v4.6.2`). Each SHA was read from the action's own `v4` tag and
+  checked as a commit through GitHub's API.
+- `ActionPinTests` reads every workflow under `.github/workflows` — not only the three that exist — and fails on a
+  `uses:` line that is not `owner/repo@<40 hex>` or that does not carry its `# vX.Y.Z` comment, naming the file, line
+  and value. It refuses an empty set of workflows or uses, so a broken glob cannot pass over nothing.
+- Proved two ways, each restored and cmp-checked: putting `actions/checkout@v4` back in `release.yml` fails both facts
+  with "these actions are not pinned to a full commit SHA, so a moved tag or branch could change what runs:
+  .github\workflows\release.yml line 31: actions/checkout@v4"; removing the `# v4.4.0` comment fails with "these pins
+  do not name the release their SHA came from, so nobody can tell what to review or update:
+  .github\workflows\release.yml line 31: actions/checkout@11d5960a326750d5838078e36cf38b85af677262".
+- `CLAUDE.md`'s version policy and `README.md`'s development notes say every action is pinned with its release beside
+  it and that `ActionPinTests` holds it. Full suite: 733 tests, 0 failures, 0 warnings.
+  0.53.84.
 
 ### 2026-12-18 — The cue-ball dot is set from the Controller
 

@@ -172,3 +172,6 @@ page in this repo's `streamdeck/` folder both use the new one.
   then the Release build and the full test suite. Enable the committed hook once per clone with
   `git config core.hooksPath .githooks`; bypass it deliberately with
   `git push --no-verify`.
+- The GitHub workflows pin every action to a full commit SHA with the release it came from beside it
+  (`actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0`), and `ActionPinTests` fails on a `uses:` line
+  that is not pinned or does not name its release.
