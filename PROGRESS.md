@@ -5,9 +5,9 @@ the top of each section.
 
 ## Current Status
 
-**Latest beta: `v0.53.82-beta` (2026-12-11).** The Change Log below is the record of each change, newest first; the
-ranked follow-ups say what is next. The 2026-12-11 list is current: its first two items are done and waiting on a
-release, and code signing still waits on a certificate.
+**Latest beta: `v0.53.83-beta` (2026-12-18).** The Change Log below is the record of each change, newest first; the
+ranked follow-ups say what is next. The 2026-12-11 list is current: its first two items are done, and code signing
+still waits on a certificate.
 
 **Scope reset (2026-08-13):** This project is being redirected away from its original
 league-based design (APA/USAPL/BCA/TAP with skill-level/Fargo-rating-driven auto Race-To) to
@@ -311,6 +311,10 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   window fact reports "the cue-ball dot is at 16 across where the contact point puts it at 9".
 - `CLAUDE.md`, `README.md`, `HelpWindow.xaml`, `UAT.md` (SC-23) and the `streamdeck/` notes say the Controller pad
   sets the same point as the page; `UAT.md` adds the hand check. Full suite: 731 tests, 0 failures, 0 warnings.
+- Released as `v0.53.83-beta` on `b419a82`: master CI 50338375823 green, tag CI 50338612722 green, Release 50338612593
+  green with every step, including "Check the published downloads". `check-release-assets.ps1` passed — setup 153772755
+  bytes, zip 81907377 bytes, Controller stamped `0.53.83.0` — the page marks the release as a prerelease, and it shows
+  the download paragraph, the report line, this entry's headline and first paragraph, then GitHub's Full Changelog link.
   0.53.83.
 
 ### 2026-12-11 — A won match files itself, so RESET MATCH loses nothing
