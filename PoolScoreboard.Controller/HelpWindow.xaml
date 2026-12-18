@@ -295,11 +295,13 @@
 
                         <TextBlock Text="Using the cue-ball overlay live" Style="{StaticResource HelpSubHeadingStyle}" />
                         <TextBlock Style="{StaticResource HelpBodyStyle}">
-                            Browser Sources aren't normally clickable in a live scene. To place or clear the
-                            contact-point dot on the cue ball, right-click the source in OBS and choose
-                            <Bold>Interact</Bold> — that opens a small window where clicks actually reach the
-                            page. Click the ball to place the dot; use the Clear button on the page to remove
-                            it early. It also clears automatically the moment the next point is scored.
+                            To place the contact-point dot, click the <Bold>CUE BALL</Bold> pad on this window's
+                            live view, beside the ball display — it marks the same point on the cue-ball overlay.
+                            Browser Sources aren't normally clickable in a live scene, so you can also place it on
+                            the page itself: right-click the source in OBS and choose <Bold>Interact</Bold>, then
+                            click the ball in that small window. Clear beside the pad, or the Clear button on the
+                            page, removes the dot early; it also clears automatically the moment the next point is
+                            scored.
                         </TextBlock>
 
                         <TextBlock Text="Everything updates live" Style="{StaticResource HelpSubHeadingStyle}" />
@@ -375,8 +377,9 @@
                             it's harder to press by accident.
                         </TextBlock>
                         <TextBlock Style="{StaticResource HelpBulletStyle}">
-                            • The cue-ball overlay's Clear button isn't in this list — it's meant to be clicked
-                            directly on the overlay page via OBS's Interact mode, covered in OBS Studio Setup.
+                            • Clearing the cue-ball dot isn't in this list — use Clear beside the live view's
+                            CUE BALL pad, or the Clear button on the overlay page via OBS's Interact mode, covered
+                            in OBS Studio Setup.
                         </TextBlock>
                     </StackPanel>
                 </Grid>

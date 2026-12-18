@@ -6,8 +6,8 @@ the top of each section.
 ## Current Status
 
 **Latest beta: `v0.53.82-beta` (2026-12-11).** The Change Log below is the record of each change, newest first; the
-ranked follow-ups say what is next. The 2026-12-11 list is current: its first item is done, and code signing still
-waits on a certificate.
+ranked follow-ups say what is next. The 2026-12-11 list is current: its first two items are done and waiting on a
+release, and code signing still waits on a certificate.
 
 **Scope reset (2026-08-13):** This project is being redirected away from its original
 league-based design (APA/USAPL/BCA/TAP with skill-level/Fargo-rating-driven auto Race-To) to
@@ -84,6 +84,9 @@ certificate. What the earlier list finished is in the Change Log, not repeated h
    retry. A record deleted from the History window stays deleted — the reread when that window closes only reads.*
 2. **A cue-ball control in the Controller.** The spin is set by clicking inside the OBS Interact window, so
    mid-stream the operator must leave the Controller to show it.
+   *Done 2026-12-18: a CUE BALL pad on the live view, beside the shared ball display, sets the same contact point the
+   `/overlay/cueball` page sets — a click maps to the same 0..1 fractions with the rim clamp — and a Clear button
+   removes it early. A scored point clears both, and a dot set on the page shows on the pad.*
 3. **Pin the release workflow's actions by SHA.** The half of item 12 that needs no certificate: a moving tag such
    as `actions/checkout@v4` sits in a job with `contents: write`.
 4. **Save the match setup with the profile.** The game type, Race-To mode and both clock lengths are not saved, so
@@ -283,6 +286,32 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - Keyboard shortcut keys (Q/P/A/Space/N) are a first pass, not confirmed with the developer.
 
 ## Change Log
+
+### 2026-12-18 — The cue-ball dot is set from the Controller
+
+- The cue-ball contact point could only be set by clicking inside OBS's Interact window, so mid-shot the operator had
+  to leave the Controller for another window to show the viewer where the cue ball was struck. The live view now
+  carries a **CUE BALL** pad beside the shared ball display — a small clickable cue ball and a **Clear** button — and
+  it sets the same point the `/overlay/cueball` page sets.
+- `GameViewModel.PlaceCueBallSpin` and `ClearCueBallSpin` write through `GameManager.SetCueBallSpin` and
+  `ClearCueBallSpin`, the same calls the page's endpoints make, so the overlay follows at once and a scored point
+  clears both dots. `CueBallContact.FromClick` turns a click into the 0..1 fractions `cueball.js` sends, with the
+  page's rim clamp: a click outside the circle lands on its edge in that direction. The red dot shows only while
+  `GameState.CueBallSpin` is set, is positioned by a new `CueBallContactOffsetConverter` with the dot's centre on the
+  contact point, and follows a dot set from the page as well as one set from the pad.
+- Tests: `CueBallControlTests` — the pad writes the point the overlay reads (clamped by Core), a scored point clears
+  it, the Clear command removes it early, a point set directly on `GameManager` (the page's route) reaches the pad,
+  and `FromClick` maps the centre and quarters of the ball and pulls a corner click onto the rim. The window fact
+  builds the real live view, asserts the Clear button is bound to the command, and reads the drawn dot back at the
+  contact point — derived from the pad's and dot's own sizes rather than literals — then checks a scored point and
+  Clear both hide it.
+- Proved three ways, each restored and cmp-checked: without the `ApplyGameState` sync four of the five fail, the
+  window fact reporting "the live view does not show a cue-ball dot after the pad set one"; with the rim clamp removed
+  the corner click lands 0.707 from the centre instead of 0.5 on the rim; with the offset's half-dot removed the
+  window fact reports "the cue-ball dot is at 16 across where the contact point puts it at 9".
+- `CLAUDE.md`, `README.md`, `HelpWindow.xaml`, `UAT.md` (SC-23) and the `streamdeck/` notes say the Controller pad
+  sets the same point as the page; `UAT.md` adds the hand check. Full suite: 731 tests, 0 failures, 0 warnings.
+  0.53.83.
 
 ### 2026-12-11 — A won match files itself, so RESET MATCH loses nothing
 

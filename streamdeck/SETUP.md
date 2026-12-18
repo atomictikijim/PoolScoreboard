@@ -171,6 +171,7 @@ A few layout suggestions, entirely up to you:
 ## Not covered here: the cue-ball overlay
 
 The cue-ball spin overlay (`/overlay/cueball`) isn't controlled by Stream Deck buttons — its
-contact dot is placed by clicking directly on the OBS browser source (via OBS's right-click →
-**Interact** on the source) and cleared with the "Clear" button built into that page itself. See
-README.md's Notes for why, and PROGRESS.md's Phase 4 entry for how that page works.
+contact dot is placed from the Controller's live view **CUE BALL** pad, or by clicking directly on
+the OBS browser source (via OBS's right-click → **Interact** on the source), and cleared with
+**Clear** beside the pad or the "Clear" button built into that page itself. See README.md's Notes
+for why, and PROGRESS.md's Phase 4 entry for how that page works.

@@ -344,6 +344,21 @@ away on the first frame, with no refresh.
 the commit hash the build carries; the line is in the same place on all four pages and never moves with the page's
 scroll. A build whose footer names a different number from the download it came in is the fault this check exists for.
 
+### SC-23 — The cue-ball dot from the Controller
+
+*Precondition:* a match running, the Controller's live view in front, and OBS (or a browser) showing `/overlay/cueball`.
+
+1. Click the upper-left part of the **CUE BALL** pad beside the ball display.
+2. Click the pad again near a corner, outside the circle.
+3. Press **Clear** beside the pad.
+4. Click the pad again, then click the ball on `/overlay/cueball` itself (via OBS Interact) and look at the Controller.
+5. Score a point with `Q`.
+
+*Expected:* step 1 puts a red dot on the cue ball in the Controller and at the same spot on `/overlay/cueball`. Step 2
+pulls the dot onto the rim in the direction of the click instead of placing it off the ball. Step 3 removes the dot from
+both screens. Step 4 shows the page's click on the Controller's pad at the same point. Step 5 clears both dots as the
+next shot begins.
+
 ### SC-15 — The live view says who still has an extension
 
 *Precondition:* a match running, the Controller's live view in front, the header readable.

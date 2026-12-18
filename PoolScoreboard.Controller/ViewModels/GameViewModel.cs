@@ -284,6 +284,20 @@ public partial class GameViewModel : ObservableObject
     private string? winnerAnnouncement;
 
     /// <summary>
+    /// The cue-ball contact point the cue-ball overlay is drawing, as fractions of the ball's width and height
+    /// (0..1) — mirrored from state so the live view's pad shows the same dot whether this screen, the OBS page or
+    /// a resumed state put it there. <see cref="HasCueBallSpin"/> says whether there is a dot at all.
+    /// </summary>
+    [ObservableProperty]
+    private double cueBallSpinX = 0.5;
+
+    [ObservableProperty]
+    private double cueBallSpinY = 0.5;
+
+    [ObservableProperty]
+    private bool hasCueBallSpin;
+
+    /// <summary>
     /// The one line that says a relaunch brought a match back from a file — "<c>Resumed the match from 21:14 — RESET to
     /// start fresh.</c>" — and null when this session set its own match up. A resume is silent, which is right after a
     /// crash and wrong eight hours later: without this, a match left on screen last night reads as one just started.
@@ -1171,6 +1185,18 @@ public partial class GameViewModel : ObservableObject
     /// Turns the overlay's dead-stream cue on or off. A look setting like the clock's drawing, so it is saved the
     /// moment it is pressed rather than waited for on exit.
     /// </summary>
+    /// <summary>
+    /// Places the cue-ball contact point from the live view's CUE BALL pad. The fractions are what the OBS page
+    /// writes, and Core clamps them to the ball; the overlay follows through the one GameState rather than a second
+    /// copy kept here.
+    /// </summary>
+    [RelayCommand]
+    private void PlaceCueBallSpin(Point contact) => _gameManager.SetCueBallSpin(contact.X, contact.Y);
+
+    /// <summary>Removes the contact point early, the same as the Clear button on the OBS page.</summary>
+    [RelayCommand]
+    private void ClearCueBallSpin() => _gameManager.ClearCueBallSpin();
+
     [RelayCommand]
     private void ToggleStaleCue()
     {
@@ -1427,6 +1453,10 @@ public partial class GameViewModel : ObservableObject
         BallTrackerVisible = state.Visibility.BallTrackerVisible;
         WinnerBannerVisible = state.Visibility.WinnerBannerVisible;
         StaleCueEnabled = state.StaleCueEnabled;
+
+        HasCueBallSpin = state.CueBallSpin is not null;
+        CueBallSpinX = state.CueBallSpin?.X ?? 0.5;
+        CueBallSpinY = state.CueBallSpin?.Y ?? 0.5;
 
         foreach (var (number, ball) in _allBalls)
             ball.IsPocketed = state.PocketedBalls.Contains(number);

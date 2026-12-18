@@ -59,6 +59,6 @@ using the mapping below, then export/share it from there if needed.
   next match can start with one press of Start Match. Use "New Rack" (or "Undo") for a mid-match
   do-over instead.
 - The cue-ball overlay's "Clear" button (`/overlay/api/cueball/clear`) is intentionally left off
-  this table — it's meant to be clicked directly on the `/overlay/cueball` OBS browser source via
-  OBS's "Interact" mode, not wired to a physical Stream Deck button, though nothing stops you from
-  adding one if you'd prefer that workflow.
+  this table — clear the dot from the live view's CUE BALL pad or on the `/overlay/cueball` OBS
+  browser source via OBS's "Interact" mode, not wired to a physical Stream Deck button, though
+  nothing stops you from adding one if you'd prefer that workflow.

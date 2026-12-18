@@ -585,24 +585,66 @@
                     </Border>
                 </Grid>
 
-                <!-- Shared ball display: 8-ball center / 9-10 ball numeric row -->
-                <StackPanel Grid.Row="4" HorizontalAlignment="Center">
-                    <ItemsControl ItemsSource="{Binding EightBallItems}" ItemTemplate="{StaticResource BallItemTemplate}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel HorizontalAlignment="Center" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
+                <!-- Shared ball display: 8-ball center / 9-10 ball numeric row, with the cue-ball pad on the right -->
+                <Grid Grid.Row="4">
+                    <StackPanel HorizontalAlignment="Center">
+                        <ItemsControl ItemsSource="{Binding EightBallItems}" ItemTemplate="{StaticResource BallItemTemplate}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel HorizontalAlignment="Center" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
 
-                    <ItemsControl ItemsSource="{Binding NumericRowBalls}" ItemTemplate="{StaticResource BallItemTemplate}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel HorizontalAlignment="Center" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
-                </StackPanel>
+                        <ItemsControl ItemsSource="{Binding NumericRowBalls}" ItemTemplate="{StaticResource BallItemTemplate}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel HorizontalAlignment="Center" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- The cue-ball contact point the OBS page shows, set here so mid-shot the operator does not have to
+                         leave the Controller for OBS's Interact window: a click places the dot (pulled onto the rim
+                         outside the circle, as the page does), Clear removes it early, and a scored point clears it
+                         through GameManager. The dot follows state whoever set it, so a dot set on the page shows here
+                         too. -->
+                    <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
+                        <TextBlock Text="CUE BALL" Style="{StaticResource LabelTextBlockStyle}"
+                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <Grid Width="64" Height="64" Background="Transparent" Cursor="Cross" Focusable="False"
+                              AutomationProperties.AutomationId="CueBallPad"
+                              MouseLeftButtonDown="CueBallPad_MouseLeftButtonDown"
+                              ToolTip="Click the ball to set the cue-ball contact point on the overlay. Clear removes it.">
+                            <Ellipse Stroke="{StaticResource PanelBorderBrush}" StrokeThickness="1">
+                                <Ellipse.Fill>
+                                    <RadialGradientBrush GradientOrigin="0.35,0.30" Center="0.5,0.5" RadiusX="0.65" RadiusY="0.65">
+                                        <GradientStop Color="#FFFFFF" Offset="0" />
+                                        <GradientStop Color="#F2F2F2" Offset="0.45" />
+                                        <GradientStop Color="#D8D8D8" Offset="0.75" />
+                                        <GradientStop Color="#B0B0B0" Offset="1" />
+                                    </RadialGradientBrush>
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <!-- The page's crosshair, so the ball reads as the same control. -->
+                            <Rectangle Width="2" Fill="#801E1E1E" HorizontalAlignment="Center" VerticalAlignment="Stretch" />
+                            <Rectangle Height="2" Fill="#801E1E1E" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                            <Canvas>
+                                <Ellipse Width="14" Height="14" Fill="#D81E1E" Stroke="#7A0D0D" StrokeThickness="2"
+                                         AutomationProperties.AutomationId="CueBallDot"
+                                         Visibility="{Binding HasCueBallSpin, Converter={StaticResource BoolToVisibilityConverter}}"
+                                         Canvas.Left="{Binding CueBallSpinX, Converter={StaticResource CueBallContactOffsetConverter}, ConverterParameter='64,14'}"
+                                         Canvas.Top="{Binding CueBallSpinY, Converter={StaticResource CueBallContactOffsetConverter}, ConverterParameter='64,14'}" />
+                            </Canvas>
+                        </Grid>
+                        <Button Content="Clear" Style="{StaticResource InactiveButtonStyle}"
+                                Command="{Binding ClearCueBallSpinCommand}"
+                                AutomationProperties.AutomationId="CueBallClearButton"
+                                Padding="10,6" Margin="8,0,0,0"
+                                ToolTip="Remove the cue-ball contact point." />
+                    </StackPanel>
+                </Grid>
 
                 <!-- Overlay element show/hide toggles (same panel as the setup screen's) -->
                 <ContentControl Grid.Row="6" HorizontalAlignment="Left"

@@ -116,6 +116,22 @@ public partial class MainWindow : Window
     private void OnChordsChanged(object? sender, EventArgs e) => _hotkeys.SetChords(_chords.Chords);
 
     /// <summary>
+    /// A click inside the cue-ball pad places the contact point the overlay page draws: the click becomes the same
+    /// 0..1 fraction, pulled onto the rim when it lands outside the circle, and goes into state through the view
+    /// model's command.
+    /// </summary>
+    private void CueBallPad_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not FrameworkElement pad)
+            return;
+
+        var click = e.GetPosition(pad);
+        var contact = CueBallContact.FromClick(click.X, click.Y, pad.ActualWidth);
+        _viewModel.PlaceCueBallSpinCommand.Execute(new Point(contact.X, contact.Y));
+        e.Handled = true;
+    }
+
+    /// <summary>
     /// A global chord arrived, whatever had focus. It runs the command its key runs, and only while a match is on: the
     /// registration is the permission, so an id that is not in the session reaches nothing.
     /// </summary>

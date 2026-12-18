@@ -405,7 +405,13 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
 - Live view: score +/- per player, current-shooter toggle with a CALL EXTENSION button beside it, ball-group
   assignment buttons (8-ball only) or ball display (9/10-ball), new-rack/reset-match controls. The shared OVERLAY
   row (on both screens) ends with a **Shot Clock: Time / Line** button that swaps the countdown's drawing; it is a
-  look setting, so it works mid-match and is saved with the profile.
+  look setting, so it works mid-match and is saved with the profile. Beside the shared ball display sits a **CUE BALL**
+  pad — a small clickable cue ball and a **Clear** button — that sets the same contact point the `/overlay/cueball` page
+  sets, so mid-shot the operator does not have to leave the Controller for OBS's Interact window:
+  `GameViewModel.PlaceCueBallSpin`/`ClearCueBallSpin` write through `GameManager.SetCueBallSpin`/`ClearCueBallSpin`,
+  `CueBallContact.FromClick` maps a click to 0..1 fractions with the page's rim clamp, and the red dot is positioned by
+  `CueBallContactOffsetConverter` and shown only while `GameState.CueBallSpin` is set, whichever side set it.
+  `CueBallControlTests` holds the click rule, the state round trip and the drawn dot.
 -   The top bar also says **who is watching** — `OBS: scoreboard 1 · cue ball 1` — counted from the pages' own event
   streams by `OverlayViewers`, because a serving overlay and a browser source that never loaded answer identically
   and the count is the only evidence available before a point fails to appear. It is per page, since a missing dot
@@ -788,7 +794,8 @@ on the port the overlay was really served on rather than the default or a value 
   payload carried none of the look settings before that, so the flag had no way to reach it.
 - `/overlay/cueball` — separate browser-source page: a cue-ball graphic; clicking it places
   a red dot marking the spin/contact point. Independent of and separately positionable from
-  the scoreboard overlay in the OBS scene.
+  the scoreboard overlay in the OBS scene. The Controller's live view CUE BALL pad writes the same
+  point through the same `GameManager`, so the dot can be set or cleared from either screen.
 - `/api/control/*` — local HTTP endpoints for Stream Deck buttons (add a point per side, undo
   the last point, shooter toggle, ball assignment, per-ball pocketed toggle, new rack, reset
   match, start/restart and hide the shot clock, pause/resume, the player's extension). Same `GameManager` instance as

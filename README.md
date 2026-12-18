@@ -38,9 +38,10 @@ its own overlay server on localhost, so it keeps working with no network at all.
   with it. The same toggles are available on the Match Setup screen, so a stream can be
   prepared before a match starts.
 - **Cue Ball Spin Overlay**: a second, independently placeable OBS browser source showing
-  a cue ball graphic. The operator clicks it to drop a red contact-point dot showing the
-  spin/english being used on a shot. Lives in its own browser source separate from the
-  scoreboard, so it can be sized and positioned anywhere in the scene.
+  a cue ball graphic. The operator drops a red contact-point dot on it showing the spin/english
+  being used on a shot — from the Controller's live view **CUE BALL** pad or by clicking the page
+  itself in OBS Interact. Lives in its own browser source separate from the scoreboard, so it can
+  be sized and positioned anywhere in the scene.
 - **Setup Presets**: save a venue's whole setup — colours, scoreboard style, show/hide, how the clock is drawn,
   game type, Race-To mode, both shot-clock lengths and the overlay port — under a name, then swap between venues
   with one pick on the Match Setup screen.
@@ -133,7 +134,8 @@ page in this repo's `streamdeck/` folder both use the new one.
 
 - `/overlay/scoreboard` — OBS browser source: scores, race-to, shooter indicator, ball
   display, operator-set colors.
-- `/overlay/cueball` — OBS browser source: cue ball + click-to-place red spin dot.
+- `/overlay/cueball` — OBS browser source: cue ball + click-to-place red spin dot, also set
+  from the Controller's live view CUE BALL pad.
 - `/api/control/*` — local-only HTTP endpoints for Stream Deck buttons (add or subtract a
   point per side, undo the last point, toggle shooter, assign ball group, toggle a ball's
   pocketed state, new rack, reset match). A request a browser makes on another site's behalf is
