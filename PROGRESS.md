@@ -5,7 +5,7 @@ the top of each section.
 
 ## Current Status
 
-**Latest beta: `v0.53.85-beta` (2026-12-24).** The Change Log below is the record of each change, newest first; the
+**Latest beta: `v0.53.86-beta` (2026-12-24).** The Change Log below is the record of each change, newest first; the
 ranked follow-ups say what is next. The 2026-12-11 list is current: its first five items are done, and code signing
 still waits on a certificate.
 
@@ -323,6 +323,10 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   fails the same way; removing the extension-flag copy fails with `Expected: True / Actual: False`; and replacing the
   winner's `HideShotClock()` fails with `Expected: null / Actual: 2026-12-24T20:00:20.0000000-05:00`.
 - `CLAUDE.md` and `README.md` say `match.json` carries the clock; `UAT.md` adds SC-24 for the hand check.
+- Released as `v0.53.86-beta` on `5013c85`: master CI 51685609901 green, tag CI 51685845091 green, Release 51685845067
+  green with every step, including "Check the published downloads". `check-release-assets.ps1` passed — setup 153773761
+  bytes, zip 81907961 bytes, Controller stamped `0.53.86.0` — the page marks the release as a prerelease, and it shows
+  the download paragraph, the report line, this entry's headline and first paragraph, then GitHub's Full Changelog link.
   0.53.86.
 
 ### 2026-12-24 — The match setup comes back with the profile
