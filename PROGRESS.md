@@ -6,7 +6,7 @@ the top of each section.
 ## Current Status
 
 **Latest beta: `v0.53.85-beta` (2026-12-24).** The Change Log below is the record of each change, newest first; the
-ranked follow-ups say what is next. The 2026-12-11 list is current: its first four items are done, and code signing
+ranked follow-ups say what is next. The 2026-12-11 list is current: its first five items are done, and code signing
 still waits on a certificate.
 
 **Scope reset (2026-08-13):** This project is being redirected away from its original
@@ -98,6 +98,9 @@ certificate. What the earlier list finished is in the Change Log, not repeated h
    single, 40/30. A backup carries them too and an import puts them on the screen.*
 5. **Carry the shot clock into a relaunch.** `match.json` holds no clock, so a resumed match starts with none, and a
    clear-and-start lies about the time left.
+   *Done 2026-12-24: `match.json` carries the clock's deadline, paused time or waiting rack, plus the extension flags.
+   A relaunch shows the time really left — a shot that expired while closed reads 0:00 — a held clock stays held,
+   and a spent extension stays spent. An older file without the fields still resumes with no clock.*
 6. **A sound in the last five seconds.** The clock only turns red, so nobody at the table hears it expire; an opt-in
    beep, bundled for offline use, makes the deadline felt.
 7. **A log door in Help.** Help names `controller.log` but gives no way to open it, so a bug report arrives without
@@ -279,10 +282,10 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   each name's wins and deletes one behind a confirmation, but there is no export, no filter, no bulk clear, and no
   per-player detail beyond the win count.
 - The shot clock's two lengths, the game type and the Race-To mode are saved with the profile as the last setup
-  used (the profile's setup, not a named one — presets still hold named venue setups and the overlay port); the
-  clock itself is never written to
-  `match.json`, so a resumed match starts with no clock, and each side's extension is a per-rack flag with nothing
-  on screen showing who has used theirs.
+  used (the profile's setup, not a named one — presets still hold named venue setups and the overlay port). The
+  clock itself travels in `match.json` as a deadline, a paused time or a waiting rack, with the two extension
+  flags: a relaunch shows the time really left — a shot whose deadline passed while the app was closed comes back
+  at 0:00 — a held clock stays held, and a spent extension stays spent.
 - Ball colors in the Controller's live view are placeholder standard billiard-ball colors,
   not yet informed by the WNT visual reference.
 - Flag end-caps are artwork ("Choose Flag..." bundles country and US-state SVGs) stored as the
@@ -293,6 +296,34 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - Keyboard shortcut keys (Q/P/A/Space/N) are a first pass, not confirmed with the developer.
 
 ## Change Log
+
+### 2026-12-24 — A resumed match keeps its shot clock
+
+- `match.json` held no clock, so a relaunch mid-match brought the scores and balls back with no clock at all: the
+  operator's only way back was CLEAR and START, which claims the shot has its full length again — a lie about the time
+  really left. The snapshot now carries the clock.
+- `ResumableMatch` gains the clock's deadline (`ShotClockEndsAt`), the waiting flag (`ShotClockArmed`), a paused time
+  (`ShotClockPausedRemaining`) and both extension-used flags, read by `Capture` and written back by
+  `GameManager.RestoreMatch`. The deadline is kept as the instant, not as seconds left, so a relaunch shows the time
+  that is really left: a shot that ran out while the app was closed comes back at 0:00, not at full length. A paused
+  clock keeps its held time, a rack waiting at its full length stays waiting, and a rack where a player spent their
+  extension does not hand it back. The fields are additive — the file version stays 1, and an older `match.json` still
+  resumes with no clock as before.
+- `RestoreMatch` reads a hand-edited file in one order — a deadline first, then a paused time clamped between zero
+  and the shot plus one extension, then a waiting rack — and takes the clock off a match that is already won, so
+  nothing counts down behind the winner banner.
+- Tests: `ResumableMatchTests` cover a running clock with its extension deadline and spent flags across capture and
+  restore, a paused clock that resumes from its held time, an armed rack, the clamped and ordered hand-edited cases,
+  the clock hidden behind a win, and an older file with no clock; `MatchStateStoreTests` round-trip the three shapes
+  through `match.json`; `MatchAutosaveTests` restore a running deadline and used extension from the file;
+  `GameViewModelTests` show a resumed screen reading `1:02 · running` eight seconds into a 70-second shot, with the
+  shooter's extension `used` and CALL EXTENSION greyed. Full suite: 743 tests, 0 failures, 0 warnings.
+- Proved four ways, each restored and cmp-checked: removing the deadline from `Capture` fails with
+  `Expected: 2026-12-24T20:01:10.0000000-05:00 / Actual: null`; removing the deadline assignment in `RestoreMatch`
+  fails the same way; removing the extension-flag copy fails with `Expected: True / Actual: False`; and replacing the
+  winner's `HideShotClock()` fails with `Expected: null / Actual: 2026-12-24T20:00:20.0000000-05:00`.
+- `CLAUDE.md` and `README.md` say `match.json` carries the clock; `UAT.md` adds SC-24 for the hand check.
+  0.53.86.
 
 ### 2026-12-24 — The match setup comes back with the profile
 

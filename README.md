@@ -153,8 +153,9 @@ page in this repo's `streamdeck/` folder both use the new one.
   scoreboard style, show/hide state, the game type, Race-To mode and both shot-clock lengths last used, and the
   last two players, while `roster.json` holds the saved
   player list and `presets.json` the named setups Match Setup offers. End-cap artwork is stored as files under `icons\`, not inline. The match in progress is
-  written to `match.json` after every change — scores, game type and Race-To mode, ball groups, pocketed balls
-  and whose turn it is — and removed when the match is reset, so a crash mid-match resumes where it was on the
+  written to `match.json` after every change — scores, game type and Race-To mode, ball groups, pocketed balls,
+  whose turn it is and the shot clock (a running deadline, a paused time or a waiting rack, plus who has spent
+  their extension) — and removed when the match is reset, so a crash mid-match resumes where it was on the
   next launch. A finished match files itself into `history.json` when it is won, so a reset cannot lose it: the
   History window lists those with each name's wins, and the Records window turns the same archive into a per-player table
   (matches, won, lost, win %) and a head-to-head between any two names with the last meeting.

@@ -306,6 +306,43 @@ public sealed class GameViewModelTests : IDisposable
         var eightBall = Assert.Single(viewModel.EightBallItems);
         Assert.Equal(8, eightBall.Number);
         Assert.Empty(viewModel.NumericRowBalls);
+
+        // This snapshot was taken without a clock, so the resumed screen has none either.
+        Assert.False(viewModel.ShotClockReadoutVisible);
+    }
+
+    [Fact]
+    public void AResumedMatch_ShowsTheClockRunningAndTheExtensionAlreadySpent()
+    {
+        var start = new DateTimeOffset(2026, 12, 24, 20, 0, 0, TimeSpan.FromHours(-5));
+        var played = new GameManager(() => start);
+        played.SetPlayerDetails(isHome: true, "Home", "", 5, null);
+        played.SetPlayerDetails(isHome: false, "Away", "", 5, null);
+        played.InitializeGame(GameType.NineBall, RaceToMode.Single);
+        played.StartShotClock();
+        played.ExtendShotClock();
+
+        var saved = ResumableMatch.Capture(played.GetStateSnapshot());
+        Assert.NotNull(saved);
+
+        var relaunched = new GameManager(() => start.AddSeconds(8));
+        relaunched.SetPlayerDetails(isHome: true, "Home", "", 5, null);
+        relaunched.SetPlayerDetails(isHome: false, "Away", "", 5, null);
+        relaunched.RestoreMatch(saved);
+
+        var viewModel = new GameViewModel(
+            relaunched, persist: null, overlaySession: null, new PlayerRosterStore(_root), dispatcher: null, owner: null,
+            new MatchHistoryStore(_root), clock: () => start.AddSeconds(8), presetStore: new SetupPresetStore(_root));
+
+        // 40 seconds plus the 30-second extension is a 70-second shot; 8 seconds after it started, 1:02 is left —
+        // not the full 0:70 and not no clock at all, which is what a clear-and-start would have claimed.
+        Assert.True(viewModel.ShotClockReadoutVisible);
+        Assert.Equal("1:02 · running", viewModel.ShotClockReadout);
+        Assert.True(viewModel.CanPauseShotClock);
+        Assert.True(viewModel.HomeExtensionUsed);
+        Assert.Equal("Home: used", viewModel.HomeExtensionStatus);
+        Assert.False(viewModel.CanCallExtension);
+        Assert.Equal(start.AddSeconds(70), relaunched.GetStateSnapshot().ShotClockEndsAt);
     }
 
     [Fact]

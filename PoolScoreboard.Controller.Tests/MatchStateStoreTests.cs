@@ -94,6 +94,42 @@ public sealed class MatchStateStoreTests : IDisposable
     }
 
     [Fact]
+    public void SaveThenLoad_KeepsTheShotClockShape()
+    {
+        var deadline = new DateTimeOffset(2026, 12, 24, 20, 0, 0, TimeSpan.FromHours(-5));
+
+        Assert.True(Store.TrySave(new ResumableMatch
+        {
+            HomeScore = 2,
+            ShotClockEndsAt = deadline,
+            HomeShotClockExtensionUsed = true
+        }));
+        var running = Store.Load()!;
+        Assert.Equal(deadline, running.ShotClockEndsAt);
+        Assert.False(running.ShotClockArmed);
+        Assert.Null(running.ShotClockPausedRemaining);
+        Assert.True(running.HomeShotClockExtensionUsed);
+        Assert.False(running.AwayShotClockExtensionUsed);
+
+        Assert.True(Store.TrySave(new ResumableMatch
+        {
+            HomeScore = 2,
+            ShotClockPausedRemaining = TimeSpan.FromSeconds(17.5),
+            AwayShotClockExtensionUsed = true
+        }));
+        var paused = Store.Load()!;
+        Assert.Null(paused.ShotClockEndsAt);
+        Assert.Equal(TimeSpan.FromSeconds(17.5), paused.ShotClockPausedRemaining);
+        Assert.True(paused.AwayShotClockExtensionUsed);
+
+        Assert.True(Store.TrySave(new ResumableMatch { HomeScore = 2, ShotClockArmed = true }));
+        var armed = Store.Load()!;
+        Assert.True(armed.ShotClockArmed);
+        Assert.Null(armed.ShotClockEndsAt);
+        Assert.Null(armed.ShotClockPausedRemaining);
+    }
+
+    [Fact]
     public void Delete_RemovesTheSavedMatch_AndIsSafeWhenThereIsNone()
     {
         Assert.True(Store.TrySave(new ResumableMatch { HomeScore = 1 }));

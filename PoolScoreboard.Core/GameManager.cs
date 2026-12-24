@@ -707,8 +707,8 @@ public class GameManager
                 GameType = match.GameType,
                 RaceToMode = match.RaceToMode,
 
-                // The lengths are Match Setup choices this match started with, so a resumed one keeps them even
-                // though the clock itself — a countdown from another session — is deliberately not saved.
+                // The lengths are Match Setup choices this match started with, so a resumed one keeps them; the
+                // clock itself is put back below, from the file.
                 ShotClockSeconds = _currentGame.ShotClockSeconds,
                 ShotClockExtensionSeconds = _currentGame.ShotClockExtensionSeconds,
 
@@ -741,10 +741,39 @@ public class GameManager
                     next.PocketedBalls.Add(ball);
             }
 
+            // The clock as it stood when the snapshot was taken, so a resumed match shows the time really left
+            // instead of none — or an armed rack, or a pause — waiting to be cleared and started again. A file
+            // with more than one shape set is read in that order (a deadline, then a pause, then armed), since
+            // the overlay counts only from a deadline; the pause is clamped so a hand-edited file cannot hold
+            // more time than the shot and one extension can give.
+            next.HomeShotClockExtensionUsed = match.HomeShotClockExtensionUsed;
+            next.AwayShotClockExtensionUsed = match.AwayShotClockExtensionUsed;
+
+            if (match.ShotClockEndsAt is { } savedDeadline)
+            {
+                next.ShotClockEndsAt = savedDeadline;
+            }
+            else if (match.ShotClockPausedRemaining is { } savedPaused)
+            {
+                var longest = TimeSpan.FromSeconds(next.ShotClockSeconds + next.ShotClockExtensionSeconds);
+                next.ShotClockPausedRemaining = savedPaused <= TimeSpan.Zero
+                    ? TimeSpan.Zero
+                    : savedPaused > longest ? longest : savedPaused;
+            }
+            else if (match.ShotClockArmed)
+            {
+                next.ShotClockArmed = true;
+            }
+
             CarryOperatorStyling(_currentGame, next);
 
             _currentGame = next;
             UpdateWinner();
+
+            // A won match has no next shot to time: a hand-edited file cannot put a countdown behind the banner.
+            if (_currentGame.Winner is not null)
+                HideShotClock();
+
             RaiseGameStateChanged(_currentGame.Clone());
         }
     }

@@ -463,6 +463,24 @@ half faded — while the other player's stays lit, and the header chip reads `us
 because a new rack hands each player one back. Step 4 hides both tags: nothing is left to spend once the match is
 over, and at setup there is no rack to spend it in, while the score bar itself stays on screen.
 
+### SC-24 — The shot clock comes back with the resumed match
+
+*Precondition:* a match running with the overlay open in a browser and the Controller's live view in front.
+
+1. Start the clock with `T`, let about ten seconds run, press CALL EXTENSION, then close the Controller.
+2. Relaunch the Controller at once and look at the overlay and the header.
+3. Press `H`, wait, then press `H` again.
+4. Close the Controller while the clock is running, wait longer than a full shot, relaunch, then press `T`.
+5. Start the clock, press `H`, close the Controller, wait a minute, relaunch, then press `H`.
+6. Press `N`, close the Controller, and relaunch.
+
+*Expected:* step 2 shows the clock still counting down the same shot, at the time really left rather than at
+`0:40` or not at all, and the shooter's chip still reads `used` with CALL EXTENSION greyed. Step 3 holds that
+number and counts down from it, not from the full shot. Step 4 shows `0:00 · time up` on both screens — the shot
+did run out while the app was closed — and `T` starts a fresh shot. Step 5 comes back still held at the same
+number, with `RESUME` beside it, and step 5's `H` counts down from it. Step 6 shows `0:40 · waiting`, still not
+counting.
+
 ## Setup presets
 
 The **SETUP PRESET** row at the top of Match Setup saves the screen's setup under a name and puts it back with one

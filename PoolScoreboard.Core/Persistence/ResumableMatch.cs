@@ -5,9 +5,10 @@ namespace PoolScoreboard.Core.Persistence;
 
 /// <summary>
 /// The part of a match in progress worth surviving a crash: the scores and everything the overlay would get
-/// wrong if it came back blank — game type, Race-To mode, ball groups, pocketed balls and whose turn it is.
-/// Kept in Core with no file access, so capture and restore are unit-testable; the Controller owns reading
-/// and writing it.
+/// wrong if it came back blank — game type, Race-To mode, ball groups, pocketed balls, whose turn it is and the
+/// shot clock (a running deadline, a paused time or a rack waiting at its full length, plus who has spent their
+/// extension this rack). Kept in Core with no file access, so capture and restore are unit-testable; the
+/// Controller owns reading and writing it.
 /// <para>
 /// The players' names, Race-To targets and artwork are not here: they belong to the operator profile, which
 /// is restored before this and is what the scores are judged against.
@@ -51,6 +52,25 @@ public class ResumableMatch
     public List<int> PocketedBalls { get; set; } = new();
 
     /// <summary>
+    /// The deadline of a clock that was counting when the snapshot was taken, or null. Kept as the instant rather
+    /// than as a number of seconds left, so a relaunch reads the clock for what it really is: a shot started at
+    /// 20:00 ends at 20:00:40 even if the app was closed for a minute, and one that ran out while it was closed
+    /// comes back at 0:00 rather than with time it never had.
+    /// </summary>
+    public DateTimeOffset? ShotClockEndsAt { get; set; }
+
+    /// <summary>True while the clock was showing at the full length after a new rack, waiting for a start.</summary>
+    public bool ShotClockArmed { get; set; }
+
+    /// <summary>The time a paused clock was holding when the snapshot was taken, or null when none was paused.</summary>
+    public TimeSpan? ShotClockPausedRemaining { get; set; }
+
+    /// <summary>Whether each side had spent their one extension this rack, so a resumed rack does not hand it back.</summary>
+    public bool HomeShotClockExtensionUsed { get; set; }
+
+    public bool AwayShotClockExtensionUsed { get; set; }
+
+    /// <summary>
     /// Reads a snapshot, returning null when there is no match to resume. A state at setup is deliberately
     /// not saved, which is what lets the caller treat "nothing to resume" as "delete the file".
     /// </summary>
@@ -70,7 +90,12 @@ public class ResumableMatch
             HomeIsCurrentShooter = ReferenceEquals(state.CurrentShooter, state.Player1),
             HomeBallGroup = state.Player1.BallGroup,
             AwayBallGroup = state.Player2.BallGroup,
-            PocketedBalls = state.PocketedBalls.OrderBy(number => number).ToList()
+            PocketedBalls = state.PocketedBalls.OrderBy(number => number).ToList(),
+            ShotClockEndsAt = state.ShotClockEndsAt,
+            ShotClockArmed = state.ShotClockArmed,
+            ShotClockPausedRemaining = state.ShotClockPausedRemaining,
+            HomeShotClockExtensionUsed = state.HomeShotClockExtensionUsed,
+            AwayShotClockExtensionUsed = state.AwayShotClockExtensionUsed
         };
     }
 }

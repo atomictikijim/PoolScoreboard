@@ -130,6 +130,10 @@ public sealed class MatchAutosaveTests : IDisposable
         Assert.Equal(BallGroup.Solids, state.Player1.BallGroup);
         Assert.Equal(BallGroup.Stripes, state.Player2.BallGroup);
         Assert.Equal(new[] { 2, 11 }, state.PocketedBalls.OrderBy(ball => ball));
+
+        // The clock is part of the snapshot too: the deadline it was counting to, not a fresh shot.
+        Assert.Equal(SavedDeadline, state.ShotClockEndsAt);
+        Assert.True(state.HomeShotClockExtensionUsed);
     }
 
     [Fact]
@@ -160,6 +164,9 @@ public sealed class MatchAutosaveTests : IDisposable
         Assert.True(File.Exists(CorruptMatchPath));
     }
 
+    private static readonly DateTimeOffset SavedDeadline =
+        new(2026, 12, 24, 20, 0, 40, TimeSpan.FromHours(-5));
+
     private static ResumableMatch SavedMatch() => new()
     {
         GameType = GameType.EightBall,
@@ -169,7 +176,9 @@ public sealed class MatchAutosaveTests : IDisposable
         HomeIsCurrentShooter = false,
         HomeBallGroup = BallGroup.Solids,
         AwayBallGroup = BallGroup.Stripes,
-        PocketedBalls = new List<int> { 2, 11 }
+        PocketedBalls = new List<int> { 2, 11 },
+        ShotClockEndsAt = SavedDeadline,
+        HomeShotClockExtensionUsed = true
     };
 
     private static GameManager StartedGame()

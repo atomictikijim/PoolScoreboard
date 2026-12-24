@@ -161,14 +161,17 @@ dotnet clean
 - `Persistence/OperatorProfile` (capture/apply of the saved profile), `Persistence/PlayerRoster`
   (saved-player identity — a name, ignoring case — ordering and the 100-entry cap),
   `Persistence/EndCapIconData` (data-URI ↔ icon bytes) and `Persistence/ResumableMatch` (the part of a match in
-  progress worth surviving a crash: scores, game type and Race-To mode, ball groups, pocketed balls, shooter,
-  with a file version) live here too, deliberately I/O-free so all of them are unit-tested. `Persistence/MatchRecord`
+  progress worth surviving a crash: scores, game type and Race-To mode, ball groups, pocketed balls, shooter, and
+  the shot clock — a running deadline, a paused time or a rack waiting at its full length, plus who has spent
+  their extension this rack — with a file version) live here too, deliberately I/O-free so all of them are
+  unit-tested. `Persistence/MatchRecord`
   and `Persistence/MatchArchive` join them for the match history: one finished match as it was played, and the list
   of them newest first under a 200-record cap — what counts as finished and what is kept are both unit-tested
   there.
   `GameManager.RestoreMatch` puts one back atomically — floors scores at zero, drops ball numbers off the
   table, clears the undo history (the points it would undo are no longer on screen) and recomputes the winner
-  from the scores rather than trusting the file.
+  from the scores rather than trusting the file. The clock comes back as it was saved: a deadline first, then a
+  paused time (clamped to the shot plus one extension), then a waiting rack; a won match takes the clock away.
 
 ### PoolScoreboard.Controller (WPF Desktop Application)
 
@@ -871,7 +874,7 @@ alignment, not a pixel match).
 
 - Persistence covers the operator profile (`settings.json`: colour theme, scoreboard style, element visibility,
   the shot clock's drawing, the game type, Race-To mode and both clock lengths, and both players' setup fields) and the match in progress (`match.json`: scores, game type and Race-To mode, ball
-  groups, pocketed balls, shooter), which is restored automatically on the next launch — there is no prompt, so
+  groups, pocketed balls, shooter, the shot clock and who has spent their extension), which is restored automatically on the next launch — there is no prompt, so
   RESET MATCH is how an operator discards a resumed match. A finished match files itself into `history.json` when
   it is won, and the History window lists those newest first with each name's wins and deletes one at a time; there
   is no filter and no bulk clear, and the history is capped at 200 matches. A record is
@@ -882,8 +885,10 @@ alignment, not a pixel match).
   do. A setup preset carries both lengths (and the game type and Race-To mode) together with the look and the
   overlay port, so an operator can keep one named setup per venue and swap with one pick; nothing applies a preset
   at launch, the profile's own last setup opens instead.
-  The clock itself is not part of `match.json`, so a resumed match shows no clock — a countdown from a previous
-  session would be a lie. It stops and hides with a reset, a won match or the clear route, while a new rack leaves it
+  The clock itself travels in `match.json` as its deadline, a paused time or a waiting rack, plus the two
+  extension flags: a relaunch shows the time that is really left — a shot whose deadline passed while the app was
+  closed comes back at 0:00, not at full length — and a held clock is still held. It stops and hides with a reset,
+  a won match or the clear route, while a new rack leaves it
   waiting at the full length for a manual start; a pause holds one shot's remaining time without stopping anything
   else, and ends with that shot. The operator's screen and the overlay both say who has an extension left — a chip
   per player on the header, an `EXT` tag on each side of the score bar — and CALL EXTENSION greys out once the
