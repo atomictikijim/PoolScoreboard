@@ -159,6 +159,45 @@ public sealed class OperatorSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void SaveThenLoad_KeepsTheMatchSetupChoices()
+    {
+        var profile = Profile();
+        profile.GameType = GameType.EightBall;
+        profile.RaceToMode = RaceToMode.Split;
+        profile.ShotClockSeconds = 35;
+        profile.ShotClockExtensionSeconds = 25;
+
+        Store.Save(profile, homeIconDataUri: null, awayIconDataUri: null);
+
+        var restored = Store.Load()!.Profile;
+        Assert.Equal(GameType.EightBall, restored.GameType);
+        Assert.Equal(RaceToMode.Split, restored.RaceToMode);
+        Assert.Equal(35, restored.ShotClockSeconds);
+        Assert.Equal(25, restored.ShotClockExtensionSeconds);
+
+        var saved = Json().GetProperty("profile");
+        Assert.Equal("EightBall", saved.GetProperty("gameType").GetString());
+        Assert.Equal("Split", saved.GetProperty("raceToMode").GetString());
+        Assert.Equal(35, saved.GetProperty("shotClockSeconds").GetInt32());
+        Assert.Equal(25, saved.GetProperty("shotClockExtensionSeconds").GetInt32());
+    }
+
+    [Fact]
+    public void AProfileWrittenBeforeTheSetupWasSaved_OpensOnTheSetupDefaults()
+    {
+        // The fields are additive, so the file version did not move and an older file has none of them.
+        Directory.CreateDirectory(_root);
+        File.WriteAllText(SettingsPath, "{\"version\":1,\"profile\":{\"homePlayer\":{\"name\":\"Alice\"}}}");
+
+        var profile = Store.Load()!.Profile;
+
+        Assert.Equal(GameType.NineBall, profile.GameType);
+        Assert.Equal(RaceToMode.Single, profile.RaceToMode);
+        Assert.Equal(GameState.DefaultShotClockSeconds, profile.ShotClockSeconds);
+        Assert.Equal(GameState.DefaultShotClockExtensionSeconds, profile.ShotClockExtensionSeconds);
+    }
+
+    [Fact]
     public void SaveThenLoad_KeepsTheOverlayPortTheOperatorChose()
     {
         var profile = Profile();

@@ -509,7 +509,18 @@ lengths and the rest of the setup show the values from step 2, and the status li
 *Expected:* it disappears from the picker and from `presets.json`, the other preset is untouched, **Delete** is
 disabled while nothing is picked, and relaunching does not bring it back.
 
-### SP-5 — A damaged preset file
+### SP-5 — The setup comes back after a relaunch
+
+*Precondition:* no match started; the app open on Match Setup.
+
+1. Set 8-Ball, Split, a shot length of 35 and an extension of 25 (or pick a preset that holds them).
+2. Close the app and relaunch.
+
+*Expected:* Match Setup opens on 8-Ball, Split, 35/25 — the choices last used are saved in `settings.json`, not
+only in a preset. Reset Match keeps them. Starting a match, closing mid-match and relaunching resumes that match
+with its own choices instead.
+
+### SP-6 — A damaged preset file
 
 *Precondition:* the app closed.
 

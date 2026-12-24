@@ -57,6 +57,7 @@ public class OperatorProfileTests
         manager.SetScoreBarVisible(false);
         manager.SetBallTrackerVisible(true);
         manager.SetWinnerBannerVisible(false);
+        manager.SetShotClockLengths(35, 25);
         manager.InitializeGame(GameType.NineBall, RaceToMode.Split);
         return manager;
     }
@@ -77,6 +78,12 @@ public class OperatorProfileTests
         Assert.Equal(ShooterIndicatorStyle.Both, profile.ScoreboardStyle.ShooterIndicatorStyle);
         Assert.False(profile.Visibility.ScoreBarVisible);
         Assert.False(profile.Visibility.WinnerBannerVisible);
+
+        // The match setup: the four choices that used to return to the screen's defaults at every launch.
+        Assert.Equal(GameType.NineBall, profile.GameType);
+        Assert.Equal(RaceToMode.Split, profile.RaceToMode);
+        Assert.Equal(35, profile.ShotClockSeconds);
+        Assert.Equal(25, profile.ShotClockExtensionSeconds);
 
         Assert.Equal("Alice", profile.HomePlayer.Name);
         Assert.Equal("Blue Cuers", profile.HomePlayer.TeamName);
@@ -105,6 +112,12 @@ public class OperatorProfileTests
         Assert.False(state.Visibility.ScoreBarVisible);
         Assert.True(state.Visibility.BallTrackerVisible);
         Assert.False(state.Visibility.WinnerBannerVisible);
+
+        // The match setup comes back too, into a fresh manager whose state was at its own defaults.
+        Assert.Equal(GameType.NineBall, state.GameType);
+        Assert.Equal(RaceToMode.Split, state.RaceToMode);
+        Assert.Equal(35, state.ShotClockSeconds);
+        Assert.Equal(25, state.ShotClockExtensionSeconds);
 
         Assert.Equal("Alice", state.Player1.Name);
         Assert.Equal("Blue Cuers", state.Player1.TeamName);
@@ -168,5 +181,22 @@ public class OperatorProfileTests
         Assert.True(applied.Visibility.ScoreBarVisible);
         Assert.Equal(string.Empty, applied.Player1.Name);
         Assert.Equal(defaults.Player1.RaceToTarget, applied.Player1.RaceToTarget);
+
+        // A profile with nothing saved leaves the screen's own setup defaults rather than an 8-ball or a zero clock.
+        Assert.Equal(GameType.NineBall, applied.GameType);
+        Assert.Equal(RaceToMode.Single, applied.RaceToMode);
+        Assert.Equal(GameState.DefaultShotClockSeconds, applied.ShotClockSeconds);
+        Assert.Equal(GameState.DefaultShotClockExtensionSeconds, applied.ShotClockExtensionSeconds);
+    }
+
+    [Fact]
+    public void AProfileWithoutASavedSetup_KeepsTheSetupDefaults()
+    {
+        var profile = new OperatorProfile();
+
+        Assert.Equal(GameType.NineBall, profile.GameType);
+        Assert.Equal(RaceToMode.Single, profile.RaceToMode);
+        Assert.Equal(GameState.DefaultShotClockSeconds, profile.ShotClockSeconds);
+        Assert.Equal(GameState.DefaultShotClockExtensionSeconds, profile.ShotClockExtensionSeconds);
     }
 }

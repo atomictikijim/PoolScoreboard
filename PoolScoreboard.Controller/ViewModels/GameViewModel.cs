@@ -509,9 +509,9 @@ public partial class GameViewModel : ObservableObject
         // the Help window name the address the overlay really answers on.
         OverlayPort = _overlaySession?.Port ?? OperatorProfile.DefaultOverlayPort;
 
-        // Game type and Race-To mode are per-match choices rather than part of the saved profile, but a
-        // resumed match carries its own, and this screen, the ball layout and the overlay preview all read
-        // them back from state.
+        // The saved profile wrote the last setup's game type, Race-To mode and clock lengths into state before this
+        // window existed, and a resumed match carries its own; this screen, the ball layout and the overlay preview
+        // all read them back from state. A fresh state holds the same defaults the screen opens on.
         var restored = _gameManager.GetStateSnapshot();
 
         _restoring = true;
@@ -526,15 +526,20 @@ public partial class GameViewModel : ObservableObject
 
         BuildBalls();
 
-        // Only a resumed match carries choices worth honouring. A state at setup holds the enum default —
-        // 8-ball — which is not something anyone picked, so this screen's own default stays in charge of the
-        // game type and Race-To mode exactly as it did before matches were resumed. Set after the balls exist:
-        // both change handlers refresh the ball layout, which reads them.
+        // The game type and Race-To mode are always taken from state — the saved profile put the last setup's
+        // choices there, and a resumed match put its own there. Set after the balls exist: both change handlers
+        // refresh the ball layout, which reads them. The handlers are suppressed for persistence here, because
+        // nothing was changed by the operator.
         var resumed = restored.IsGameActive || restored.Winner != null;
-        if (resumed)
+        _restoring = true;
+        try
         {
             SelectedGameType = restored.GameType;
             SelectedRaceToMode = restored.RaceToMode;
+        }
+        finally
+        {
+            _restoring = false;
         }
 
         SetupPlayers(restored);
@@ -598,6 +603,10 @@ public partial class GameViewModel : ObservableObject
         OnPropertyChanged(nameof(IsEightBall));
         RefreshBallLayout();
         ApplyMatchPreview();
+
+        // Part of the saved profile now: a change made here is written on the same debounce as the look.
+        if (!_restoring)
+            _persist?.Invoke();
     }
 
     partial void OnSelectedRaceToModeChanged(RaceToMode oldValue, RaceToMode newValue)
@@ -610,6 +619,9 @@ public partial class GameViewModel : ObservableObject
         }
 
         ApplyMatchPreview();
+
+        if (!_restoring)
+            _persist?.Invoke();
     }
 
     private void ApplyMatchPreview() => _gameManager.SetMatchPreview(SelectedGameType, SelectedRaceToMode);
@@ -632,12 +644,23 @@ public partial class GameViewModel : ObservableObject
         // when these bind — makes that visible. Writing a property from its own change handler re-enters once with
         // an in-range value, which then agrees with state and stops.
         var accepted = _gameManager.GetStateSnapshot();
+        var snapped = false;
 
         if (accepted.ShotClockSeconds != ShotClockSeconds)
+        {
             ShotClockSeconds = accepted.ShotClockSeconds;
+            snapped = true;
+        }
 
         if (accepted.ShotClockExtensionSeconds != ShotClockExtensionSeconds)
+        {
             ShotClockExtensionSeconds = accepted.ShotClockExtensionSeconds;
+            snapped = true;
+        }
+
+        // Both lengths are saved with the profile; the re-entrant call a snapped value makes saves them once.
+        if (!snapped)
+            _persist?.Invoke();
     }
 
     partial void OnHomeBackgroundColorChanged(string? oldValue, string newValue) => ApplyColorTheme();
@@ -1355,10 +1378,24 @@ public partial class GameViewModel : ObservableObject
         {
             profile.ApplyTo(_gameManager, restored.HomeIcon, restored.AwayIcon);
 
-            // The setup screen's two player fields keep their own copies of name, team and Race-To, so they are built
-            // again from the state the import just wrote: without this the overlay shows the restored names and the
-            // screen beside it the old ones until something else rebuilds them.
-            SetupPlayers(_gameManager.GetStateSnapshot());
+            // The import replaced the look and the match setup, so the screen re-reads them from state the way it
+            // does at startup. The setup screen's two player fields keep their own copies of name, team and Race-To,
+            // so they are built again from the state the import just wrote: without this the overlay shows the
+            // restored names and the screen beside it the old ones until something else rebuilds them.
+            var imported = _gameManager.GetStateSnapshot();
+            _restoring = true;
+            try
+            {
+                ApplyRestoredLook(imported);
+                SelectedGameType = imported.GameType;
+                SelectedRaceToMode = imported.RaceToMode;
+            }
+            finally
+            {
+                _restoring = false;
+            }
+
+            SetupPlayers(imported);
             _persist?.Invoke();
         }
 

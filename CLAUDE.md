@@ -392,8 +392,8 @@ fold lands in the gap after a row. The footer's bounds are deliberately not chec
   restores the light that was set rather than the defaults. All three use one `DimWhenDisabledSliderStyle`.
 - The top of that screen is a **SETUP PRESET** row: a picker of saved setups, a name box, **SAVE PRESET** and
   **Delete**, and a status line instead of a dialog. A preset carries the look (theme, style, show/hide flags,
-  clock drawing, stale cue), the game type and Race-To mode, both clock lengths and the overlay port — everything
-  a venue needs that the profile does not keep, and no player names. Picking one calls `SetupPreset.ApplyTo`,
+  clock drawing, stale cue), the game type and Race-To mode, both clock lengths and the overlay port — a named
+  venue setup, where the profile keeps only the last one used, and no player names. Picking one calls `SetupPreset.ApplyTo`,
   which writes every setting through `GameManager` — the single route `OperatorProfile` uses, so nothing reaches
   state a way an edit does not — and the screen then re-reads state rather than writing its own copy back. The
   picker is an action, not an indicator: a save leaves it unpicked, because a name already selected cannot be
@@ -546,7 +546,8 @@ on the port the overlay was really served on rather than the default or a value 
   its name, so a power cut cannot leave a published file that is empty or half written; the rename's own metadata
   is left to NTFS. `App` builds one, calls `Restore()` at startup after the profile and before the window, and
   disposes it on exit.
-  `GameViewModel` therefore takes the game type and Race-To mode from state — a resumed 8-ball match shows its
+  `GameViewModel` therefore takes the game type, Race-To mode and both clock lengths from state — the saved
+  profile wrote the last setup's choices there before the window existed, and a resumed 8-ball match shows its
   groups — and fills the live view from the restored snapshot, since no event fires until the operator touches
   something. A window launched over that match says where it came from, because a resume is otherwise silent: one
   line at the top of the live view, `Resumed the match from 21:14 — RESET to start fresh.`, or `from an earlier
@@ -869,17 +870,18 @@ alignment, not a pixel match).
 ## Known Simplifications & Future Work
 
 - Persistence covers the operator profile (`settings.json`: colour theme, scoreboard style, element visibility,
-  the shot clock's drawing, both players' setup fields) and the match in progress (`match.json`: scores, game type and Race-To mode, ball
+  the shot clock's drawing, the game type, Race-To mode and both clock lengths, and both players' setup fields) and the match in progress (`match.json`: scores, game type and Race-To mode, ball
   groups, pocketed balls, shooter), which is restored automatically on the next launch — there is no prompt, so
   RESET MATCH is how an operator discards a resumed match. A finished match files itself into `history.json` when
   it is won, and the History window lists those newest first with each name's wins and deletes one at a time; there
   is no filter and no bulk clear, and the history is capped at 200 matches. A record is
   per match rather than per player: the Records window's per-player totals and head-to-head are derived from those
   records when it opens rather than stored beside them.
-- The shot clock's length and its extension are set on Match Setup (40 and 30 seconds by default) and are not part
-  of the saved profile, so a relaunch comes back to the defaults — the same way the game type and Race-To mode do.
-  A setup preset carries both lengths (and the game type and Race-To mode) together with the look, so a venue can
-  be restored with one pick, but nothing applies a preset at launch: the operator still chooses one.
+- The shot clock's length and its extension are set on Match Setup (40 and 30 seconds by default) and are saved
+  with the profile, so a relaunch comes back to the choices last used — the same way the game type and Race-To mode
+  do. A setup preset carries both lengths (and the game type and Race-To mode) together with the look and the
+  overlay port, so an operator can keep one named setup per venue and swap with one pick; nothing applies a preset
+  at launch, the profile's own last setup opens instead.
   The clock itself is not part of `match.json`, so a resumed match shows no clock — a countdown from a previous
   session would be a lie. It stops and hides with a reset, a won match or the clear route, while a new rack leaves it
   waiting at the full length for a manual start; a pause holds one shot's remaining time without stopping anything
@@ -909,9 +911,9 @@ alignment, not a pixel match).
   (`OperatorSettingsStore` and `PlayerRosterStore`) against a throwaway temp folder. It targets `net8.0-windows` because it
   references the WPF project; the tests themselves touch no UI. `GameViewModelTests` builds the view model through
   its internal wiring constructor with a roster store in a throwaway folder, no dispatcher and no window, so what
-  the window shows at startup is assertable: a fresh launch stays on the screen's 9-ball default (a state at setup
-  carries the 8-ball enum default, which is not a choice anyone made), and a resumed 8-ball match shows its groups,
-  its 8-ball layout and the live view with the restored scores. Window layout, dialogs and live interaction are
+  the   window shows at startup is assertable: a fresh launch stays on the screen's 9-ball, single, 40/30 defaults, a
+  saved profile's game type, Race-To mode and clock lengths open on the screen, and a resumed 8-ball match shows
+  its groups, its 8-ball layout and the live view with the restored scores. Window layout, dialogs and live interaction are
   still checked by hand against a real `GameManager`. `OverlayBannerTests` drives the top bar through a fake
   `IOverlaySession`, so no port is bound: the reason the session reports is the banner text, Retry asks the session
   again and clears the banner when it agrees, and a `Stopped` raised on the test thread updates the banner on a real

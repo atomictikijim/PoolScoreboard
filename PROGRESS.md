@@ -6,7 +6,7 @@ the top of each section.
 ## Current Status
 
 **Latest beta: `v0.53.84-beta` (2026-12-18).** The Change Log below is the record of each change, newest first; the
-ranked follow-ups say what is next. The 2026-12-11 list is current: its first three items are done, and code signing
+ranked follow-ups say what is next. The 2026-12-11 list is current: its first four items are done, and code signing
 still waits on a certificate.
 
 **Scope reset (2026-08-13):** This project is being redirected away from its original
@@ -93,6 +93,9 @@ certificate. What the earlier list finished is in the Change Log, not repeated h
    release beside it (`# v4.4.0`), and `ActionPinTests` reads every workflow under `.github/workflows` to hold both.*
 4. **Save the match setup with the profile.** The game type, Race-To mode and both clock lengths are not saved, so
    each launch returns to single mode and 40/30 unless someone picks a preset.
+   *Done 2026-12-24: the profile carries all four and writes them through the same GameManager setters the screen's
+   own edits use, so a launch opens on the setup last used; an older settings file without them opens on 9-ball,
+   single, 40/30. A backup carries them too and an import puts them on the screen.*
 5. **Carry the shot clock into a relaunch.** `match.json` holds no clock, so a resumed match starts with none, and a
    clear-and-start lies about the time left.
 6. **A sound in the last five seconds.** The clock only turns red, so nobody at the table hears it expire; an opt-in
@@ -263,8 +266,9 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 
 ## Known Gaps & Simplifications
 
-- Persistence: the operator profile — colour theme, scoreboard style, element visibility and both players'
-  name/team/Race-To/end-cap icon — is saved to `%AppData%\PoolScoreboard\settings.json`, and the match in
+- Persistence: the operator profile — colour theme, scoreboard style, element visibility, the game type,
+  Race-To mode and both clock lengths, and both players' name/team/Race-To/end-cap icon — is saved to
+  `%AppData%\PoolScoreboard\settings.json`, and the match in
   progress (scores, game type and Race-To mode, ball groups, pocketed balls, shooter) is saved to `match.json`
   after each change and restored on the next launch, so a crash or a forced restart costs nothing. Neither is a
   record of play: that is `history.json`, described below.
@@ -274,8 +278,9 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
   SAVE TO HISTORY (record model, archive call and save path), and the History window lists them newest first with
   each name's wins and deletes one behind a confirmation, but there is no export, no filter, no bulk clear, and no
   per-player detail beyond the win count.
-- The shot clock's two lengths are Match Setup choices that are not saved with the profile, so a relaunch returns
-  to 40/30 (the game type and Race-To mode behave the same way); the clock itself is never written to
+- The shot clock's two lengths, the game type and the Race-To mode are saved with the profile as the last setup
+  used (the profile's setup, not a named one — presets still hold named venue setups and the overlay port); the
+  clock itself is never written to
   `match.json`, so a resumed match starts with no clock, and each side's extension is a per-rack flag with nothing
   on screen showing who has used theirs.
 - Ball colors in the Controller's live view are placeholder standard billiard-ball colors,
@@ -288,6 +293,31 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - Keyboard shortcut keys (Q/P/A/Space/N) are a first pass, not confirmed with the developer.
 
 ## Change Log
+
+### 2026-12-24 — The match setup comes back with the profile
+
+- Match Setup's game type, Race-To mode and both shot-clock lengths were the last things that returned to their
+  defaults at every launch: only the look and the players were saved, so an operator who did not pick a preset
+  opened on 9-ball, single, 40/30 — and an operator who did pick one had to pick it again every night.
+- `OperatorProfile` now carries `GameType`, `RaceToMode`, `ShotClockSeconds` and `ShotClockExtensionSeconds`.
+  `Capture` reads them from the state snapshot, and `ApplyTo` writes them through `GameManager.SetMatchPreview`
+  and `SetShotClockLengths` — the same setters the screen's own edits use, so the lengths are clamped and nothing
+  reaches state another way. A profile with nothing saved opens on 9-ball, single, 40/30, and an older
+  `settings.json` without the fields reads as those defaults because they are additive (the file version stays 1).
+- `GameState`'s own setup default is now 9-ball rather than the 8-ball enum default, matching the screen, so
+  `GameViewModel` can take the game type and Race-To mode from state on every launch — the profile's choices at
+  setup, a resumed match's own choices on the live view — instead of only for a resumed match. The clock lengths
+  already came from state; they now also carry the profile's values. Changing any of the four saves the profile on
+  the usual debounce, like the look, and an imported backup puts all four on the screen as well as in state.
+- Tests: `OperatorProfileTests` assert capture and apply of all four and the defaults for an empty profile;
+  `OperatorSettingsStoreTests` round-trip them through `settings.json` and read an older file as the defaults;
+  `GameViewModelTests` open a profile-applied manager on the screen (8-ball layout, Split, 35/25), save the four
+  choices and read them back through the store into a second view model, and check an imported backup reaches the
+  screen. Full suite: 738 tests, 0 failures, 0 warnings.
+- Proved three ways, each restored and cmp-checked: removing the four fields from `Capture` fails the profile and
+  view-model tests; removing the two `ApplyTo` calls fails the apply and launch tests; restoring the old
+  resumed-match-only condition in `GameViewModel` fails with "Expected: EightBall / Actual: NineBall".
+  0.53.85.
 
 ### 2026-12-18 — The workflows' actions are pinned by commit
 

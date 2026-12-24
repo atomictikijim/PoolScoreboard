@@ -4,10 +4,10 @@ using PoolScoreboard.Core.Models;
 namespace PoolScoreboard.Core.Persistence;
 
 /// <summary>
-/// One named setup: the look, the four per-match choices that otherwise have to be retyped for every venue, and the
-/// overlay port. The profile remembers the look for the whole app, but the game type, Race-To mode and both shot-clock
-/// lengths are deliberately not in it — they belong to the match being set up — so an operator running two leagues
-/// used to retype them, and their colours, at the start of every night.
+/// One named setup: the look, the four match-setup choices (game type, Race-To mode and both shot-clock lengths) and
+/// the overlay port. The profile remembers the last setup used for the whole app, but it keeps one of each; a preset
+/// names a venue's setup and its port, so an operator running two leagues can swap all of it, colours included, with
+/// one pick.
 /// <para>
 /// The players are not in here. A preset describes how a venue is dressed and how a match is timed, not who is playing;
 /// the roster already answers that, and baking names into a preset would hand the next player the last one's slot.

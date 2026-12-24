@@ -150,7 +150,8 @@ page in this repo's `streamdeck/` folder both use the new one.
 - Follow MVVM in the WPF Controller.
 - Core stays UI-free and fully unit-testable.
 - Persistence lives in `%AppData%\PoolScoreboard\`: `settings.json` holds the colour theme,
-  scoreboard style, show/hide state and the last two players, while `roster.json` holds the saved
+  scoreboard style, show/hide state, the game type, Race-To mode and both shot-clock lengths last used, and the
+  last two players, while `roster.json` holds the saved
   player list and `presets.json` the named setups Match Setup offers. End-cap artwork is stored as files under `icons\`, not inline. The match in progress is
   written to `match.json` after every change — scores, game type and Race-To mode, ball groups, pocketed balls
   and whose turn it is — and removed when the match is reset, so a crash mid-match resumes where it was on the

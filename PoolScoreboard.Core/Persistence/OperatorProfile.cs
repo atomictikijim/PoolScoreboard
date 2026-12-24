@@ -4,8 +4,8 @@ using PoolScoreboard.Core.Models;
 namespace PoolScoreboard.Core.Persistence;
 
 /// <summary>
-/// What the app remembers between runs: the operator's look for the overlay, and who played last.
-/// Kept in Core, with no file access, so the capture/apply mapping is unit-testable; the Controller
+/// What the app remembers between runs: the operator's look for the overlay, the match setup last used, and who
+/// played last. Kept in Core, with no file access, so the capture/apply mapping is unit-testable; the Controller
 /// owns reading and writing it.
 /// </summary>
 public class OperatorProfile
@@ -33,6 +33,22 @@ public class OperatorProfile
     /// wants the cue does not have to turn it on again every launch.
     /// </summary>
     public bool StaleCueEnabled { get; set; }
+
+    /// <summary>
+    /// The match type last chosen on Match Setup — 9-ball until the operator picks otherwise. Saved with the profile so
+    /// a launch opens on the setup last used rather than on the screen's default.
+    /// </summary>
+    public GameType GameType { get; set; } = GameType.NineBall;
+
+    /// <summary>Whether the last setup used one shared Race-To target or one per side.</summary>
+    public RaceToMode RaceToMode { get; set; } = RaceToMode.Single;
+
+    /// <summary>How long a shot got in the last setup used, in seconds, within the range Match Setup accepts.</summary>
+    public int ShotClockSeconds { get; set; } = GameState.DefaultShotClockSeconds;
+
+    /// <summary>What calling an extension added in the last setup used, in seconds.</summary>
+    public int ShotClockExtensionSeconds { get; set; } = GameState.DefaultShotClockExtensionSeconds;
+
     public PlayerProfile HomePlayer { get; set; } = new();
     public PlayerProfile AwayPlayer { get; set; } = new();
 
@@ -57,9 +73,10 @@ public class OperatorProfile
     public static int NormalizePort(int port) => IsUsablePort(port) ? port : DefaultOverlayPort;
 
     /// <summary>
-    /// Reads the parts of a state snapshot worth keeping. Scores, ball groups, pocketed balls and the
-    /// current shooter are deliberately left out: they belong to one match, not to the setup. The overlay port is
-    /// not in the snapshot either — whoever owns the host fills it in before saving.
+    /// Reads the parts of a state snapshot worth keeping: the look, the match setup (game type, Race-To mode and
+    /// both shot-clock lengths) and both players. Scores, ball groups, pocketed balls and the current shooter are
+    /// deliberately left out: they belong to one match, not to the setup. The overlay port is not in the snapshot
+    /// either — whoever owns the host fills it in before saving.
     /// </summary>
     public static OperatorProfile Capture(GameState state) => new()
     {
@@ -68,6 +85,10 @@ public class OperatorProfile
         Visibility = state.Visibility.Copy(),
         ShotClockDisplay = state.ShotClockDisplay,
         StaleCueEnabled = state.StaleCueEnabled,
+        GameType = state.GameType,
+        RaceToMode = state.RaceToMode,
+        ShotClockSeconds = state.ShotClockSeconds,
+        ShotClockExtensionSeconds = state.ShotClockExtensionSeconds,
         HomePlayer = PlayerProfile.From(state.Player1),
         AwayPlayer = PlayerProfile.From(state.Player2)
     };
@@ -86,6 +107,11 @@ public class OperatorProfile
         manager.SetWinnerBannerVisible(Visibility.WinnerBannerVisible);
         manager.SetShotClockDisplay(ShotClockDisplay);
         manager.SetStaleCue(StaleCueEnabled);
+
+        // The setup choices go through the same two setters the screen's own edits use, and GameManager clamps the
+        // lengths, so a hand-edited profile still leaves a clock that can be used.
+        manager.SetMatchPreview(GameType, RaceToMode);
+        manager.SetShotClockLengths(ShotClockSeconds, ShotClockExtensionSeconds);
 
         HomePlayer.ApplyTo(manager, isHome: true, homeEndCapIcon);
         AwayPlayer.ApplyTo(manager, isHome: false, awayEndCapIcon);

@@ -6,7 +6,12 @@ public class GameState
 {
     public Player Player1 { get; set; } = new();
     public Player Player2 { get; set; } = new();
-    public GameType GameType { get; set; }
+    /// <summary>
+    /// The setup the app opens on before anything is chosen: 9-ball, single Race-To. The screen's own default as
+    /// well, so a first launch and a profile restored to these values show the same thing.
+    /// </summary>
+    public GameType GameType { get; set; } = GameType.NineBall;
+
     public RaceToMode RaceToMode { get; set; }
     public int Player1Score { get; set; }
     public int Player2Score { get; set; }

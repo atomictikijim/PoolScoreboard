@@ -38,14 +38,75 @@ public sealed class GameViewModelTests : IDisposable
     {
         var viewModel = BuildViewModel(new GameManager());
 
-        // A state at setup carries the 8-ball enum default, which is not a choice anyone made: adopting it would
-        // flip every fresh launch off the 9-ball this screen has always started on.
+        // A first launch has no profile: the state holds the same defaults the screen opens on — 9-ball, single,
+        // 40/30 — so adopting the state cannot flip a fresh launch off the 9-ball it has always started on.
         Assert.Equal(GameType.NineBall, viewModel.SelectedGameType);
         Assert.Equal(RaceToMode.Single, viewModel.SelectedRaceToMode);
+        Assert.Equal(GameState.DefaultShotClockSeconds, viewModel.ShotClockSeconds);
+        Assert.Equal(GameState.DefaultShotClockExtensionSeconds, viewModel.ShotClockExtensionSeconds);
         Assert.False(viewModel.GameInitialized);
         Assert.Empty(viewModel.HomeGroupBalls);
         Assert.Empty(viewModel.EightBallItems);
         Assert.Equal(9, viewModel.NumericRowBalls.Count);
+    }
+
+    [Fact]
+    public void SavedSetupChoices_OpenOnTheScreenAndTheStateAgrees()
+    {
+        // What App does before the window exists: the saved profile is applied to the shared manager.
+        var manager = new GameManager();
+        new OperatorProfile
+        {
+            GameType = GameType.EightBall,
+            RaceToMode = RaceToMode.Split,
+            ShotClockSeconds = 35,
+            ShotClockExtensionSeconds = 25
+        }.ApplyTo(manager);
+
+        var viewModel = BuildViewModel(manager);
+
+        Assert.Equal(GameType.EightBall, viewModel.SelectedGameType);
+        Assert.Equal(RaceToMode.Split, viewModel.SelectedRaceToMode);
+        Assert.Equal(35, viewModel.ShotClockSeconds);
+        Assert.Equal(25, viewModel.ShotClockExtensionSeconds);
+        Assert.True(viewModel.IsEightBall);
+        Assert.Equal(8, Assert.Single(viewModel.EightBallItems).Number);
+        Assert.Empty(viewModel.NumericRowBalls);
+
+        var state = manager.GetStateSnapshot();
+        Assert.Equal(GameType.EightBall, state.GameType);
+        Assert.Equal(RaceToMode.Split, state.RaceToMode);
+        Assert.Equal(35, state.ShotClockSeconds);
+        Assert.Equal(25, state.ShotClockExtensionSeconds);
+    }
+
+    [Fact]
+    public void SetupChoices_AreSavedWithTheProfileAndComeBackOnTheNextLaunch()
+    {
+        var saves = 0;
+        var manager = new GameManager();
+        var viewModel = new GameViewModel(
+            manager, () => saves++, overlaySession: null, new PlayerRosterStore(_root), dispatcher: null, owner: null);
+
+        viewModel.SelectedGameType = GameType.TenBall;
+        viewModel.SelectedRaceToMode = RaceToMode.Split;
+        viewModel.ShotClockSeconds = 60;
+        viewModel.ShotClockExtensionSeconds = 15;
+
+        // Each setup choice is saved the way the look is, rather than waiting for exit.
+        Assert.Equal(4, saves);
+
+        var store = new OperatorSettingsStore(_root);
+        Assert.True(store.TrySave(OperatorProfile.Capture(manager.GetStateSnapshot()), null, null));
+
+        var relaunched = new GameManager();
+        store.Load()!.Profile.ApplyTo(relaunched);
+        var again = BuildViewModel(relaunched);
+
+        Assert.Equal(GameType.TenBall, again.SelectedGameType);
+        Assert.Equal(RaceToMode.Split, again.SelectedRaceToMode);
+        Assert.Equal(60, again.ShotClockSeconds);
+        Assert.Equal(15, again.ShotClockExtensionSeconds);
     }
 
     /// <summary>
@@ -68,6 +129,10 @@ public sealed class GameViewModelTests : IDisposable
 
         var profile = new OperatorProfile
         {
+            GameType = GameType.EightBall,
+            RaceToMode = RaceToMode.Split,
+            ShotClockSeconds = 55,
+            ShotClockExtensionSeconds = 20,
             HomePlayer = new PlayerProfile { Name = "Restored Alice", TeamName = "Team X", RaceToTarget = 9 },
             AwayPlayer = new PlayerProfile { Name = "Restored Bob", TeamName = "Team Y", RaceToTarget = 4 }
         };
@@ -75,11 +140,22 @@ public sealed class GameViewModelTests : IDisposable
         viewModel.ApplyRestoredBackup(new BackupRestore(profile, null, null, 1, 0));
 
         var state = manager.GetStateSnapshot();
+        Assert.Equal(GameType.EightBall, state.GameType);
+        Assert.Equal(RaceToMode.Split, state.RaceToMode);
+        Assert.Equal(55, state.ShotClockSeconds);
+        Assert.Equal(20, state.ShotClockExtensionSeconds);
         Assert.Equal("Restored Alice", state.Player1.Name);
         Assert.Equal("Team X", state.Player1.TeamName);
         Assert.Equal(9, state.Player1.RaceToTarget);
         Assert.Equal("Restored Bob", state.Player2.Name);
         Assert.Equal(4, state.Player2.RaceToTarget);
+
+        // The screen shows the imported setup as well as the imported look and players.
+        Assert.Equal(GameType.EightBall, viewModel.SelectedGameType);
+        Assert.Equal(RaceToMode.Split, viewModel.SelectedRaceToMode);
+        Assert.Equal(55, viewModel.ShotClockSeconds);
+        Assert.Equal(20, viewModel.ShotClockExtensionSeconds);
+        Assert.Equal(8, Assert.Single(viewModel.EightBallItems).Number);
 
         // The fields beside the overlay agree with it, which is what breaks if the players are not built again.
         Assert.Equal("Restored Alice", viewModel.HomePlayer!.PlayerName);
