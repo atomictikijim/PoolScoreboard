@@ -5,7 +5,7 @@ the top of each section.
 
 ## Current Status
 
-**Latest beta: `v0.53.84-beta` (2026-12-18).** The Change Log below is the record of each change, newest first; the
+**Latest beta: `v0.53.85-beta` (2026-12-24).** The Change Log below is the record of each change, newest first; the
 ranked follow-ups say what is next. The 2026-12-11 list is current: its first four items are done, and code signing
 still waits on a certificate.
 
@@ -317,6 +317,10 @@ anchor silently tests unmutated code), and a presence-only text guard passes on 
 - Proved three ways, each restored and cmp-checked: removing the four fields from `Capture` fails the profile and
   view-model tests; removing the two `ApplyTo` calls fails the apply and launch tests; restoring the old
   resumed-match-only condition in `GameViewModel` fails with "Expected: EightBall / Actual: NineBall".
+- Released as `v0.53.85-beta` on `6de3231`: master CI 51582326676 green, tag CI 51582619750 green, Release 51582620013
+  green with every step, including "Check the published downloads". `check-release-assets.ps1` passed — setup 153773452
+  bytes, zip 81907672 bytes, Controller stamped `0.53.85.0` — the page marks the release as a prerelease, and it shows
+  the download paragraph, the report line, this entry's headline and first paragraph, then GitHub's Full Changelog link.
   0.53.85.
 
 ### 2026-12-18 — The workflows' actions are pinned by commit
